@@ -753,9 +753,10 @@ function showBarTip(btn) {
   if (!tip || pop || !btn || !btn.dataset.tip) return;
   const kbd = btn.dataset.kbd ? `<kbd>${esc(btn.dataset.kbd)}</kbd>` : '';
   tip.innerHTML = `<span>${esc(btn.dataset.tip)}</span>${kbd}`;
-  const anchor = (btn.closest('.dock, .save, .pal, .libbtn') || btn).getBoundingClientRect();
+  const barRight = btn.closest('.bar-right');
+  const anchor = (barRight || btn.closest('.dock, .save, .pal, .libbtn') || btn).getBoundingClientRect();
   const w = tip.offsetWidth || 120;
-  const left = btn.closest('.bar-right') ? Math.max(8, anchor.left - w - 8) : Math.min(window.innerWidth - w - 8, anchor.right + 8);
+  const left = barRight ? Math.max(8, anchor.left - w - 10) : Math.min(window.innerWidth - w - 8, anchor.right + 8);
   tip.style.left = Math.round(left) + 'px';
   tip.classList.add('on');
 }
