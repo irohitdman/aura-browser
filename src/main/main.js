@@ -4,6 +4,7 @@ const fs = require('fs');
 const { app, protocol, ipcMain, Menu, shell, clipboard, dialog, session, nativeTheme, nativeImage } = require('electron');
 
 app.setName('Aura Version 2');
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 if (process.env.AURA_USER_DATA) app.setPath('userData', process.env.AURA_USER_DATA);
 protocol.registerSchemesAsPrivileged([
   { scheme: 'aura', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }

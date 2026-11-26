@@ -45,6 +45,9 @@ class Browser {
 
   setupSession(ses) {
     ses.setUserAgent(app.userAgentFallback);
+    ses.setPermissionRequestHandler((_wc, perm, cb) => {
+      cb(['media', 'mediaKeySystem', 'fullscreen', 'clipboard-read', 'clipboard-sanitized-write'].includes(perm));
+    });
     this.protocolHandler(ses);
     ses.on('will-download', (_e, item) => {
       const dir = app.getPath('downloads');
@@ -330,6 +333,7 @@ class Browser {
       }
     });
     view.setBackgroundColor(/^aura:/.test(item.url) ? this.theme(spaceId).body : '#FFFFFF');
+    view.webContents.setAudioMuted(false);
     view.setVisible(false);
     this.win.contentView.addChildView(view);
     t = { view, id: item.id, space: spaceId, loading: false, audible: false, look: null, find: null };
