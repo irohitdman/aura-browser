@@ -159,8 +159,13 @@ function render() {
   const srcs = ['googlefonts', 'awwwards', 'brandnew', 'dribbble', 'aura'];
   $('#dy').innerHTML = `
     <section class="nt-hero" aria-label="New Tab">
-      <div class="nt-eyebrow">${esc(dateLine)}</div>
-      <h1 class="nt-title">Where to next?</h1>
+      <div class="nt-brand">
+        <img class="nt-logo" src="/assets/icon.png" width="44" height="44" alt="Aura">
+        <div class="nt-brand-copy">
+          <h1 class="nt-title">Aura</h1>
+          <p class="nt-sub">${esc(dateLine)}</p>
+        </div>
+      </div>
       <label class="dyq nt-search">${icon('search', 18)}<input id="q" placeholder="Search the web or enter an address" autocomplete="off" spellcheck="false" autofocus><kbd>⏎</kbd></label>
       <div class="nt-links">
         <button type="button" class="nt-pill" data-open="aura://library/">${icon('library', 13)}Library</button>
@@ -168,11 +173,10 @@ function render() {
         <button type="button" class="nt-pill" data-open="aura://downloads/">${icon('download', 13)}Downloads</button>
         <button type="button" class="nt-pill" data-open="aura://settings/">${icon('sliders', 13)}Settings</button>
       </div>
-      <button type="button" class="nt-scroll" id="scrollDaily">${icon('arrowDown', 13)}<span>${items.length} Daily picks below</span></button>
     </section>
     <div class="dy-feed" id="dailyFeed">
       <div class="dyh">
-        <div class="dyt"><h2>Daily</h2><p class="dysub">${items.length} picks from Google Fonts, Awwwards, Brand New and Dribbble. Heart any pick to save it to your Library.</p></div>
+        <div class="dyt"><h2>Daily Inspiration</h2><p class="dysub">${items.length} picks from Google Fonts, Awwwards, Brand New and Dribbble. Heart any pick to save it to your Library.</p></div>
       </div>
       <nav class="dyn" aria-label="Daily sections">${tabs}<span class="dyr"><span class="dyupd">${esc(DLIVE.stamp)}</span>
         <button class="dsrcb ${showSources ? 'on' : ''}" id="srcBtn">${icon('sliders', 14)}Sources</button></span></nav>
