@@ -60,4 +60,63 @@ if (location.protocol === 'aura:') {
     setTimeout(tryFill, 300);
     new MutationObserver(() => { if (!filled) { clearTimeout(window.__auraFill); window.__auraFill = setTimeout(tryFill, 250); } }).observe(document.documentElement, { childList: true, subtree: true });
   });
+
+  // ---- Floating selection toolbar: Explain / Summarize / Translate ----
+  let selPill = null, selText = '';
+  const ensureSelPill = () => {
+    if (selPill) return selPill;
+    const host = document.createElement('div');
+    host.id = '__aura-selection-host';
+    host.style.cssText = 'position:fixed;z-index:2147483647;display:none;pointer-events:auto;';
+    const shadow = host.attachShadow({ mode: 'closed' });
+    const bar = document.createElement('div');
+    bar.style.cssText = 'display:flex;align-items:center;gap:2px;padding:4px;border-radius:10px;background:#141414;border:1px solid #2A2A2A;box-shadow:0 12px 32px rgba(0,0,0,.55);font:500 12px -apple-system,BlinkMacSystemFont,sans-serif;color:#F2F2F2;user-select:none;';
+    const badge = document.createElement('span');
+    badge.textContent = '✦';
+    badge.style.cssText = 'color:#9EB8D9;padding:0 5px 0 7px;font-size:12px;';
+    bar.appendChild(badge);
+    for (const [action, label] of [['explain', 'Explain'], ['summarize', 'Summarize'], ['translate', 'Translate']]) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = label;
+      btn.style.cssText = 'height:26px;padding:0 9px;border-radius:7px;border:0;background:transparent;color:#F2F2F2;font:inherit;font-weight:500;cursor:pointer;';
+      btn.addEventListener('mouseenter', () => { btn.style.background = '#262626'; });
+      btn.addEventListener('mouseleave', () => { btn.style.background = 'transparent'; });
+      btn.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (selText) {
+          ipcRenderer.send('web:aura-selection', { action, text: selText });
+          host.style.display = 'none';
+        }
+      });
+      bar.appendChild(btn);
+    }
+    shadow.appendChild(bar);
+    (document.body || document.documentElement).appendChild(host);
+    selPill = host;
+    return host;
+  };
+  const updateSelPill = () => {
+    const sel = window.getSelection();
+    const txt = sel ? sel.toString().trim() : '';
+    if (txt.length < 3 || !sel.rangeCount) {
+      if (selPill) selPill.style.display = 'none';
+      return;
+    }
+    const r = sel.getRangeAt(0).getBoundingClientRect();
+    if (!r || (r.width === 0 && r.height === 0)) return;
+    selText = txt.slice(0, 1200);
+    const el = ensureSelPill();
+    el.style.display = 'block';
+    const top = r.top > 44 ? r.top - 40 : r.bottom + 8;
+    const left = Math.max(8, Math.min(window.innerWidth - 260, r.left));
+    el.style.top = Math.round(top) + 'px';
+    el.style.left = Math.round(left) + 'px';
+  };
+  document.addEventListener('mouseup', () => setTimeout(updateSelPill, 20), true);
+  document.addEventListener('keyup', () => setTimeout(updateSelPill, 20), true);
+  document.addEventListener('mousedown', (e) => {
+    if (selPill && e.target !== selPill) selPill.style.display = 'none';
+  }, true);
 }

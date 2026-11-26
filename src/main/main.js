@@ -281,6 +281,10 @@ function wireIpc() {
   });
 
   ipcMain.on('web:mouseup', () => { if (B) B.setSplitDrag(false); });
+  ipcMain.on('web:aura-selection', (_e, a) => {
+    if (!B || !a || !a.text) return;
+    B.auraSelection(a.action || 'explain', a.text);
+  });
   // Internal pages: Daily, Library, History, Downloads, Settings.
   ipcMain.handle('aura', async (e, type, a = {}) => {
     if (!fromInternal(e)) return null;
