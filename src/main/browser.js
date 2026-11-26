@@ -12,7 +12,7 @@ const { askAi, buildSelectionPrompt, buildPageSummaryPrompt } = require('./ai');
 
 const ROOT = path.join(__dirname, '..', '..');
 const SRC = path.join(__dirname, '..');
-const SIDEBAR_W = 252, STRIP_W = 56, BAR_H = 40, PANEL_W = 340, GAP = 10;
+const SIDEBAR_W = 252, STRIP_W = 60, BAR_H = 40, PANEL_W = 340, GAP = 10;
 const NEWTAB = 'aura://newtab/';
 const INTERNAL_TITLES = { newtab: 'Daily', library: 'Library', history: 'History', downloads: 'Downloads', settings: 'Settings', error: 'Page didn’t load' };
 

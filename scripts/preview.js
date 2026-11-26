@@ -380,7 +380,7 @@ const SHELL_SHIM = `
   async function buildSnapshot() {
     const W = window.innerWidth, H = window.innerHeight;
     const ui = state.ui;
-    const sideW = ui.sidebar === 'full' ? 252 : ui.sidebar === 'icons' ? 56 : (state.rt.revealSide ? 252 : 0);
+    const sideW = ui.sidebar === 'full' ? 252 : ui.sidebar === 'icons' ? 60 : (state.rt.revealSide ? 252 : 0);
     const barH = 40;
     const panelW = ui.panel ? 340 : 0;
     const GAP = 10;

@@ -45,7 +45,7 @@ function tokens(space, mode) {
     while (contrast(accent, body) < 3 && guard++ < 30) accent = mix(accent, '#000000', 0.08);
     return {
       body, plate: '#FFFFFF', key: add(body, -14), keylit: add(body, -22), keyhov: 'rgba(0,0,0,0.045)',
-      well: mix(body, '#FFFFFF', 0.6), alu: '#555555', ink: '#141414', mute: '#6B6B6B', line: add(body, -20),
+      well: mix(body, '#FFFFFF', 0.6), alu: '#464646', ink: '#141414', mute: '#595959', line: add(body, -20),
       accent, accent30: hexA(accent, 0.3), onaccent: '#FFFFFF',
       pop: '0 24px 60px rgba(0,0,0,.18), 0 0 0 1px rgba(0,0,0,.06)',
       savebg: 'linear-gradient(#2A2A2A,#141414)', savefg: '#FFFFFF', savehi: 'inset 0 1px 0 rgba(255,255,255,.12)',

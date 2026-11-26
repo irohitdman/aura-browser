@@ -140,25 +140,25 @@ function renderSide() {
   for (const f of S.folders) {
     const renaming = S.rt.renameFolder === f.id;
     h += `<div class="list"><div class="frow ${f.open ? 'open' : ''}" data-folder-row="${f.id}" data-act="folder" data-id="${f.id}">
-      <span class="chv">${icon('chevr', 12)}</span>${icon(f.open ? 'folderOpen' : 'folder', 16)}
+      <span class="chv">${icon('chevr', 13)}</span>${icon(f.open ? 'folderOpen' : 'folder', 17)}
       ${renaming ? `<input class="frename" data-id="${f.id}" value="${esc(f.name)}" spellcheck="false">` : `<span class="trunc">${esc(f.name)}</span>`}<small>${f.items.length}</small></div>`;
     if (f.open) h += `<div class="fkids" data-folder="${f.id}">${f.items.length ? f.items.map(it => rowHtml(it, 'folder', f.id)).join('') : '<span class="fempty">Drag tabs here</span>'}</div>`;
     h += `</div>`;
   }
   h += `<div class="list today" data-drop="today"><div class="lab"><span>Today</span><span>${S.today.length}</span></div>`;
   h += S.today.map(it => rowHtml(it, 'today')).join('');
-  h += `<button class="newt" data-act="newtab">${icon('plus', 16)}<span>New tab</span><kbd>${isMac ? '⌘T' : 'Ctrl+T'}</kbd></button></div>`;
+  h += `<button class="newt" data-act="newtab">${icon('plus', 17)}<span>New tab</span><kbd>${isMac ? '⌘T' : 'Ctrl+T'}</kbd></button></div>`;
   put($('#scroll'), 'scroll', h);
   const inp = document.querySelector('.frename');
   if (inp && document.activeElement !== inp) { inp.focus(); inp.select(); }
 
-  put($('#sbar'), 'sbar', `<div class="sps">${S.spaces.map((sp, i) => `<button class="spi ${sp.id === S.active ? 'on' : ''}" data-act="space" data-id="${sp.id}" title="${esc(sp.name)}${i < 4 ? '  ⌃' + (i + 1) : ''}">${icon(sp.icon, 16)}</button>`).join('')}</div>
-    <button class="sbk ${pop === 'nmenu' ? 'open' : ''}" data-act="nmenu" title="New">${icon('plus', 16)}</button>`);
+  put($('#sbar'), 'sbar', `<div class="sps">${S.spaces.map((sp, i) => `<button class="spi ${sp.id === S.active ? 'on' : ''}" data-act="space" data-id="${sp.id}" title="${esc(sp.name)}${i < 4 ? '  ⌃' + (i + 1) : ''}">${icon(sp.icon, 18)}</button>`).join('')}</div>
+    <button class="sbk ${pop === 'nmenu' ? 'open' : ''}" data-act="nmenu" title="New">${icon('plus', 18)}</button>`);
   const curSpace = S.spaces.find(s => s.id === S.active) || {};
   put($('#sbrand'), 'sbrand', `${brandMark(24)}<span class="brand-name">Aura</span><span class="brand-sep">/</span><span class="brand-space trunc">${esc(curSpace.name || 'Work')}</span>`);
   const sb = sidebarMeta();
   const sbBtn = $('#sbBtn');
-  sbBtn.innerHTML = icon(sb.icon, 18);
+  sbBtn.innerHTML = icon(sb.icon, 19);
   sbBtn.title = `Sidebar: ${sb.label} · Click for ${sb.nextLabel}`;
   sbBtn.setAttribute('aria-label', sbBtn.title);
 }
@@ -167,15 +167,15 @@ function renderStrip() {
   let n = 0;
   const k = (it, pinned) => { n++; return `<button class="tkey ${pinned ? 'pinned' : ''} ${it.on ? 'on' : ''} ${it.live ? '' : 'asleep'}" data-act="activate" data-id="${it.id}" title="${esc(titleOf(it))}">${fav(it)}${n <= 9 ? `<span class="num">${n}</span>` : ''}</button>`; };
   const sb = sidebarMeta();
-  let h = `<div class="sttop"><button class="sbk" data-act="cycleSidebar" title="Sidebar: ${sb.label} · Click for ${sb.nextLabel}" aria-label="Sidebar: ${sb.label} · Click for ${sb.nextLabel}">${icon(sb.icon, 18)}</button></div><div class="sc">`;
+  let h = `<div class="sttop"><button class="sbk" data-act="cycleSidebar" title="Sidebar: ${sb.label} · Click for ${sb.nextLabel}" aria-label="Sidebar: ${sb.label} · Click for ${sb.nextLabel}">${icon(sb.icon, 19)}</button></div><div class="sc">`;
   S.pins.forEach(p => { h += k(p, true); });
   if (S.pins.length) h += `<span class="sep"></span>`;
-  S.folders.forEach(f => { h += `<div class="sfold"><button class="fic" data-act="folder" data-id="${f.id}" title="${esc(f.name)}">${icon(f.open ? 'folderOpen' : 'folder', 15)}</button>${f.open ? f.items.map(it => k(it)).join('') : ''}</div>`; });
+  S.folders.forEach(f => { h += `<div class="sfold"><button class="fic" data-act="folder" data-id="${f.id}" title="${esc(f.name)}">${icon(f.open ? 'folderOpen' : 'folder', 18)}</button>${f.open ? f.items.map(it => k(it)).join('') : ''}</div>`; });
   if (S.folders.length) h += `<span class="sep"></span>`;
   S.today.forEach(it => { h += k(it); });
-  h += `<button class="tkey" data-act="newtab" title="New tab">${icon('plus', 15)}</button></div>`;
-  h += `<div class="sspaces">${S.spaces.map(sp => `<button class="spi ${sp.id === S.active ? 'on' : ''}" data-act="space" data-id="${sp.id}" title="${esc(sp.name)}">${icon(sp.icon, 16)}</button>`).join('')}</div>`;
-  h += `<button class="sbk" data-act="nmenu" title="New">${icon('plus', 16)}</button>`;
+  h += `<button class="tkey" data-act="newtab" title="New tab">${icon('plus', 18)}</button></div>`;
+  h += `<div class="sspaces">${S.spaces.map(sp => `<button class="spi ${sp.id === S.active ? 'on' : ''}" data-act="space" data-id="${sp.id}" title="${esc(sp.name)}">${icon(sp.icon, 19)}</button>`).join('')}</div>`;
+  h += `<button class="sbk" data-act="nmenu" title="New">${icon('plus', 18)}</button>`;
   put($('#strip'), 'strip', h);
 }
 
@@ -212,41 +212,29 @@ function renderBar() {
   const w = wellHtml();
   const sbHidden = S.ui.sidebar === 'hidden';
   const h = `<div class="dock quiet nodrag" aria-label="Navigation">
-      ${sbHidden ? `<button class="key" data-act="cycleSidebar" data-tip="Sidebar: Hidden · Click for Collapsed" data-kbd="${isMac ? '⌘\\' : ''}" title="Sidebar: Hidden · Click for Collapsed" aria-label="Sidebar: Hidden · Click for Collapsed">${icon('sidebarHidden', 17)}</button>` : ''}
-      <button class="key ${p.back ? '' : 'dim'}" data-act="back" data-tip="Back" data-kbd="${isMac ? '⌘[' : 'Alt+←'}" title="Back  ${isMac ? '⌘[' : ''}">${icon('back', 17)}</button>
-      <button class="key ${p.fwd ? '' : 'dim'}" data-act="forward" data-tip="Forward" data-kbd="${isMac ? '⌘]' : 'Alt+→'}" title="Forward  ${isMac ? '⌘]' : ''}">${icon('fwd', 17)}</button>
-      <button class="key" data-act="reload" data-tip="${p.loading ? 'Stop' : 'Reload'}" data-kbd="${isMac ? '⌘R' : 'Ctrl+R'}" title="${p.loading ? 'Stop' : 'Reload  ⌘R'}">${icon(p.loading ? 'stop' : 'reload', 17)}</button>
+      ${sbHidden ? `<button class="key" data-act="cycleSidebar" data-tip="Sidebar: Hidden · Click for Collapsed" data-kbd="${isMac ? '⌘\\' : ''}" title="Sidebar: Hidden · Click for Collapsed" aria-label="Sidebar: Hidden · Click for Collapsed">${icon('sidebarHidden', 18)}</button>` : ''}
+      <button class="key ${p.back ? '' : 'dim'}" data-act="back" data-tip="Back" data-kbd="${isMac ? '⌘[' : 'Alt+←'}" title="Back  ${isMac ? '⌘[' : ''}">${icon('back', 18)}</button>
+      <button class="key ${p.fwd ? '' : 'dim'}" data-act="forward" data-tip="Forward" data-kbd="${isMac ? '⌘]' : 'Alt+→'}" title="Forward  ${isMac ? '⌘]' : ''}">${icon('fwd', 18)}</button>
+      <button class="key" data-act="reload" data-tip="${p.loading ? 'Stop' : 'Reload'}" data-kbd="${isMac ? '⌘R' : 'Ctrl+R'}" title="${p.loading ? 'Stop' : 'Reload  ⌘R'}">${icon(p.loading ? 'stop' : 'reload', 18)}</button>
     </div>
     <div class="wellwrap nodrag">
       <div class="well ${w.cls}" id="well" role="button" tabindex="-1" data-act="${w.cls === 'flash' && S.rt.flash && S.rt.flash.pw ? 'noop' : 'address'}" style="${findOn ? 'display:none' : ''}">${w.html}</div>
-      <div class="well find" id="findWell" style="${findOn ? '' : 'display:none'}"><span class="wi">${icon('search', 14)}</span><input id="findIn" placeholder="Find in page" spellcheck="false"><span class="cnt" id="findCnt"></span><button class="key" data-act="findPrev" title="Previous  ⇧⏎">${icon('back', 14)}</button><button class="key" data-act="findNext" title="Next  ⏎">${icon('fwd', 14)}</button><button class="key" data-act="findStop" title="Done  esc">${icon('x', 14)}</button></div>
+      <div class="well find" id="findWell" style="${findOn ? '' : 'display:none'}"><span class="wi">${icon('search', 15)}</span><input id="findIn" placeholder="Find in page" spellcheck="false"><span class="cnt" id="findCnt"></span><button class="key" data-act="findPrev" title="Previous  ⇧⏎">${icon('back', 15)}</button><button class="key" data-act="findNext" title="Next  ⏎">${icon('fwd', 15)}</button><button class="key" data-act="findStop" title="Done  esc">${icon('x', 15)}</button></div>
       ${p.loading ? '<span class="loadline"></span>' : ''}
     </div>
     <div class="bar-drag drag" aria-hidden="true"></div>
     <div class="bar-right nodrag">
       <div class="bar-group" aria-label="Page workspace">
-        <button class="barbtn ${S.split ? 'on' : ''}" data-act="splitToggle" data-tip="${S.split ? 'Close Split View' : 'Split View'}" data-kbd="${isMac ? '⌘⇧\\' : ''}" title="${S.split ? 'Close Split View' : 'Split View'}">${icon('split', 16)}</button>
-        ${S.split && S.frame && S.frame.right ? (() => {
-          const rw = S.frame.right.width;
-          const isHalf = Math.abs((S.splitRatio || 0.5) - 0.5) < 0.03;
-          const isPhone = !isHalf && Math.abs(rw - 375) <= 10;
-          const isFold = !isHalf && Math.abs(rw - 640) <= 14;
-          const isTab = !isHalf && Math.abs(rw - 768) <= 14;
-          return `<div class="split-presets" role="group" aria-label="Split viewport size">
-            <button class="${isHalf ? 'on' : ''}" data-act="splitPreset" data-w="half" title="Equal 50/50 split">50/50</button>
-            <button class="${isPhone ? 'on' : ''}" data-act="splitPreset" data-w="375" title="Mobile width (375px)">Phone</button>
-            <button class="${isFold ? 'on' : ''}" data-act="splitPreset" data-w="640" title="Foldable width (640px)">Fold</button>
-            <button class="${isTab ? 'on' : ''}" data-act="splitPreset" data-w="768" title="Tablet width (768px)">Tab</button>
-          </div>`;
-        })() : ''}
-        ${hasInspect ? `<button class="pal ${S.ui.panel ? 'on' : ''}" data-act="panel" data-tip="Inspect & Aura Farming" data-kbd="${isMac ? '⌘I' : 'Ctrl+I'}" title="Inspect page & Aura Farming  ${isMac ? '⌘I' : ''}">${sw ? `<span class="pal-cols">${sw.map(c => `<i style="background:${esc(c.hex)}"></i>`).join('')}</span>` : ''}${sw && topFace ? '<span class="pal-sep"></span>' : ''}${topFace ? `<span class="pal-type"><b>Aa</b>${esc(topFace.family)}</span>` : ''}<em>${isMac ? '⌘I' : 'Inspect'}</em></button>` : ''}
+        <button class="barbtn ${S.split ? 'on' : ''}" data-act="splitToggle" data-tip="${S.split ? 'Close Split View' : 'Split View'}" data-kbd="${isMac ? '⌘⇧\\' : ''}" title="${S.split ? 'Close Split View' : 'Split View'}">${icon('split', 18)}</button>
+        ${S.split && S.frame && S.frame.right ? `<button class="barbtn split-half ${Math.abs((S.splitRatio || 0.5) - 0.5) < 0.03 ? 'on' : ''}" data-act="splitPreset" data-w="half" title="Equal 50/50 split">50/50</button>` : ''}
+        <button class="pal ${S.ui.panel ? 'on' : ''}" data-act="panel" data-tip="Inspect & Aura Farming" data-kbd="${isMac ? '⌘I' : 'Ctrl+I'}" title="Inspect page & Aura Farming  ${isMac ? '⌘I' : ''}">${hasInspect ? `${sw ? `<span class="pal-cols">${sw.map(c => `<i style="background:${esc(c.hex)}"></i>`).join('')}</span>` : ''}${sw && topFace ? '<span class="pal-sep"></span>' : ''}${topFace ? `<span class="pal-type"><b>Aa</b>${esc(topFace.family)}</span>` : ''}` : `${icon('area', 16)}`}<em>${isMac ? '⌘I' : 'Inspect'}</em></button>
       </div>
       <span class="bar-sep" aria-hidden="true"></span>
       <div class="bar-group" aria-label="Browser destinations">
-        <button class="libbtn ${internalOf(p.url) === 'library' ? 'on' : ''}" data-act="library" data-tip="Open Library" data-kbd="${isMac ? '⌘⇧O' : ''}" title="Library  ${isMac ? '⌘⇧O' : ''}">${icon('library', 14)}<span>Library</span></button>
+        <button class="libbtn ${internalOf(p.url) === 'library' ? 'on' : ''}" data-act="library" data-tip="Open Library" data-kbd="${isMac ? '⌘⇧O' : ''}" title="Library  ${isMac ? '⌘⇧O' : ''}">${icon('library', 16)}<span>Library</span></button>
         <div class="dock quiet" aria-label="Browser pages">
-          <button class="key ${internalOf(p.url) === 'downloads' ? 'on' : ''}" data-act="downloads" data-tip="Downloads" data-kbd="${isMac ? '⌥⌘L' : ''}" title="Downloads  ${isMac ? '⌥⌘L' : ''}">${icon('download')}${S.rt.downloads ? '<span class="badge"></span>' : ''}</button>
-          <button class="key ${internalOf(p.url) === 'settings' ? 'on' : ''}" data-act="settings" data-tip="Extensions & Settings" data-kbd="${isMac ? '⌘,' : ''}" title="Extensions & Settings  ${isMac ? '⌘,' : ''}">${icon('gear')}</button>
+          <button class="key ${internalOf(p.url) === 'downloads' ? 'on' : ''}" data-act="downloads" data-tip="Downloads" data-kbd="${isMac ? '⌥⌘L' : ''}" title="Downloads  ${isMac ? '⌥⌘L' : ''}">${icon('download', 18)}${S.rt.downloads ? '<span class="badge"></span>' : ''}</button>
+          <button class="key ${internalOf(p.url) === 'settings' ? 'on' : ''}" data-act="settings" data-tip="Extensions & Settings" data-kbd="${isMac ? '⌘,' : ''}" title="Extensions & Settings  ${isMac ? '⌘,' : ''}">${icon('gear', 18)}</button>
         </div>
       </div>
     </div>
@@ -402,9 +390,6 @@ function layout() {
     Object.assign(fr2.style, { left: f.right.x + 'px', top: f.right.y + 'px', width: f.right.width + 'px', height: f.right.height + 'px' });
     fr2.classList.toggle('split-focus', !!(S.split && S.page && S.split[1] === S.page.id));
     Object.assign(div.style, { left: f.divider.x + 'px', top: f.divider.y + 'px', width: f.divider.width + 'px', height: f.divider.height + 'px' });
-    let rd = div.querySelector('.split-readout');
-    if (!rd) { rd = document.createElement('span'); rd.className = 'split-readout'; div.appendChild(rd); }
-    rd.textContent = `${f.left.width} × ${f.right.width}`;
   } else {
     fr2.classList.add('off');
     div.classList.add('off');
