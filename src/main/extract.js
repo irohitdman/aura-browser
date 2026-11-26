@@ -168,7 +168,7 @@ const READ_LOOK = `(() => {
   const tagLine = (el, pad) => {
     const id = el.id ? ' id="' + el.id + '"' : '';
     const cls = typeof el.className === 'string' && el.className.trim()
-      ? ' class="' + el.className.trim().split(/\s+/).slice(0, 3).join(' ') + '"' : '';
+      ? ' class="' + el.className.trim().split(/\\s+/).slice(0, 3).join(' ') + '"' : '';
     return pad + '<' + el.tagName.toLowerCase() + id + cls + '>';
   };
   const treeLines = ['<html>', '  <body>'];
@@ -181,7 +181,7 @@ const READ_LOOK = `(() => {
   treeLines.push('  </body>', '</html>');
   const bodyCs = getComputedStyle(document.body || document.documentElement);
   const code = {
-    domTree: treeLines.join('\n'),
+    domTree: treeLines.join('\\n'),
     computed: {
       fontFamily: (bodyCs.fontFamily || '').split(',')[0].replace(/["']/g, ''),
       fontSize: bodyCs.fontSize,
