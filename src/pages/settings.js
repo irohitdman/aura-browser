@@ -1,6 +1,6 @@
 // Settings: general, Spaces, passwords, extensions, privacy and shortcuts.
 /* global A, esc, icon, $, isMac, ago */
-const SECTIONS = [['general', 'General'], ['spaces', 'Spaces'], ['history', 'History'], ['passwords', 'Passwords'], ['extensions', 'Extensions'], ['privacy', 'Privacy'], ['shortcuts', 'Shortcuts'], ['about', 'About']];
+const SECTIONS = [['general', 'General'], ['spaces', 'Spaces'], ['history', 'History'], ['passwords', 'Passwords'], ['extensions', 'Extensions'], ['privacy', 'Privacy'], ['shortcuts', 'Shortcuts'], ['about', 'About Aura']];
 const SPACE_PATHS = {
   home: 'M4.5 11L12 4.5l7.5 6.5M6.5 9.5v10h11v-10', briefcase: 'M4 8h16v11H4zM9 8V5.5h6V8M4 13h16',
   compass: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17zM15.5 8.5l-2 5-5 2 2-5z', star: 'M12 4l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.6-4.8 2.6 1-5.4-4-3.8 5.4-.7z'
@@ -75,7 +75,34 @@ function draw() {
     ${K('⌘D', 'Pin or unpin the tab')}${K('⌘⇧1 / 2 / 3', 'Sidebar: sticky, collapsed, hidden')}${K('⌘\\', 'Show or hide the sidebar')}${K('⌘⇧N', 'New Space')}
     ${K('⌘Y', 'History')}${K('⌥⌘L', 'Downloads')}${K('⌥⌘I', 'Developer tools')}${K('⌘,', 'Settings')}</div></section>`;
 
-  h += `<section id="about"><h2>About</h2><div style="display:flex;align-items:center;gap:14px"><img src="/assets/icon.png" alt="Aura logo" style="width:52px;height:52px;border-radius:13px;border:1px solid var(--line);flex:none"><div><b style="display:block;font-size:15px">Aura ${esc(S.version)}</b><p style="margin:3px 0 0;color:var(--mute)">Aura v3.4 design language · built on Electron ${esc(S.electron)} (Chromium ${esc(S.chrome)}).</p></div></div></section>`;
+  h += `<section id="about"><h2>About Aura</h2><p>Why we made Aura, and the design behind it.</p>
+    <div class="about-hero">
+      <img src="/assets/icon.png" alt="Aura Earthrise icon">
+      <div>
+        <h3>Aura Version ${esc(S.version)}</h3>
+        <p>A Mac browser for designers, named for the ring of light around the moon. Its icon is the view from the moon’s surface, with the Earth coming up over the horizon.</p>
+        <div class="about-meta">Icon: Earthrise · Electron ${esc(S.electron)} · Chromium ${esc(S.chrome)}</div>
+      </div>
+    </div>
+    <div class="about-grid">
+      <div class="about-card">
+        <b>The name</b>
+        <p>On some nights, thin high cloud catches the moonlight and spreads it into a soft ring around the moon. That ring is often called the moon’s aura, or a lunar halo. It is light you only notice when you look up from what you are doing. That is the job of the browser too: quiet around the page, and there when you need it.</p>
+      </div>
+      <div class="about-card">
+        <b>The icon</b>
+        <p>Earthrise puts you on the moon and has you look back at home. The view comes from the 1968 Apollo 8 photograph of the same name, the first time people saw the Earth rise over another world. For Aura it stands for the work itself: you stand on your own ground, your Spaces and your saves, and the whole web comes up in front of you.</p>
+      </div>
+      <div class="about-card">
+        <b>The dots</b>
+        <p>The moon is set in halftone, the dots of a printed picture. The dots grow and shrink with the light, so the horizon, the craters and the curve of the moon come from dot size alone. Aura remembers what you save by how it looks, and the halftone says so: this is a browser that reads images.</p>
+      </div>
+      <div class="about-card">
+        <b>The one colour</b>
+        <p>The blue Earth is the only colour in the icon. It plays the same part as the accent signal light in the browser. Inside the app, the Earth stays in the icon while the chrome keeps its quiet charcoal and aluminium so the page stays loud.</p>
+      </div>
+    </div>
+  </section>`;
   $('#in').innerHTML = h;
   if (location.hash) { const el = document.querySelector(location.hash); if (el) el.scrollIntoView(); }
   spy();
