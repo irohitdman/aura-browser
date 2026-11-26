@@ -54,9 +54,55 @@ function thumb(it, h) {
     <span class="taw" style="${face};font-size:${Math.round((t.fs || 28) * Math.max(.8, k))}px">${esc(t.word)}</span></span></span>`;
 }
 
+let savedMap = {};
+async function syncSaved() {
+  try { savedMap = (await A.call('daily:saved')) || {}; } catch (_) { savedMap = {}; }
+}
+
+function renderCardThumbPng(it) {
+  try {
+    const c = document.createElement('canvas');
+    c.width = 320; c.height = 220;
+    const ctx = c.getContext('2d');
+    const t = it.th || {};
+    if ((t.kind === 'pal' || it.cat === 'pal') && Array.isArray(it.pal) && it.pal.length) {
+      const w = 320 / it.pal.length;
+      it.pal.forEach((p, i) => {
+        ctx.fillStyle = p[0] || '#262626';
+        ctx.fillRect(i * w, 0, Math.ceil(w), 220);
+      });
+    } else {
+      ctx.fillStyle = t.bg && !String(t.bg).includes('gradient') ? t.bg : '#161616';
+      ctx.fillRect(0, 0, 320, 220);
+      if (t.acc) {
+        ctx.fillStyle = t.acc;
+        ctx.globalAlpha = 0.28;
+        ctx.beginPath();
+        ctx.arc(255, 70, 56, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      ctx.fillStyle = t.fg || '#F2F2F2';
+      ctx.font = `700 ${Math.min(44, Math.max(22, t.fs || 32))}px ${t.ff || 'Geist, sans-serif'}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(t.word || it.title || '').slice(0, 14), 160, 110);
+    }
+    return c.toDataURL('image/png');
+  } catch (_) {
+    return '';
+  }
+}
+
 function card(it, h) {
-  return `<a class="dcard" href="${esc(linkFor(it))}" data-url="${esc(linkFor(it))}">${thumb(it, h || it.h || 190)}
-    <span class="dm"><b class="trunc">${esc(it.title)}</b><span class="dsrc">${mark(it.src)}<span class="trunc">${esc(it.by)}</span></span></span></a>`;
+  const isSaved = !!savedMap[it.id];
+  return `<div class="dcard">
+    <a class="dcard-link" href="${esc(linkFor(it))}" data-url="${esc(linkFor(it))}">
+      ${thumb(it, h || it.h || 190)}
+      <span class="dm"><b class="trunc">${esc(it.title)}</b><span class="dsrc">${mark(it.src)}<span class="trunc">${esc(it.by)}</span></span></span>
+    </a>
+    <button type="button" class="dfav ${isSaved ? 'on' : ''}" data-fav="${esc(it.id)}" aria-pressed="${isSaved}" title="${isSaved ? 'Saved in Library (click to remove)' : 'Save to Library'}">${icon('heart', 13)}${isSaved ? '<span>Saved</span>' : ''}</button>
+  </div>`;
 }
 
 const find = (id) => DITEMS.find(x => x.id === id);
@@ -112,14 +158,27 @@ function render() {
 
   const srcs = ['googlefonts', 'awwwards', 'brandnew', 'dribbble', 'aura'];
   $('#dy').innerHTML = `
-    <div class="dyh">
-      <div class="dyt"><h1>${esc(dateLine)}</h1><p class="dysub">${items.length} picks from Google Fonts, Awwwards, Brand New and Dribbble. A snapshot fetched 26 Nov at 11:20.</p></div>
-      <label class="dyq">${icon('search', 17)}<input id="q" placeholder="Search, enter an address, or describe a save" autocomplete="off" spellcheck="false" autofocus><kbd>⏎</kbd></label>
+    <section class="nt-hero" aria-label="New Tab">
+      <div class="nt-eyebrow">${esc(dateLine)}</div>
+      <h1 class="nt-title">Where to next?</h1>
+      <label class="dyq nt-search">${icon('search', 18)}<input id="q" placeholder="Search the web or enter an address" autocomplete="off" spellcheck="false" autofocus><kbd>⏎</kbd></label>
+      <div class="nt-links">
+        <button type="button" class="nt-pill" data-open="aura://library/">${icon('library', 13)}Library</button>
+        <button type="button" class="nt-pill" data-open="aura://history/">${icon('clock', 13)}History</button>
+        <button type="button" class="nt-pill" data-open="aura://downloads/">${icon('download', 13)}Downloads</button>
+        <button type="button" class="nt-pill" data-open="aura://settings/">${icon('sliders', 13)}Settings</button>
+      </div>
+      <button type="button" class="nt-scroll" id="scrollDaily">${icon('arrowDown', 13)}<span>${items.length} Daily picks below</span></button>
+    </section>
+    <div class="dy-feed" id="dailyFeed">
+      <div class="dyh">
+        <div class="dyt"><h2>Daily</h2><p class="dysub">${items.length} picks from Google Fonts, Awwwards, Brand New and Dribbble. Heart any pick to save it to your Library.</p></div>
+      </div>
+      <nav class="dyn" aria-label="Daily sections">${tabs}<span class="dyr"><span class="dyupd">${esc(DLIVE.stamp)}</span>
+        <button class="dsrcb ${showSources ? 'on' : ''}" id="srcBtn">${icon('sliders', 14)}Sources</button></span></nav>
+      ${body}
+      <p class="dyf">Every pick links to where it came from; Aura keeps only a preview. Daily refreshes each morning in a later version; for now it shows the 26 November snapshot.</p>
     </div>
-    <nav class="dyn" aria-label="Daily sections">${tabs}<span class="dyr"><span class="dyupd">${esc(DLIVE.stamp)}</span>
-      <button class="dsrcb ${showSources ? 'on' : ''}" id="srcBtn">${icon('sliders', 14)}Sources</button></span></nav>
-    ${body}
-    <p class="dyf">Every pick links to where it came from; Aura keeps only a preview. Daily refreshes each morning in a later version; for now it shows the 26 November snapshot.</p>
     ${showSources ? `<div class="dpop" role="dialog" aria-label="Sources"><div class="hdr"><b>Sources</b><span>${srcs.filter(s => !off.has(s)).length} on</span></div>
       ${srcs.map(s => `<button class="dsr ${off.has(s) ? '' : 'on'}" data-src="${s}">${mark(s)}<span><b>${esc(DSRC[s].name)}</b><small>${esc(DSRC[s].what)}</small></span><span class="tog"><i></i></span></button>`).join('')}
       <p>Turn a source off and its picks leave Daily.</p></div>` : ''}`;
@@ -127,7 +186,42 @@ function render() {
   if (q && document.hasFocus()) q.focus();
 }
 
-document.addEventListener('click', (e) => {
+document.addEventListener('click', async (e) => {
+  const favBtn = e.target.closest('[data-fav]');
+  if (favBtn) {
+    e.preventDefault(); e.stopPropagation();
+    const id = favBtn.dataset.fav;
+    const it = find(id);
+    if (!it) return;
+    if (savedMap[id]) {
+      const saveId = savedMap[id];
+      delete savedMap[id];
+      render();
+      await A.call('daily:unsave', { id, saveId });
+    } else {
+      const thumbDataUrl = renderCardThumbPng(it);
+      const url = linkFor(it);
+      let host = it.host || '';
+      if (!host) { try { host = new URL(url).hostname.replace(/^www\./, ''); } catch (_) {} }
+      savedMap[id] = 'pending';
+      render();
+      const rec = await A.call('daily:save', { id: it.id, cat: it.cat, title: it.title, by: it.by, url, host, th: it.th, pal: it.pal, thumbDataUrl });
+      if (rec && rec.id) savedMap[id] = rec.id;
+      render();
+    }
+    return;
+  }
+  const openBtn = e.target.closest('[data-open]');
+  if (openBtn) {
+    e.preventDefault();
+    A.call('open', { url: openBtn.dataset.open, newTab: false });
+    return;
+  }
+  if (e.target.closest('#scrollDaily')) {
+    const feed = document.getElementById('dailyFeed');
+    if (feed) feed.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
   const un = e.target.closest('[data-unpin]');
   if (un) {
     e.preventDefault(); e.stopPropagation();
@@ -139,7 +233,15 @@ document.addEventListener('click', (e) => {
   const dh = e.target.closest('a.dhandle[data-url]');
   if (dh) { e.preventDefault(); A.call('open', { url: dh.dataset.url, newTab: true }); return; }
   const t = e.target.closest('[data-tab]');
-  if (t) { e.preventDefault(); tab = t.dataset.tab; localStorage.setItem('daily.tab', tab); render(); document.querySelector('.dyin').scrollTop = 0; return; }
+  if (t) {
+    e.preventDefault();
+    tab = t.dataset.tab;
+    localStorage.setItem('daily.tab', tab);
+    render();
+    const feed = document.getElementById('dailyFeed');
+    if (feed) feed.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
   if (e.target.closest('#srcBtn')) { showSources = !showSources; render(); return; }
   const s = e.target.closest('[data-src]');
   if (s) { const k = s.dataset.src; off.has(k) ? off.delete(k) : off.add(k); localStorage.setItem('daily.off', JSON.stringify([...off])); render(); return; }
@@ -164,6 +266,10 @@ document.addEventListener('keydown', (e) => {
   }
   if (e.key === 'Escape' && showSources) { showSources = false; render(); }
 });
-A.on(w => { if (w === 'theme') setTimeout(render, 50); });
+A.on(w => {
+  if (w === 'theme') setTimeout(render, 50);
+  if (w === 'daily' || w === 'library') syncSaved().then(render);
+});
+syncSaved().then(render);
 render();
 window.addEventListener('focus', () => { const q = $('#q'); if (q && !q.value) q.focus(); });

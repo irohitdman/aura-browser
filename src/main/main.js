@@ -1,7 +1,7 @@
 // Aura: a browser for designers. Main process entry.
 const path = require('path');
 const fs = require('fs');
-const { app, protocol, ipcMain, Menu, shell, clipboard, dialog, session, nativeTheme } = require('electron');
+const { app, protocol, ipcMain, Menu, shell, clipboard, dialog, session, nativeTheme, nativeImage } = require('electron');
 
 app.setName('Aura Version 2');
 if (process.env.AURA_USER_DATA) app.setPath('userData', process.env.AURA_USER_DATA);
@@ -296,7 +296,62 @@ function wireIpc() {
         return { saves: list, counts: B.library.counts(), spaces: B.d.spaces };
       }
       case 'lib:get': return B.library.get(a.id);
-      case 'lib:remove': { const r = B.library.remove(a.id); B.broadcastInternal('library'); B.push(); return r; }
+      case 'lib:remove': { const r = B.library.remove(a.id); B.broadcastInternal('library'); B.broadcastInternal('daily'); B.push(); return r; }
+      case 'daily:saved': {
+        const map = {};
+        for (const s of B.library.all()) {
+          if (s.dailyId) map[s.dailyId] = s.id;
+        }
+        return map;
+      }
+      case 'daily:save': {
+        const existing = B.library.all().find(s => s.dailyId === a.id);
+        if (existing) return existing;
+        const sp = B.space();
+        const url = a.url || 'https://awwwards.com';
+        let host = a.host || '';
+        if (!host) { try { host = new URL(url).hostname.replace(/^www\./, ''); } catch (_) { host = 'daily'; } }
+        const kind = a.cat === 'type' ? 'type' : a.cat === 'pal' ? 'colour' : 'website';
+        const payload = {
+          dailyId: a.id,
+          kind,
+          url,
+          host,
+          title: a.title || 'Daily Pick',
+          spaceId: sp.id,
+          spaceName: sp.name,
+          aiTags: ['Daily', a.by].filter(Boolean)
+        };
+        if (kind === 'type') {
+          payload.type = { family: a.title, weight: (a.th && a.th.fw) || 700, size: '48px' };
+        } else if (kind === 'colour') {
+          payload.colour = ((a.pal && a.pal[0] && a.pal[0][0]) || '#9EB8D9').toUpperCase();
+          payload.palette = a.pal || [];
+          payload.title = a.title + ' Palette';
+        } else {
+          payload.website = {
+            styleName: a.cat === 'brand' ? 'Brand Identity' : a.cat === 'dribbble' ? 'Design Shot' : 'Daily Pick',
+            category: a.cat === 'brand' ? 'Identity' : a.cat === 'dribbble' ? 'Visual Exploration' : 'Design Showcase'
+          };
+        }
+        const img = a.thumbDataUrl ? nativeImage.createFromDataURL(a.thumbDataUrl) : null;
+        const rec = B.library.add(payload, img);
+        B.flashSaved(rec);
+        B.broadcastInternal('library');
+        B.broadcastInternal('daily');
+        B.push();
+        return rec;
+      }
+      case 'daily:unsave': {
+        const existing = B.library.all().find(s => s.dailyId === a.id || (a.saveId && s.id === a.saveId));
+        if (existing) {
+          B.library.remove(existing.id);
+          B.broadcastInternal('library');
+          B.broadcastInternal('daily');
+          B.push();
+        }
+        return true;
+      }
       case 'lib:update': { const r = B.library.update(a.id, { title: a.title, note: a.note }); B.broadcastInternal('library'); return r; }
       case 'lib:css': { const s = B.library.get(a.id); if (s && s.look) { clipboard.writeText(lookToCss(s.look, s.title)); return true; } return false; }
       case 'lib:reveal': return shell.showItemInFolder(B.library.file(a.id, 'shot.png'));

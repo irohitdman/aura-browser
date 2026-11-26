@@ -992,6 +992,43 @@ const PAGE_SHIM = `
         if (pd && pd.saves) { pd.saves = pd.saves.filter(s => s.id !== arg.id); await window.parent.__PREVIEW_PUSH__(); }
         return true;
       }
+      if (type === 'daily:saved') {
+        const pd = window.parent.__PREVIEW_DATA__;
+        const map = {};
+        if (pd && pd.saves) pd.saves.forEach(s => { if (s.dailyId) map[s.dailyId] = s.id; });
+        return map;
+      }
+      if (type === 'daily:save') {
+        const pd = window.parent.__PREVIEW_DATA__;
+        if (!pd) return null;
+        const existing = pd.saves.find(s => s.dailyId === arg.id);
+        if (existing) return existing;
+        const kind = arg.cat === 'type' ? 'type' : arg.cat === 'pal' ? 'colour' : 'website';
+        const rec = {
+          id: 'sv_' + Date.now(),
+          dailyId: arg.id,
+          kind,
+          url: arg.url || 'https://awwwards.com',
+          host: arg.host || 'daily',
+          title: kind === 'colour' ? (arg.title + ' Palette') : (arg.title || 'Daily Pick'),
+          created: Date.now(),
+          colour: kind === 'colour' ? ((arg.pal && arg.pal[0] && arg.pal[0][0]) || '#9EB8D9').toUpperCase() : undefined,
+          thumb: arg.thumbDataUrl || undefined,
+          shot: arg.thumbDataUrl || undefined,
+          aiTags: ['Daily', arg.by].filter(Boolean)
+        };
+        pd.saves.unshift(rec);
+        await window.parent.__PREVIEW_PUSH__();
+        return rec;
+      }
+      if (type === 'daily:unsave') {
+        const pd = window.parent.__PREVIEW_DATA__;
+        if (pd && pd.saves) {
+          pd.saves = pd.saves.filter(s => s.dailyId !== arg.id && s.id !== arg.saveId);
+          await window.parent.__PREVIEW_PUSH__();
+        }
+        return true;
+      }
       if (type === 'lib:update') {
         const pd = window.parent.__PREVIEW_DATA__;
         const s = pd && pd.saves && pd.saves.find(x => x.id === arg.id);
