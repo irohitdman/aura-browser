@@ -1031,7 +1031,32 @@ const PAGE_SHIM = `
         if (pd) pd.history = arg.since ? pd.history.filter(r => Date.now() - r.ts > arg.since) : [];
         return true;
       }
-      if (type === 'pw:list' || type === 'ext:list' || type === 'dl:list') return [];
+      if (type === 'pw:list' || type === 'dl:list') return [];
+      if (type === 'ext:list') {
+        const pd = window.parent.__PREVIEW_DATA__;
+        return (pd && pd.extensions) || [];
+      }
+      if (type === 'ext:install') {
+        const pd = window.parent.__PREVIEW_DATA__;
+        if (pd && !pd.extensions) pd.extensions = [];
+        if (arg && arg.pickFile) {
+          const item = { path: 'userData/extensions/sample-crx-extension', name: 'Sample Extension (Preview)', version: '1.0.0', loaded: true };
+          pd.extensions.push(item);
+          return { ok: true, ...item };
+        }
+        const raw = String((arg && arg.input) || '').trim();
+        const m = raw.match(/([a-p]{32})/i);
+        if (!m) return { error: 'Paste a Chrome Web Store link (https://chromewebstore.google.com/detail/.../<id>) or a 32-character extension ID.' };
+        const id = m[1].toLowerCase();
+        const item = { path: 'userData/extensions/' + id, name: 'Extension ' + id.slice(0, 6), version: '1.0.0', loaded: true };
+        if (!pd.extensions.some(x => x.path === item.path)) pd.extensions.push(item);
+        return { ok: true, id, ...item };
+      }
+      if (type === 'ext:remove') {
+        const pd = window.parent.__PREVIEW_DATA__;
+        if (pd && pd.extensions) pd.extensions = pd.extensions.filter(x => x.path !== arg.path);
+        return true;
+      }
       if (type === 'default:set') return true;
       if (type === 'clear-site-data') return true;
       if (type === 'open' && arg.url) {

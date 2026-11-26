@@ -5,7 +5,7 @@ const SPACE_PATHS = {
   home: 'M4.5 11L12 4.5l7.5 6.5M6.5 9.5v10h11v-10', briefcase: 'M4 8h16v11H4zM9 8V5.5h6V8M4 13h16',
   compass: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17zM15.5 8.5l-2 5-5 2 2-5z', star: 'M12 4l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.6-4.8 2.6 1-5.4-4-3.8 5.4-.7z'
 };
-let S = null, pw = [], exts = [], hist = [], histQ = '', revealed = {};
+let S = null, pw = [], exts = [], hist = [], histQ = '', revealed = {}, extDraft = '', extBusy = false, extMsg = null;
 
 async function load() {
   S = await A.call('settings:get');
@@ -48,9 +48,17 @@ function draw() {
     <div class="note" style="margin-top:14px"><b>Coming from 1Password, Chrome or Safari?</b> Export your logins as a CSV (1Password: File, Export; Chrome: Password Manager, Settings, Export; Safari: File, Export, Passwords), import it here, then delete the CSV. The 1Password browser extension relies on Chrome features Electron doesn't have, so it may not fill inside Aura; the 1Password Mac app's Universal Autofill (⌘\\) works in any app, Aura included.</div>
   </section>`;
 
-  h += `<section id="extensions"><h2>Extensions</h2><p>Aura can run unpacked Chrome extensions. Download or build the extension, unzip it, then choose its folder (the one with manifest.json). Not every Chrome extension works: Electron supports a subset of extension APIs.</p>
+  h += `<section id="extensions"><h2>Extensions</h2><p>Paste a Chrome Web Store link or 32-character Extension ID, or pick a <code>.crx</code> / <code>.zip</code> package. Aura unpacks it into <code>extensions/</code> and loads it automatically. Electron supports a subset of Chrome extension APIs.</p>
+    <div class="ext-bar">
+      <input id="extIn" type="text" placeholder="https://chromewebstore.google.com/detail/... or 32-char ID" value="${esc(extDraft)}" ${extBusy ? 'disabled' : ''}>
+      <button class="btn primary" data-act="extInstall" ${extBusy ? 'disabled' : ''}>${extBusy ? 'Installing…' : 'Install'}</button>
+    </div>
+    ${extMsg ? `<div class="ext-msg ${extMsg.err ? 'err' : 'ok'}">${esc(extMsg.text)}</div>` : ''}
     ${exts.length ? exts.map(x => `<div class="set"><span><b>${esc(x.name)} ${x.version ? `<span style="color:var(--mute);font-weight:400">${esc(x.version)}</span>` : ''}</b><small class="trunc">${esc(x.path)}${x.loaded ? '' : ' · couldn’t load'}</small></span><button class="btn sm" data-ext="${esc(x.path)}">Remove</button></div>`).join('') : `<div class="note">No extensions added.</div>`}
-    <div class="row"><button class="btn" data-act="ext">Add an unpacked extension…</button></div>
+    <div class="row">
+      <button class="btn" data-act="extFile" ${extBusy ? 'disabled' : ''}>Install .crx / .zip…</button>
+      <button class="btn" data-act="ext" ${extBusy ? 'disabled' : ''}>Add unpacked folder…</button>
+    </div>
   </section>`;
 
   h += `<section id="privacy"><h2>Privacy</h2><p>Aura remembers saves, never what you browse, unless you keep history on. Everything is stored on this Mac in ${esc(S.userData)}.</p>
@@ -81,6 +89,25 @@ function spy() {
 }
 $('#main').addEventListener('scroll', spy);
 
+async function installExt(payload) {
+  if (extBusy) return;
+  extBusy = true;
+  extMsg = null;
+  draw();
+  const r = await A.call('ext:install', payload);
+  extBusy = false;
+  if (!r) { draw(); return; }
+  if (r.error) {
+    extMsg = { err: true, text: r.error };
+    draw();
+    return;
+  }
+  extDraft = '';
+  extMsg = r.loadError
+    ? { err: true, text: `Unpacked ${r.name || 'extension'}, but Electron could not load it: ${r.loadError}` }
+    : { err: false, text: `Installed ${r.name || 'extension'}${r.version ? ' ' + r.version : ''}.` };
+  await load();
+}
 async function setv(path, v) {
   const [grp, key] = path.split('.');
   await A.call('settings:set', { [grp]: { [key]: v } });
@@ -109,12 +136,20 @@ document.addEventListener('click', async (e) => {
   if (!a) return;
   if (a.dataset.act === 'default') { await A.call('default:set'); setTimeout(load, 1500); }
   if (a.dataset.act === 'import') { const n = await A.call('pw:import'); if (n) alert(n + (n === 1 ? ' password' : ' passwords') + ' imported.'); load(); }
-  if (a.dataset.act === 'ext') { const r = await A.call('ext:add'); if (r && r.error) alert(r.error); load(); }
+  if (a.dataset.act === 'ext') { const r = await A.call('ext:add'); if (r && r.error) extMsg = { err: true, text: r.error }; load(); }
+  if (a.dataset.act === 'extInstall') {
+    const val = ($('#extIn') && $('#extIn').value || extDraft).trim();
+    if (!val) { extMsg = { err: true, text: 'Paste a Chrome Web Store link or 32-character Extension ID.' }; draw(); return; }
+    extDraft = val;
+    await installExt({ input: val });
+  }
+  if (a.dataset.act === 'extFile') { await installExt({ pickFile: true }); }
   if (a.dataset.act === 'histHour') { await A.call('hist:clear', { since: 3600e3 }); load(); }
   if (a.dataset.act === 'clearHist') { await A.call('hist:clear', { cache: true }); load(); }
   if (a.dataset.act === 'clearSites') { if (confirm('Clear cookies and site data in every Space? You’ll be signed out of every site.')) { await A.call('clear-site-data'); a.textContent = 'Cleared'; } }
 });
 document.addEventListener('input', async (e) => {
+  if (e.target.id === 'extIn') { extDraft = e.target.value; return; }
   if (e.target.id === 'histQ') {
     histQ = e.target.value;
     hist = await A.call('hist:query', { q: histQ, limit: 80 }) || [];
@@ -126,6 +161,14 @@ document.addEventListener('input', async (e) => {
 });
 document.addEventListener('change', (e) => { if (e.target.dataset.sel) setv('settings.' + e.target.dataset.sel, e.target.value); });
 document.addEventListener('focusout', async (e) => { if (e.target.dataset.spname) { await A.call('space:update', { id: e.target.dataset.spname, name: e.target.value.trim() || 'Space' }); } });
-document.addEventListener('keydown', (e) => { if (e.target.dataset && e.target.dataset.spname && e.key === 'Enter') e.target.blur(); });
+document.addEventListener('keydown', (e) => {
+  if (e.target.id === 'extIn' && e.key === 'Enter') {
+    e.preventDefault();
+    const val = e.target.value.trim();
+    if (val) { extDraft = val; installExt({ input: val }); }
+    return;
+  }
+  if (e.target.dataset && e.target.dataset.spname && e.key === 'Enter') e.target.blur();
+});
 A.on(w => { if (w === 'theme') load(); });
 load();

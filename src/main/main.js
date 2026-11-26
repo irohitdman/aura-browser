@@ -18,6 +18,7 @@ const { History, Downloads, Passwords } = require('./records');
 const { Browser, NEWTAB } = require('./browser');
 const { tokens, SPACE_COLOURS, SPACE_ICONS } = require('./theme');
 const { askAi } = require('./ai');
+const { installExtension } = require('./extensions');
 
 let B = null;
 const pending = [];
@@ -367,6 +368,37 @@ function wireIpc() {
         for (const ses of B.sessions.values()) { const api = ses.extensions || ses; await api.loadExtension(p, { allowFileAccess: true }).catch(() => {}); }
         return { ok: true };
       }
+      case 'ext:install': {
+        let filePath = a && a.filePath;
+        if (a && a.pickFile) {
+          const r = await dialog.showOpenDialog(B.win, {
+            properties: ['openFile'],
+            filters: [{ name: 'Chrome Extensions', extensions: ['crx', 'zip'] }],
+            message: 'Choose a .crx or .zip Chrome extension package'
+          });
+          if (r.canceled || !r.filePaths[0]) return null;
+          filePath = r.filePaths[0];
+        }
+        try {
+          const extensionsRoot = path.join(app.getPath('userData'), 'extensions');
+          const res = await installExtension({
+            input: a && a.input,
+            filePath,
+            extensionsRoot,
+            chromeVersion: process.versions.chrome || '130.0.0.0'
+          });
+          if (!B.d.settings.extensions.includes(res.path)) B.d.settings.extensions.push(res.path);
+          B.state.save();
+          let loadError = null;
+          for (const ses of B.sessions.values()) {
+            const api = ses.extensions || ses;
+            try { await api.loadExtension(res.path, { allowFileAccess: true }); } catch (e) { loadError = e.message; }
+          }
+          return { ok: true, ...res, loadError };
+        } catch (e) {
+          return { error: e.message || 'Could not install extension.' };
+        }
+      }
       case 'ext:list': {
         const ses = B.sessionFor(B.d.active); const api = ses.extensions || ses;
         const loaded = api.getAllExtensions();
@@ -375,6 +407,10 @@ function wireIpc() {
       case 'ext:remove': {
         B.d.settings.extensions = B.d.settings.extensions.filter(p => p !== a.path); B.state.save();
         for (const ses of B.sessions.values()) { const api = ses.extensions || ses; const x = api.getAllExtensions().find(l => l.path === a.path); if (x) api.removeExtension(x.id); }
+        const managedRoot = path.join(app.getPath('userData'), 'extensions') + path.sep;
+        if (a.path && path.resolve(a.path).startsWith(managedRoot)) {
+          fs.rmSync(a.path, { recursive: true, force: true });
+        }
         return true;
       }
       case 'clear-site-data': {
