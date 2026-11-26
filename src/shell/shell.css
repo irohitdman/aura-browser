@@ -205,7 +205,7 @@ body.mac:not(.full) #strip .sttop { height: 34px; margin-bottom: 2px; }
 /* ---------- page frame & Split View ---------- */
 #frame, #frame2 { position: absolute; border-radius: 12px; border: 1px solid var(--line); overflow: hidden; background: var(--well); box-shadow: none; transition: border-color .15s ease; }
 #frame.calm { border-color: transparent; border-radius: 0; }
-#frame.split-focus, #frame2.split-focus { border-color: var(--accent); }
+#frame.split-focus, #frame2.split-focus { border-color: var(--accent30); }
 #frame2.off, #splitDivider.off { display: none; }
 #splitDivider { position: absolute; width: 6px; cursor: col-resize; display: flex; align-items: center; justify-content: center; z-index: 5; }
 #splitDivider::before { content: ''; position: absolute; inset: 0 -5px; cursor: col-resize; }
