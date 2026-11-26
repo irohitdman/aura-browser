@@ -396,9 +396,9 @@ const SHELL_SHIM = `
       const left = { x, y, width: totalW, height, r: 12 };
       frame = { ...left, left, right: null, divider: null, sideW, barH, panelW: effectivePanel, W, H };
     } else {
-      const ratio = Math.max(0.25, Math.min(0.75, Number(d.splitRatio) || 0.5));
+      const ratio = Math.max(0.2, Math.min(0.8, Number(d.splitRatio) || 0.5));
       const avail = Math.max(80, totalW - 6);
-      const minPane = Math.min(375, Math.floor(avail / 2));
+      const minPane = Math.min(200, Math.floor(avail / 2));
       const leftW = Math.max(minPane, Math.min(avail - minPane, Math.round(avail * ratio)));
       const rightW = Math.max(40, avail - leftW);
       const left = { x, y, width: leftW, height, r: 12 };
@@ -501,8 +501,24 @@ const SHELL_SHIM = `
           if (cur && other) { d.split = [cur.id, other.id]; d.activeId = cur.id; }
         }
       }
-      else if (type === 'splitRatio') { d.splitRatio = Math.max(0.25, Math.min(0.75, Number(arg.ratio) || 0.5)); }
-      else if (type === 'splitDrag') { return; }
+      else if (type === 'splitRatio') { d.splitRatio = Math.max(0.2, Math.min(0.8, Number(arg.ratio) || 0.5)); }
+      else if (type === 'splitDrag') {
+        state.rt.splitDragging = !!arg.on;
+        if (window.__auraSplitDragMove) {
+          window.removeEventListener('mousemove', window.__auraSplitDragMove);
+          window.__auraSplitDragMove = null;
+        }
+        if (arg.on) {
+          window.__auraSplitDragMove = async (e) => {
+            const f = computeFrame(spData());
+            if (!f.left || !f.right) return;
+            const total = f.left.width + 6 + f.right.width;
+            spData().splitRatio = Math.max(0.2, Math.min(0.8, (e.clientX - f.left.x) / Math.max(100, total)));
+            await push();
+          };
+          window.addEventListener('mousemove', window.__auraSplitDragMove);
+        }
+      }
       else if (type === 'clearPicked') {
         if (window.__auraPickCleanup) window.__auraPickCleanup();
         state.rt.picking = false;

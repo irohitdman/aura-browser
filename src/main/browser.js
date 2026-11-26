@@ -256,10 +256,13 @@ class Browser {
   setSplitDrag(on) {
     clearInterval(this.splitDragTimer);
     this.splitDragTimer = null;
-    if (!on || !this.win || !this.activeSplit()) {
+    const active = !!(on && this.win && this.activeSplit());
+    this.rt.splitDragging = active;
+    if (!active) {
       if (this.win) { this.state.save(); this.push(true); }
       return;
     }
+    this.push(true);
     this.splitDragTimer = setInterval(() => {
       if (!this.win || !this.activeSplit()) { this.setSplitDrag(false); return; }
       const p = screen.getCursorScreenPoint();
@@ -267,12 +270,11 @@ class Browser {
       const f = this.frame();
       if (!f.left || !f.right) return;
       const total = f.left.width + 6 + f.right.width;
-      const ratio = Math.max(0.25, Math.min(0.75, (p.x - b.x - f.left.x) / Math.max(100, total)));
+      const ratio = Math.max(0.2, Math.min(0.8, (p.x - b.x - f.left.x) / Math.max(100, total)));
       const sp = this.sp();
       if (Math.abs((sp.splitRatio || 0.5) - ratio) > 0.002) {
         sp.splitRatio = ratio;
-        this.layout(false);
-        this.push(false);
+        this.layout(true);
       }
     }, 16);
   }
@@ -438,7 +440,7 @@ class Browser {
 
   setSplitRatio(ratio) {
     const sp = this.sp();
-    sp.splitRatio = Math.max(0.25, Math.min(0.75, Number(ratio) || 0.5));
+    sp.splitRatio = Math.max(0.2, Math.min(0.8, Number(ratio) || 0.5));
     this.state.save();
     this.layout();
   }
@@ -870,7 +872,7 @@ class Browser {
       split: this.activeSplit(), splitRatio: sp.splitRatio || 0.5,
       ui: this.d.ui, settings: { search: this.d.settings.search, searchName: (SEARCH[this.d.settings.search] || SEARCH.google).name, aiConfigured: !!(this.d.settings.ai && this.d.settings.ai.apiKey) },
       theme: this.theme(), frame: f, full: this.win && this.win.isFullScreen(),
-      rt: { overlay: this.rt.overlay, still: this.rt.overlay ? this.rt.still : null, revealSide: this.rt.revealSide, revealBar: this.rt.revealBar, revealLights: this.rt.revealLights, flash: this.rt.flash, downloads: this.rt.downloadsActive, renameFolder: this.rt.renameFolder, focusDaily: this.rt.focusDaily, aura: this.rt.aura },
+      rt: { overlay: this.rt.overlay, still: this.rt.overlay ? this.rt.still : null, revealSide: this.rt.revealSide, revealBar: this.rt.revealBar, revealLights: this.rt.revealLights, flash: this.rt.flash, downloads: this.rt.downloadsActive, renameFolder: this.rt.renameFolder, focusDaily: this.rt.focusDaily, aura: this.rt.aura, splitDragging: !!this.rt.splitDragging },
       page: cur ? {
         id: cur.id, url: wc ? wc.getURL() || cur.url : cur.url, title: cur.title,
         back: !!(wc && wc.navigationHistory.canGoBack()), fwd: !!(wc && wc.navigationHistory.canGoForward()),

@@ -20,12 +20,16 @@ test('computeSplitFrames splits width into left, 6px divider, and right when has
   assert.equal(f.left.width + f.divider.width + f.right.width, 1176);
 });
 
-test('computeSplitFrames clamps split ratio with mobile minimum 375px', () => {
+test('computeSplitFrames clamps split ratio with 200px minimum pane and allows resizing on narrower windows', () => {
   const fMin = computeSplitFrames({ W: 1440, H: 900, sideW: 0, barH: 40, panelW: 0, gap: 10, ratio: 0.05, hasSplit: true });
   const fMax = computeSplitFrames({ W: 1440, H: 900, sideW: 0, barH: 40, panelW: 0, gap: 10, ratio: 0.98, hasSplit: true });
   const avail = 1440 - 10 - 10 - 6;
-  assert.equal(fMin.left.width, 375);
-  assert.equal(fMax.left.width, avail - 375);
+  assert.equal(fMin.left.width, Math.round(avail * 0.2));
+  assert.equal(fMax.left.width, Math.round(avail * 0.8));
+
+  const fNarrowLeft = computeSplitFrames({ W: 960, H: 720, sideW: 252, barH: 40, panelW: 0, gap: 10, ratio: 0.2, hasSplit: true });
+  const fNarrowRight = computeSplitFrames({ W: 960, H: 720, sideW: 252, barH: 40, panelW: 0, gap: 10, ratio: 0.8, hasSplit: true });
+  assert.ok(fNarrowRight.left.width - fNarrowLeft.left.width >= 200, 'Narrow Split View must still resize smoothly');
 });
 
 test('emptySpace, defaults, and repairState provide split and AI defaults', () => {

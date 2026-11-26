@@ -27,9 +27,9 @@ function computeSplitFrames({ W, H, sideW = 0, barH = 40, panelW = 0, gap = 10, 
       sideW, barH, panelW: effectivePanel, W, H
     };
   }
-  const r = Math.max(0.25, Math.min(0.75, Number(ratio) || 0.5));
+  const r = Math.max(0.2, Math.min(0.8, Number(ratio) || 0.5));
   const avail = Math.max(80, totalW - DIVIDER_W);
-  const minPane = Math.min(375, Math.floor(avail / 2));
+  const minPane = Math.min(200, Math.floor(avail / 2));
   const leftW = Math.max(minPane, Math.min(avail - minPane, Math.round(avail * r)));
   const rightW = Math.max(40, avail - leftW);
   return {

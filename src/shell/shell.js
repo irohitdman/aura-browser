@@ -404,6 +404,12 @@ function render(s) {
   S = s;
   document.body.classList.toggle('mac', isMac);
   document.body.classList.toggle('full', !!(S && S.full));
+  if (S && S.rt && S.rt.splitDragging === false && splitDrag) {
+    splitDrag = false;
+    document.body.classList.remove('split-dragging');
+    const div = $('#splitDivider');
+    if (div) div.classList.remove('drag');
+  }
   applyTheme(S.theme);
   renderSide();
   if (S.ui.sidebar === 'icons') renderStrip();
@@ -805,13 +811,10 @@ $('#splitDivider').addEventListener('mousedown', (e) => {
   $('#splitDivider').classList.add('drag');
   act('splitDrag', { on: true });
 });
-window.addEventListener('mousemove', (e) => {
-  if (!splitDrag || !S || !S.frame || !S.frame.left || !S.frame.right) return;
-  const x0 = S.frame.left.x;
-  const total = S.frame.left.width + 6 + S.frame.right.width;
-  const ratio = Math.max(0.25, Math.min(0.75, (e.clientX - x0) / Math.max(100, total)));
-  act('splitRatio', { ratio });
-});
+// No mousemove handler: the main process polls screen.getCursorScreenPoint()
+// globally via setSplitDrag(), which works even when the cursor is over a
+// WebContentsView (tab content). Shell-side mousemove only fires within the
+// shell webview and would fight the main-process calculation.
 window.addEventListener('mouseup', stopSplitDrag);
 window.addEventListener('blur', stopSplitDrag);
 
