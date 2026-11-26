@@ -272,6 +272,7 @@ class Browser {
       if (Math.abs((sp.splitRatio || 0.5) - ratio) > 0.002) {
         sp.splitRatio = ratio;
         this.layout(false);
+        this.push(false);
       }
     }, 16);
   }

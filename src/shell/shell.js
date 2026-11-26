@@ -226,7 +226,6 @@ function renderBar() {
     <div class="bar-right nodrag">
       <div class="bar-group" aria-label="Page workspace">
         <button class="barbtn ${S.split ? 'on' : ''}" data-act="splitToggle" data-tip="${S.split ? 'Close Split View' : 'Split View'}" data-kbd="${isMac ? '⌘⇧\\' : ''}" title="${S.split ? 'Close Split View' : 'Split View'}">${icon('split', 18)}</button>
-        ${S.split && S.frame && S.frame.right ? `<button class="barbtn split-half ${Math.abs((S.splitRatio || 0.5) - 0.5) < 0.03 ? 'on' : ''}" data-act="splitPreset" data-w="half" title="Equal 50/50 split">50/50</button>` : ''}
         <button class="pal ${S.ui.panel ? 'on' : ''}" data-act="panel" data-tip="Inspect & Aura Farming" data-kbd="${isMac ? '⌘I' : 'Ctrl+I'}" title="Inspect page & Aura Farming  ${isMac ? '⌘I' : ''}">${hasInspect ? `${sw ? `<span class="pal-cols">${sw.map(c => `<i style="background:${esc(c.hex)}"></i>`).join('')}</span>` : ''}${sw && topFace ? '<span class="pal-sep"></span>' : ''}${topFace ? `<span class="pal-type"><b>Aa</b>${esc(topFace.family)}</span>` : ''}` : `${icon('area', 16)}`}<em>${isMac ? '⌘I' : 'Inspect'}</em></button>
       </div>
       <span class="bar-sep" aria-hidden="true"></span>
@@ -790,10 +789,18 @@ document.addEventListener('submit', (e) => {
 
 // Split View draggable divider (keeps both panes live and visible).
 let splitDrag = false;
+function stopSplitDrag() {
+  if (!splitDrag) return;
+  splitDrag = false;
+  document.body.classList.remove('split-dragging');
+  $('#splitDivider').classList.remove('drag');
+  act('splitDrag', { on: false });
+}
 $('#splitDivider').addEventListener('mousedown', (e) => {
   if (!S || !S.split || !S.frame) return;
   e.preventDefault();
   splitDrag = true;
+  document.body.classList.add('split-dragging');
   $('#splitDivider').classList.add('drag');
   act('splitDrag', { on: true });
 });
@@ -804,11 +811,7 @@ window.addEventListener('mousemove', (e) => {
   const ratio = Math.max(0.25, Math.min(0.75, (e.clientX - x0) / Math.max(100, total)));
   act('splitRatio', { ratio });
 });
-window.addEventListener('mouseup', () => {
-  if (!splitDrag) return;
-  splitDrag = false;
-  $('#splitDivider').classList.remove('drag');
-  act('splitDrag', { on: false });
-});
+window.addEventListener('mouseup', stopSplitDrag);
+window.addEventListener('blur', stopSplitDrag);
 
 window.aura.onState(render);
