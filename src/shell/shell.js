@@ -19,21 +19,8 @@ function put(el, key, html) { if (last[key] !== html) { last[key] = html; el.inn
 // ---------- helpers ----------
 const INTERNAL = { newtab: ['daily', 'Daily'], library: ['library', 'Library'], history: ['clock', 'History'], downloads: ['download', 'Downloads'], settings: ['gear', 'Settings'], error: ['info', 'Page didn’t load'] };
 function internalOf(url) { const m = /^aura:\/\/([a-z]+)/.exec(url || ''); return m ? m[1] : null; }
-function brandMark(size = 18) {
-  let dots = '';
-  for (let gx = -8; gx <= 8; gx += 2) {
-    for (let gy = -8; gy <= 8; gy += 2) {
-      if (Math.hypot(gx, gy) > 8.5) continue;
-      const cx = 12 + gx;
-      const cy = 14.5 + gy;
-      const d = Math.hypot(cx - 6, cy - 6);
-      const t = Math.min(1, d / 21);
-      const r = (0.98 - t * 0.68).toFixed(2);
-      const op = (0.98 - t * 0.80).toFixed(2);
-      dots += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="currentColor" fill-opacity="${op}"/>`;
-    }
-  }
-  return `<svg class="brand-mark" viewBox="0 0 28 28" width="${size}" height="${size}" aria-hidden="true">${dots}<circle cx="22.5" cy="5.5" r="2.1" fill="var(--ink)"/></svg>`;
+function brandMark(size = 24) {
+  return `<img class="brand-mark" src="../../assets/icon.png" width="${size}" height="${size}" alt="" aria-hidden="true">`;
 }
 function hostOf(url) { try { return new URL(url).hostname.replace(/^www\./, '').toLowerCase(); } catch (e) { return ''; } }
 function brandIcon(url) {

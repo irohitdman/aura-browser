@@ -33,7 +33,7 @@ kbd { font: 500 11.5px var(--ui); color: var(--mute); }
 .stop-drag { flex: 1; height: 100%; min-width: 12px; }
 body.mac:not(.full) .stop { padding-left: 72px; }
 .sbrand { display: flex; align-items: center; gap: 7px; min-width: 0; color: var(--ink); font-size: 14px; letter-spacing: -.02em; flex: none; }
-.sbrand svg.brand-mark { width: 24px; height: 24px; flex: none; display: block; color: var(--accent); filter: drop-shadow(0 1px 6px rgba(158,184,217,.22)); }
+.sbrand img.brand-mark, .sbrand svg.brand-mark { width: 24px; height: 24px; border-radius: 6px; flex: none; display: block; object-fit: cover; }
 .sbrand .brand-name { font-weight: 700; font-size: 14.5px; color: var(--ink); letter-spacing: -.025em; flex: none; }
 .sbrand .brand-sep { color: var(--mute); opacity: .45; font-weight: 400; flex: none; }
 .sbrand .brand-space { font-weight: 500; color: var(--alu); font-size: 12.5px; max-width: 78px; }
