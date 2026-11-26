@@ -107,7 +107,7 @@ function buildMenu() {
       { label: 'Library', accelerator: 'CmdOrCtrl+Shift+O', click: go(() => openInternal('library')) }
     ] },
     { label: 'View', submenu: [
-      { label: 'Inspect panel', accelerator: 'CmdOrCtrl+I', click: go(() => { B.d.ui.panelMode = 'look'; B.d.ui.panel = !B.d.ui.panel; B.state.save(); B.layout(); }) },
+      { label: 'Inspect panel', accelerator: 'CmdOrCtrl+I', click: go(() => { B.d.ui.panelMode = 'look'; B.d.ui.panel = !B.d.ui.panel; B.state.save(); B.layout(); if (B.d.ui.panel && B.currentTab()) B.readLook(B.currentTab()).catch(() => {}); }) },
       { label: 'Aura Farming AI', accelerator: 'CmdOrCtrl+J', click: go(() => B.auraFarm()) },
       { label: 'Toggle Split View', accelerator: 'CmdOrCtrl+Shift+\\', click: go(() => B.toggleSplit()) },
       { type: 'separator' },
@@ -239,7 +239,7 @@ function wireIpc() {
         ]).popup({ window: B.win });
         return;
       }
-      case 'ui': Object.assign(B.d.ui, a); B.state.save(); B.layout(); if (a.sidebar !== undefined) B.syncEdgeWatch(); if (a.theme) B.broadcastInternal('theme'); return;
+      case 'ui': Object.assign(B.d.ui, a); B.state.save(); B.layout(); if (a.sidebar !== undefined) B.syncEdgeWatch(); if (a.theme) B.broadcastInternal('theme'); if ((a.panel || a.panelMode) && B.d.ui.panel && B.currentTab()) B.readLook(B.currentTab()).catch(() => {}); return;
       case 'splitToggle': return B.toggleSplit();
       case 'splitOpen': return B.openInSplit(a.id);
       case 'splitRatio': return B.setSplitRatio(a.ratio);

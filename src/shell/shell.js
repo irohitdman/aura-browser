@@ -261,15 +261,15 @@ function renderPanel() {
       : (vars.length
         ? `:root {\n${vars.map(([k, v]) => `  ${k}: ${v};`).join('\n')}\n}`
         : (look && look.colours ? `:root {\n${look.colours.map((cl, i) => `  --${cl.role.toLowerCase().replace(/[^a-z]+/g, '-')}-${i + 1}: ${cl.hex};`).join('\n')}\n}` : '/* No tokens extracted */'));
-    const domText = (picked && picked.html) || c.domTree || `<html>\n  <body>\n    <header class="topbar" />\n    <main class="canvas">\n      <section class="hero" />\n    </main>\n  </body>\n</html>`;
+    const domText = (picked && picked.html) || c.domTree || '/* Reading live DOM from page… */';
     const comp = (picked && picked.styles) ? {
       fontFamily: picked.styles.fontFamily,
       background: picked.styles.background,
       radius: picked.styles.borderRadius
     } : (c.computed || {
-      fontFamily: (look && look.faces && look.faces[0] && look.faces[0].family) || 'Geist',
-      background: (look && look.colours && look.colours[0] && look.colours[0].hex) || '#0B0B0B',
-      radius: (look && look.values && look.values.radius) || '12px'
+      fontFamily: (look && look.faces && look.faces[0] && look.faces[0].family) || '—',
+      background: (look && look.colours && look.colours[0] && look.colours[0].hex) || '—',
+      radius: (look && look.values && look.values.radius) || '—'
     });
     put($('#panel'), 'panel', `${hd}
       <div class="body">

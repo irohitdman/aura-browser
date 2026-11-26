@@ -572,27 +572,24 @@ class Browser {
     const wc = t.view.webContents;
     const url = !wc.isDestroyed() ? wc.getURL() : '';
     if (!url || !/^(https?|file|aura):/.test(url)) return null;
-    if (/^aura:/.test(url)) {
-      const th = this.theme(t.space);
-      t.look = {
-        host: 'aura',
-        title: 'Aura',
-        colours: [
+    try {
+      const look = await wc.executeJavaScript(READ_LOOK, false);
+      if (wc.isDestroyed() || wc.getURL() !== url) return null;
+      if (look && (!look.colours || !look.colours.length) && /^aura:/.test(url)) {
+        const th = this.theme(t.space);
+        look.colours = [
           { hex: th.body, role: 'Ground' },
           { hex: th.ink, role: 'Ink' },
           { hex: th.accent, role: 'Accent' },
           { hex: th.plate, role: 'Surface' }
-        ],
-        faces: [{ family: 'Geist', stack: 'Geist, sans-serif', weight: '600', size: '15px', role: 'UI', licence: 'Open' }]
-      };
+        ];
+      }
+      t.look = look;
       if (this.currentTab() === t) this.push();
-      return t.look;
+      return look;
+    } catch (_) {
+      return null;
     }
-    const look = await wc.executeJavaScript(READ_LOOK, false);
-    if (!/^(https?|file):/.test(wc.getURL())) return null;
-    t.look = look;
-    if (this.currentTab() === t) this.push();
-    return look;
   }
 
   async pickElement(targetMode) {
