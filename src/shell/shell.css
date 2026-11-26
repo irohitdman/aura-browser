@@ -279,7 +279,7 @@ body.split-dragging #frame, body.split-dragging #frame2 { pointer-events: none; 
 .vals div { background: var(--plate); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--mute); }
 .vals b { font: 500 12px var(--mono); font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .act { display: flex; gap: 8px; flex: none; padding-top: 10px; border-top: 1px solid var(--line); }
-@media (max-width: 1180px) { .pal .pal-type, .pal .pal-sep { display: none; } }
+@media (max-width: 860px) { .pal .pal-type, .pal .pal-sep { display: none; } }
 @media (max-width: 960px) { .libbtn span { display: none; } .libbtn { padding: 0 8px; } }
 .btn { height: 36px; border-radius: 10px; background: var(--plate); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; gap: 7px; padding: 0 14px; font-weight: 500; font-size: 12.5px; flex: 1; }
 .btn:hover { background: var(--key); }

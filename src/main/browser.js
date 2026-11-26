@@ -364,10 +364,22 @@ class Browser {
       this.push();
     };
     wc.on('did-navigate', nav);
-    wc.on('did-navigate-in-page', (e, url, isMain) => { if (isMain) { const it = item(); if (it) { it.url = url; this.state.save(); } this.push(); } });
+    wc.on('did-navigate-in-page', (e, url, isMain) => {
+      if (isMain) {
+        const it = item();
+        if (it) { it.url = url; this.state.save(); }
+        if (/^(https?|file):/.test(url)) setTimeout(() => this.readLook(t).catch(() => {}), 500);
+        this.push();
+      }
+    });
     wc.on('did-finish-load', () => {
       const url = wc.getURL();
-      if (/^(https?|file):/.test(url)) setTimeout(() => this.readLook(t).catch(() => {}), 700);
+      if (/^(https?|file|aura):/.test(url)) {
+        setTimeout(() => this.readLook(t).catch(() => {}), 350);
+        if (/^(https?|file):/.test(url)) {
+          setTimeout(() => { if (!t.look) this.readLook(t).catch(() => {}); }, 1500);
+        }
+      }
     });
     wc.on('did-fail-load', (_e, code, desc, url, isMain) => {
       if (!isMain || code === -3 || code === -27) return;
@@ -558,7 +570,24 @@ class Browser {
   // ---------- page look ----------
   async readLook(t) {
     const wc = t.view.webContents;
-    if (wc.isDestroyed() || !/^(https?|file):/.test(wc.getURL())) return null;
+    const url = !wc.isDestroyed() ? wc.getURL() : '';
+    if (!url || !/^(https?|file|aura):/.test(url)) return null;
+    if (/^aura:/.test(url)) {
+      const th = this.theme(t.space);
+      t.look = {
+        host: 'aura',
+        title: 'Aura',
+        colours: [
+          { hex: th.body, role: 'Ground' },
+          { hex: th.ink, role: 'Ink' },
+          { hex: th.accent, role: 'Accent' },
+          { hex: th.plate, role: 'Surface' }
+        ],
+        faces: [{ family: 'Geist', stack: 'Geist, sans-serif', weight: '600', size: '15px', role: 'UI', licence: 'Open' }]
+      };
+      if (this.currentTab() === t) this.push();
+      return t.look;
+    }
     const look = await wc.executeJavaScript(READ_LOOK, false);
     if (!/^(https?|file):/.test(wc.getURL())) return null;
     t.look = look;
