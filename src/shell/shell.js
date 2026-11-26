@@ -19,10 +19,72 @@ function put(el, key, html) { if (last[key] !== html) { last[key] = html; el.inn
 // ---------- helpers ----------
 const INTERNAL = { newtab: ['daily', 'Daily'], library: ['library', 'Library'], history: ['clock', 'History'], downloads: ['download', 'Downloads'], settings: ['gear', 'Settings'], error: ['info', 'Page didn’t load'] };
 function internalOf(url) { const m = /^aura:\/\/([a-z]+)/.exec(url || ''); return m ? m[1] : null; }
+function brandMark(size = 18) {
+  let dots = '';
+  for (let gx = -8; gx <= 8; gx += 2) {
+    for (let gy = -8; gy <= 8; gy += 2) {
+      if (Math.hypot(gx, gy) > 8.5) continue;
+      const cx = 12 + gx;
+      const cy = 14.5 + gy;
+      const d = Math.hypot(cx - 6, cy - 6);
+      const t = Math.min(1, d / 21);
+      const r = (0.98 - t * 0.68).toFixed(2);
+      const op = (0.98 - t * 0.80).toFixed(2);
+      dots += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="currentColor" fill-opacity="${op}"/>`;
+    }
+  }
+  return `<svg class="brand-mark" viewBox="0 0 28 28" width="${size}" height="${size}" aria-hidden="true">${dots}<circle cx="22.5" cy="5.5" r="2.1" fill="var(--ink)"/></svg>`;
+}
+function hostOf(url) { try { return new URL(url).hostname.replace(/^www\./, '').toLowerCase(); } catch (e) { return ''; } }
+function brandIcon(url) {
+  const h = hostOf(url);
+  if (!h) return '';
+  if (h === 'spotify.com' || h.endsWith('.spotify.com')) {
+    return '<svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1DB954"/><path d="M6.8 9.2c3.7-1.1 7.8-.8 10.9 1" fill="none" stroke="#0B0B0B" stroke-width="2" stroke-linecap="round"/><path d="M7.6 12.6c3-.9 6.3-.6 8.9.8" fill="none" stroke="#0B0B0B" stroke-width="1.8" stroke-linecap="round"/><path d="M8.4 15.8c2.3-.6 4.8-.4 6.8.6" fill="none" stroke="#0B0B0B" stroke-width="1.6" stroke-linecap="round"/></svg>';
+  }
+  if (h === 'mail.google.com' || h === 'gmail.com') {
+    return '<svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><path d="M4.5 18V8.8l3 2.3V18H5.6a1.1 1.1 0 0 1-1.1-1.1z" fill="#4285F4"/><path d="M19.5 18V8.8l-3 2.3V18h1.9a1.1 1.1 0 0 0 1.1-1.1z" fill="#34A853"/><path d="M16.5 11.1V6.5l3 2.3v2.3z" fill="#FBBC04"/><path d="M7.5 11.1V6.5L12 10l4.5-3.5v4.6L12 14.6z" fill="#EA4335"/><path d="M4.5 8.8l3-2.3v4.6z" fill="#C5221F"/></svg>';
+  }
+  if (h === 'fonts.google.com') {
+    return '<svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#18181B"/><circle cx="7.5" cy="16" r="2.2" fill="#FBBC04"/><path d="M10.5 6.5h7.2v2.4h-4.5v2.6h3.8v2.3h-3.8V18h-2.7z" fill="#FFFFFF"/><path d="M13.2 6.5h4.5v2.4h-4.5z" fill="#EA4335"/></svg>';
+  }
+  if (h === 'google.com' || h.endsWith('.google.com')) {
+    return '<svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#FFFFFF"/><path d="M18.6 12.2c0-.5-.05-1-.14-1.5H12v2.9h3.7a3.2 3.2 0 0 1-1.4 2.1v1.7h2.3c1.3-1.2 2-3 2-5.2z" fill="#4285F4"/><path d="M12 19c1.9 0 3.4-.6 4.6-1.6l-2.3-1.7c-.6.4-1.4.7-2.3.7-1.8 0-3.3-1.2-3.8-2.8H5.8v1.8A6.9 6.9 0 0 0 12 19z" fill="#34A853"/><path d="M8.2 13.6A4.1 4.1 0 0 1 8 12c0-.5.1-1.1.2-1.6V8.6H5.8A6.9 6.9 0 0 0 5 12c0 1.2.3 2.3.8 3.4z" fill="#FBBC05"/><path d="M12 7.6c1 0 1.9.3 2.6 1l2-2A6.8 6.8 0 0 0 12 5a6.9 6.9 0 0 0-6.2 3.6l2.4 1.8c.5-1.6 2-2.8 3.8-2.8z" fill="#EA4335"/></svg>';
+  }
+  if (h === 'dribbble.com') {
+    return '<svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#EA4C89"/><path d="M8.7 3.6c2.6 3.5 4.4 7.7 5.6 15.8M3.3 10.6c5.3 0 10.7-.8 15.4-3.7M4.8 17.5c3.5-3.4 8-5.1 15.6-4.1" fill="none" stroke="#9B1B53" stroke-width="1.6" stroke-linecap="round"/></svg>';
+  }
+  if (h === 'awwwards.com') {
+    return '<svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#222222"/><path d="M4.8 8.2l2.1 7.6 2.1-5.1 2.1 5.1 2.1-7.6" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="17.8" cy="15.2" r="1.4" fill="#F57327"/></svg>';
+  }
+  if (h === 'godly.website') {
+    return '<svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#18181B"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#6CA6F5" stroke-width="1.8"/><circle cx="12" cy="12" r="2" fill="#FFFFFF"/></svg>';
+  }
+  if (h === 'figma.com') {
+    return '<svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#1E1E1E"/><circle cx="14" cy="12" r="2.2" fill="#1ABCFE"/><path d="M9.8 6h2.2v4.4H9.8a2.2 2.2 0 1 1 0-4.4z" fill="#F24E1E"/><path d="M12 6h2.2a2.2 2.2 0 1 1 0 4.4H12z" fill="#FF7262"/><path d="M9.8 10.4H12v4.4H9.8a2.2 2.2 0 1 1 0-4.4z" fill="#A259FF"/><path d="M9.8 14.8H12v2.2a2.2 2.2 0 1 1-2.2-2.2z" fill="#0ACF83"/></svg>';
+  }
+  if (h === 'github.com') {
+    return '<svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#24292F"/><path d="M9.5 18.5v-2.2c0-.6.2-1 .5-1.3-1.8-.2-3.6-.9-3.6-4 0-.9.3-1.6.8-2.2-.1-.2-.4-1 .1-2.1 0 0 .7-.2 2.2.8a7.4 7.4 0 0 1 4 0c1.5-1 2.2-.8 2.2-.8.5 1.1.2 1.9.1 2.1.5.6.8 1.3.8 2.2 0 3.1-1.9 3.8-3.7 4 .4.3.6.9.6 1.7v2.5" fill="#FFFFFF"/></svg>';
+  }
+  if (h === 'youtube.com' || h.endsWith('.youtube.com')) {
+    return '<svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4.2" fill="#FF0000"/><path d="M10 9.2l5.5 2.8-5.5 2.8z" fill="#FFFFFF"/></svg>';
+  }
+  if (h === 'notion.so' || h.endsWith('.notion.so')) {
+    return '<svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3.5" fill="#F2F2F2"/><path d="M7.5 17V7.2h2.1l4.8 6.4V7.2h2.1V17h-2l-4.9-6.6V17z" fill="#141414"/></svg>';
+  }
+  if (h === 'behance.net') {
+    return '<svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#1769FF"/><text x="4" y="16" fill="#FFFFFF" font-family="system-ui,sans-serif" font-weight="800" font-size="10.5">Bē</text></svg>';
+  }
+  return '';
+}
 function fav(it, cls = '') {
   const k = internalOf(it.url);
   if (k && INTERNAL[k]) return `<span class="fav ${k === 'newtab' ? 'daily' : ''} ${cls}">${icon(INTERNAL[k][0], 15)}</span>`;
+  const brand = brandIcon(it.url);
+  if (brand) return `<span class="fav ${cls}">${brand}</span>`;
   if (it.fav && /^(https?|data):/.test(it.fav)) return `<span class="fav ${cls}"><img src="${esc(it.fav)}" alt=""></span>`;
+  const h = hostOf(it.url);
+  if (h) return `<span class="fav ${cls}"><img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(h)}&sz=64" alt=""></span>`;
   return `<span class="fav ${cls}">${icon('globe', 15)}</span>`;
 }
 function titleOf(it) { const k = internalOf(it.url); return k && INTERNAL[k] ? INTERNAL[k][1] : (it.title || it.url); }
@@ -44,6 +106,18 @@ function applyTheme(t) {
 }
 
 // ---------- sidebar ----------
+const SIDEBAR_STATES = {
+  hidden: { icon: 'sidebarHidden', label: 'Hidden', next: 'icons', nextLabel: 'Collapsed' },
+  icons: { icon: 'sidebarCollapsed', label: 'Collapsed', next: 'full', nextLabel: 'Sticky' },
+  full: { icon: 'sidebar', label: 'Sticky', next: 'hidden', nextLabel: 'Hidden' }
+};
+function sidebarMeta() {
+  return SIDEBAR_STATES[(S && S.ui && S.ui.sidebar) || 'full'] || SIDEBAR_STATES.full;
+}
+function cycleSidebar() {
+  act('ui', { sidebar: sidebarMeta().next });
+}
+
 function rowHtml(it, where, folderId) {
   return `<div class="row ${it.on ? 'on' : ''} ${it.live ? '' : 'asleep'}" draggable="true" data-id="${it.id}" data-where="${where}" ${folderId ? `data-folder="${folderId}"` : ''} title="${esc(titleOf(it))}\n${esc(it.url)}">
     <button class="rmain" data-act="activate" data-id="${it.id}">${fav(it)}<span class="trunc">${esc(titleOf(it))}</span></button>
@@ -78,16 +152,22 @@ function renderSide() {
   const inp = document.querySelector('.frename');
   if (inp && document.activeElement !== inp) { inp.focus(); inp.select(); }
 
-  put($('#sbar'), 'sbar', `<button class="sbk ${internalOf(S.page && S.page.url) === 'library' ? 'open' : ''}" data-act="library" title="Library  ${isMac ? '⌘⇧O' : ''}">${icon('library', 16)}</button>
-    <div class="sps">${S.spaces.map((sp, i) => `<button class="spi ${sp.id === S.active ? 'on' : ''}" data-act="space" data-id="${sp.id}" title="${esc(sp.name)}${i < 4 ? '  ⌃' + (i + 1) : ''}">${icon(sp.icon, 16)}</button>`).join('')}</div>
+  put($('#sbar'), 'sbar', `<div class="sps">${S.spaces.map((sp, i) => `<button class="spi ${sp.id === S.active ? 'on' : ''}" data-act="space" data-id="${sp.id}" title="${esc(sp.name)}${i < 4 ? '  ⌃' + (i + 1) : ''}">${icon(sp.icon, 16)}</button>`).join('')}</div>
     <button class="sbk ${pop === 'nmenu' ? 'open' : ''}" data-act="nmenu" title="New">${icon('plus', 16)}</button>`);
-  $('#sbBtn').innerHTML = icon('sidebar', 16);
+  const curSpace = S.spaces.find(s => s.id === S.active) || {};
+  put($('#sbrand'), 'sbrand', `${brandMark(24)}<span class="brand-name">Aura</span><span class="brand-sep">/</span><span class="brand-space trunc">${esc(curSpace.name || 'Work')}</span>`);
+  const sb = sidebarMeta();
+  const sbBtn = $('#sbBtn');
+  sbBtn.innerHTML = icon(sb.icon, 18);
+  sbBtn.title = `Sidebar: ${sb.label} · Click for ${sb.nextLabel}`;
+  sbBtn.setAttribute('aria-label', sbBtn.title);
 }
 
 function renderStrip() {
   let n = 0;
   const k = (it, pinned) => { n++; return `<button class="tkey ${pinned ? 'pinned' : ''} ${it.on ? 'on' : ''} ${it.live ? '' : 'asleep'}" data-act="activate" data-id="${it.id}" title="${esc(titleOf(it))}">${fav(it)}${n <= 9 ? `<span class="num">${n}</span>` : ''}</button>`; };
-  let h = `<div class="sc">`;
+  const sb = sidebarMeta();
+  let h = `<div class="sttop"><button class="sbk" data-act="cycleSidebar" title="Sidebar: ${sb.label} · Click for ${sb.nextLabel}" aria-label="Sidebar: ${sb.label} · Click for ${sb.nextLabel}">${icon(sb.icon, 18)}</button></div><div class="sc">`;
   S.pins.forEach(p => { h += k(p, true); });
   if (S.pins.length) h += `<span class="sep"></span>`;
   S.folders.forEach(f => { h += `<div class="sfold"><button class="fic" data-act="folder" data-id="${f.id}" title="${esc(f.name)}">${icon(f.open ? 'folderOpen' : 'folder', 15)}</button>${f.open ? f.items.map(it => k(it)).join('') : ''}</div>`; });
@@ -95,7 +175,7 @@ function renderStrip() {
   S.today.forEach(it => { h += k(it); });
   h += `<button class="tkey" data-act="newtab" title="New tab">${icon('plus', 15)}</button></div>`;
   h += `<div class="sspaces">${S.spaces.map(sp => `<button class="spi ${sp.id === S.active ? 'on' : ''}" data-act="space" data-id="${sp.id}" title="${esc(sp.name)}">${icon(sp.icon, 16)}</button>`).join('')}</div>`;
-  h += `<button class="sbk" data-act="library" title="Library">${icon('library', 16)}</button><button class="sbk" data-act="smenu" title="Sidebar">${icon('sidebar', 16)}</button>`;
+  h += `<button class="sbk" data-act="nmenu" title="New">${icon('plus', 16)}</button>`;
   put($('#strip'), 'strip', h);
 }
 
@@ -126,49 +206,170 @@ function wellHtml() {
 function renderBar() {
   const p = S.page || {};
   const look = p.look;
-  const sw = look && look.colours && look.colours.length ? look.colours.slice(0, 5) : null;
+  const sw = look && look.colours && look.colours.length ? look.colours.slice(0, 4) : null;
+  const topFace = look && look.faces && look.faces.length ? look.faces[0] : null;
+  const hasInspect = !!(sw || topFace);
   const w = wellHtml();
-  const h = `<div class="dock nodrag">
-      <button class="key ${p.back ? '' : 'dim'}" data-act="back" title="Back  ${isMac ? '⌘[' : ''}">${icon('back')}</button>
-      <button class="key ${p.fwd ? '' : 'dim'}" data-act="forward" title="Forward  ${isMac ? '⌘]' : ''}">${icon('fwd')}</button>
-      <button class="key" data-act="reload" title="${p.loading ? 'Stop' : 'Reload  ⌘R'}">${icon(p.loading ? 'stop' : 'reload')}</button>
+  const sbHidden = S.ui.sidebar === 'hidden';
+  const h = `<div class="dock quiet nodrag" aria-label="Navigation">
+      ${sbHidden ? `<button class="key" data-act="cycleSidebar" data-tip="Sidebar: Hidden · Click for Collapsed" data-kbd="${isMac ? '⌘\\' : ''}" title="Sidebar: Hidden · Click for Collapsed" aria-label="Sidebar: Hidden · Click for Collapsed">${icon('sidebarHidden', 17)}</button>` : ''}
+      <button class="key ${p.back ? '' : 'dim'}" data-act="back" data-tip="Back" data-kbd="${isMac ? '⌘[' : 'Alt+←'}" title="Back  ${isMac ? '⌘[' : ''}">${icon('back', 17)}</button>
+      <button class="key ${p.fwd ? '' : 'dim'}" data-act="forward" data-tip="Forward" data-kbd="${isMac ? '⌘]' : 'Alt+→'}" title="Forward  ${isMac ? '⌘]' : ''}">${icon('fwd', 17)}</button>
+      <button class="key" data-act="reload" data-tip="${p.loading ? 'Stop' : 'Reload'}" data-kbd="${isMac ? '⌘R' : 'Ctrl+R'}" title="${p.loading ? 'Stop' : 'Reload  ⌘R'}">${icon(p.loading ? 'stop' : 'reload', 17)}</button>
     </div>
     <div class="wellwrap nodrag">
-      <div class="well ${w.cls}" id="well" role="button" tabindex="-1" data-act="${w.cls === 'flash' ? 'noop' : 'address'}" style="${findOn ? 'display:none' : ''}">${w.html}</div>
+      <div class="well ${w.cls}" id="well" role="button" tabindex="-1" data-act="${w.cls === 'flash' && S.rt.flash && S.rt.flash.pw ? 'noop' : 'address'}" style="${findOn ? 'display:none' : ''}">${w.html}</div>
       <div class="well find" id="findWell" style="${findOn ? '' : 'display:none'}"><span class="wi">${icon('search', 14)}</span><input id="findIn" placeholder="Find in page" spellcheck="false"><span class="cnt" id="findCnt"></span><button class="key" data-act="findPrev" title="Previous  ⇧⏎">${icon('back', 14)}</button><button class="key" data-act="findNext" title="Next  ⏎">${icon('fwd', 14)}</button><button class="key" data-act="findStop" title="Done  esc">${icon('x', 14)}</button></div>
       ${p.loading ? '<span class="loadline"></span>' : ''}
     </div>
-    ${sw ? `<button class="pal nodrag ${S.ui.panel ? 'on' : ''}" data-act="panel" title="This page: colours, type and values  ${isMac ? '⌘I' : ''}">${sw.map(c => `<i style="background:${esc(c.hex)}"></i>`).join('')}<em>${isMac ? '⌘I' : ''}</em></button>` : ''}
-    <div class="save nodrag"><button data-act="save" data-kind="page" title="Save whole view  ${isMac ? '⌘S' : ''}">${icon('camera')}Save</button><button data-act="saveMenu" title="More ways to save">${icon('chev', 14)}</button></div>
-    <div class="dock nodrag">
-      <button class="key" data-act="save" data-kind="colour" title="Save a colour  ${isMac ? '⌥⌘C' : ''}">${icon('pen')}</button>
-      <button class="key" data-act="save" data-kind="type" title="Save a typeface  ${isMac ? '⌥⌘T' : ''}">${icon('type')}</button>
-      <button class="key" data-act="downloads" title="Downloads">${icon('download')}${S.rt.downloads ? '<span class="badge"></span>' : ''}</button>
-      <button class="key" data-act="settings" title="Settings  ${isMac ? '⌘,' : ''}">${icon('puzzle')}</button>
-    </div>`;
+    <div class="bar-drag drag" aria-hidden="true"></div>
+    <div class="bar-right nodrag">
+      <div class="bar-group" aria-label="Page workspace">
+        <button class="barbtn ${S.split ? 'on' : ''}" data-act="splitToggle" data-tip="${S.split ? 'Close Split View' : 'Split View'}" data-kbd="${isMac ? '⌘⇧\\' : ''}" title="${S.split ? 'Close Split View' : 'Split View'}">${icon('split', 16)}</button>
+        ${S.split && S.frame && S.frame.right ? (() => {
+          const rw = S.frame.right.width;
+          const isHalf = Math.abs((S.splitRatio || 0.5) - 0.5) < 0.03;
+          const isPhone = !isHalf && Math.abs(rw - 375) <= 10;
+          const isFold = !isHalf && Math.abs(rw - 640) <= 14;
+          const isTab = !isHalf && Math.abs(rw - 768) <= 14;
+          return `<div class="split-presets" role="group" aria-label="Split viewport size">
+            <button class="${isHalf ? 'on' : ''}" data-act="splitPreset" data-w="half" title="Equal 50/50 split">50/50</button>
+            <button class="${isPhone ? 'on' : ''}" data-act="splitPreset" data-w="375" title="Mobile width (375px)">Phone</button>
+            <button class="${isFold ? 'on' : ''}" data-act="splitPreset" data-w="640" title="Foldable width (640px)">Fold</button>
+            <button class="${isTab ? 'on' : ''}" data-act="splitPreset" data-w="768" title="Tablet width (768px)">Tab</button>
+          </div>`;
+        })() : ''}
+        ${hasInspect ? `<button class="pal ${S.ui.panel ? 'on' : ''}" data-act="panel" data-tip="Inspect & Aura Farming" data-kbd="${isMac ? '⌘I' : 'Ctrl+I'}" title="Inspect page & Aura Farming  ${isMac ? '⌘I' : ''}">${sw ? `<span class="pal-cols">${sw.map(c => `<i style="background:${esc(c.hex)}"></i>`).join('')}</span>` : ''}${sw && topFace ? '<span class="pal-sep"></span>' : ''}${topFace ? `<span class="pal-type"><b>Aa</b>${esc(topFace.family)}</span>` : ''}<em>${isMac ? '⌘I' : 'Inspect'}</em></button>` : ''}
+      </div>
+      <span class="bar-sep" aria-hidden="true"></span>
+      <div class="bar-group" aria-label="Browser destinations">
+        <button class="libbtn ${internalOf(p.url) === 'library' ? 'on' : ''}" data-act="library" data-tip="Open Library" data-kbd="${isMac ? '⌘⇧O' : ''}" title="Library  ${isMac ? '⌘⇧O' : ''}">${icon('library', 14)}<span>Library</span></button>
+        <div class="dock quiet" aria-label="Browser pages">
+          <button class="key ${internalOf(p.url) === 'downloads' ? 'on' : ''}" data-act="downloads" data-tip="Downloads" data-kbd="${isMac ? '⌥⌘L' : ''}" title="Downloads  ${isMac ? '⌥⌘L' : ''}">${icon('download')}${S.rt.downloads ? '<span class="badge"></span>' : ''}</button>
+          <button class="key ${internalOf(p.url) === 'settings' ? 'on' : ''}" data-act="settings" data-tip="Extensions & Settings" data-kbd="${isMac ? '⌘,' : ''}" title="Extensions & Settings  ${isMac ? '⌘,' : ''}">${icon('gear')}</button>
+        </div>
+      </div>
+    </div>
+    <div class="bartip" id="barTip" role="tooltip"></div>`;
   put($('#bar'), 'bar', h);
   if (findOn && p.find) $('#findCnt').textContent = p.find.text ? (p.find.matches ? `${p.find.active} of ${p.find.matches}` : 'No matches') : '';
 }
 
 // ---------- This page panel ----------
+function faceUrl(f) {
+  if (f.url) return f.url;
+  if (/Google Fonts/i.test(f.licence || '')) return 'https://fonts.google.com/specimen/' + encodeURIComponent(f.family).replace(/%20/g, '+');
+  if (/System/i.test(f.licence || '')) return '';
+  return 'https://fontsinuse.com/search?terms=' + encodeURIComponent(f.family);
+}
 function renderPanel() {
   const p = S.page || {};
   const look = p.look;
-  if (!look) {
-    put($('#panel'), 'panel', `<div class="hd"><b>This page</b><button class="key" data-act="panel" title="Close  ⌘I">${icon('x', 14)}</button></div>
-      <div class="empty">${icon('drop', 22)}<b>Nothing to read yet</b><span>Open a website and Aura reads its colours, type and values here.</span></div>`);
+  const mode = S.ui.panelMode === 'aura' ? 'aura' : S.ui.panelMode === 'code' ? 'code' : 'look';
+  const hd = `<div class="hd">
+    <div class="ptabs" role="tablist">
+      <button class="ptab ${mode === 'look' ? 'on' : ''}" data-act="panelMode" data-mode="look">Inspect</button>
+      <button class="ptab ${mode === 'code' ? 'on' : ''}" data-act="panelMode" data-mode="code">Code</button>
+      <button class="ptab ${mode === 'aura' ? 'on' : ''}" data-act="panelMode" data-mode="aura">${icon('sparkles', 12)}Aura Farming</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:4px">
+      <button class="key ${(S.rt && (S.rt.picking || S.rt.pickedCode)) ? 'on' : ''}" data-act="pickElement" aria-pressed="${!!(S.rt && (S.rt.picking || S.rt.pickedCode))}" title="${(S.rt && (S.rt.picking || S.rt.pickedCode)) ? 'Exit element inspect (back to full page)' : 'Point at element on page'}">${icon('area', 15)}</button>
+      <button class="key" data-act="panelClose" title="Close  ⌘I">${icon('x', 15)}</button>
+    </div>
+  </div>`;
+
+  if (mode === 'code') {
+    const picked = S.rt && S.rt.pickedCode;
+    const c = (look && look.code) || {};
+    const vars = Object.entries((look && look.vars) || {}).slice(0, 14);
+    const cssText = picked && picked.styles
+      ? `${picked.selector} {\n  display: ${picked.styles.display};\n  font-family: ${picked.styles.fontFamily};\n  font-size: ${picked.styles.fontSize};\n  color: ${picked.styles.color};\n  background: ${picked.styles.background};\n  padding: ${picked.styles.padding};\n  border-radius: ${picked.styles.borderRadius};\n}`
+      : (vars.length
+        ? `:root {\n${vars.map(([k, v]) => `  ${k}: ${v};`).join('\n')}\n}`
+        : (look && look.colours ? `:root {\n${look.colours.map((cl, i) => `  --${cl.role.toLowerCase().replace(/[^a-z]+/g, '-')}-${i + 1}: ${cl.hex};`).join('\n')}\n}` : '/* No tokens extracted */'));
+    const domText = (picked && picked.html) || c.domTree || `<html>\n  <body>\n    <header class="topbar" />\n    <main class="canvas">\n      <section class="hero" />\n    </main>\n  </body>\n</html>`;
+    const comp = (picked && picked.styles) ? {
+      fontFamily: picked.styles.fontFamily,
+      background: picked.styles.background,
+      radius: picked.styles.borderRadius
+    } : (c.computed || {
+      fontFamily: (look && look.faces && look.faces[0] && look.faces[0].family) || 'Geist',
+      background: (look && look.colours && look.colours[0] && look.colours[0].hex) || '#0B0B0B',
+      radius: (look && look.values && look.values.radius) || '12px'
+    });
+    put($('#panel'), 'panel', `${hd}
+      <div class="body">
+        <div><h2>${picked ? esc(picked.selector) : 'DOM Structure'}<em>${picked ? `${picked.width} × ${picked.height}` : esc((look && look.host) || 'page')}</em></h2><pre class="codebox">${esc(domText)}</pre><button class="btn" style="margin-top:8px;width:100%" data-act="copy" data-text="${esc(domText)}">${icon('copy', 14)}Copy HTML</button></div>
+        <div><h2>${picked ? 'Computed CSS' : 'CSS Tokens'}</h2><pre class="codebox">${esc(cssText)}</pre><button class="btn" style="margin-top:8px;width:100%" data-act="copy" data-text="${esc(cssText)}">${icon('copy', 14)}Copy CSS</button></div>
+        <div><h2>Computed</h2><div class="vals"><div>Font<b>${esc(comp.fontFamily)}</b></div><div>Ground<b>${esc(comp.background)}</b></div><div>Radius<b>${esc(comp.radius)}</b></div></div></div>
+      </div>`);
     return;
   }
-  const colours = look.colours.map(c => `<button class="col" data-act="copy" data-text="${esc(c.hex)}" title="Copy ${esc(c.hex)}"><i style="background:${esc(c.hex)}"></i><b>${esc(c.hex.slice(1))}</b><span>${esc(c.role)}</span></button>`).join('');
-  const faces = look.faces.map(f => `<div class="face"><span class="s" style="font-family:${esc(f.stack)};font-weight:${esc(f.weight)}">${esc(f.family)}</span><div class="d"><span>${esc(f.role)}, ${esc(f.weight)}, ${esc(f.size)}</span><span>${esc(f.licence)}</span></div></div>`).join('');
-  const v = look.values || {};
-  put($('#panel'), 'panel', `<div class="hd"><b>This page<span>${esc(look.host)}</span></b><button class="key" data-act="panel" title="Close  ⌘I">${icon('x', 14)}</button></div>
+
+  if (mode === 'aura') {
+    const a = S.rt.aura;
+    let bodyHtml = `<div class="aurachips">
+      <button class="achip" data-act="auraPrompt" data-q="">${icon('sparkles', 12)}Summarize page</button>
+      <button class="achip" data-act="auraPrompt" data-q="Identify the visual style (e.g. Editorial Minimalism, Brutalist, Glassmorphic, Neomorphism), explain why the layout & typography work, and teach the key design vocabulary.">Design &amp; style lesson</button>
+      <button class="achip" data-act="auraPrompt" data-q="Write a detailed prompt to recreate this website's visual style and illustration aesthetic.">Style &amp; illustration prompt</button>
+      <button class="achip" data-act="auraPrompt" data-q="List the 4 most important takeaways from this page.">Key takeaways</button>
+    </div>`;
+    if (a && a.loading) {
+      bodyHtml += `<div class="auracard"><div class="ak"><span>${esc(a.title || 'Aura Farming')}</span><span>Thinking…</span></div>${a.text ? `<div class="aq">“${esc(a.text)}”</div>` : ''}<div class="ares">Reading page and querying AI…</div></div>`;
+    } else if (a && a.error) {
+      bodyHtml += `<div class="auracard"><div class="ak"><span>${esc(a.title || 'Aura Farming')}</span></div><div class="aerr">${esc(a.error)}</div><button class="btn" data-act="settings">Open AI Settings</button></div>`;
+    } else if (a && a.result) {
+      bodyHtml += `<div class="auracard"><div class="ak"><span>${esc(a.title || 'Aura Farming')}</span><span>${esc(a.mode || 'summary')}</span></div>${a.text ? `<div class="aq">“${esc(a.text)}”</div>` : ''}<div class="ares">${esc(a.result)}</div>${a.text ? `<div class="aurachips"><button class="achip" data-act="auraSel" data-sact="explain">Explain</button><button class="achip" data-act="auraSel" data-sact="summarize">Summarize</button><button class="achip" data-act="auraSel" data-sact="translate">Translate</button></div>` : ''}</div>`;
+    } else {
+      bodyHtml += `<div class="auraguide">
+        <b>What Aura Farming teaches</b>
+        <div class="ag-item"><b>Visual Style &amp; Vocabulary</b><span>Identifies design movements (Minimal, Brutalist, Editorial, Neomorphic) and explains why they work.</span></div>
+        <div class="ag-item"><b>Recreation &amp; Illustration Prompts</b><span>Turns any page's look and graphics into reusable AI prompts.</span></div>
+        <div class="ag-item"><b>Reading &amp; Selection Copilot</b><span>Summarizes pages, or select any text to Explain, Summarize, or Translate.</span></div>
+      </div>`;
+    }
+    put($('#panel'), 'panel', `${hd}<div class="body">${bodyHtml}</div>
+      <form class="auraform" id="auraForm"><input id="auraIn" placeholder="Ask Aura about this page…" autocomplete="off" spellcheck="false"><button type="submit">Ask</button></form>`);
+    return;
+  }
+
+  const picked = S.rt && S.rt.pickedCode;
+  if (!look && !picked) {
+    put($('#panel'), 'panel', `${hd}<div class="empty">${icon('drop', 22)}<b>Nothing to inspect yet</b><span>Open a website or point at an area on the page to inspect its colors and typography.</span><button class="btn" data-act="pickElement" data-mode="look">${icon('area', 14)}Point at area</button></div>`);
+    return;
+  }
+  const st = (look && look.style) || {};
+  const hay = `${(look && look.host) || ''} ${(look && look.title) || ''} ${(look && look.description) || ''}`.toLowerCase();
+  const siteType = /awwwards|godly|dribbble|behance|siteinspire|mobbin/.test(hay) ? 'Design Showcase'
+    : /fonts\.google|fontsinuse|type|foundry|redaction/.test(hay) ? 'Typography'
+    : /github|vercel|stripe|linear|figma|docs|api/.test(hay) ? 'Product & Dev Tool'
+    : /studio|agency|portfolio|design|creative/.test(hay) ? 'Design Studio'
+    : /blog|journal|magazine|news|editorial/.test(hay) ? 'Editorial'
+    : 'Website';
+  const areaBanner = picked
+    ? `<div><h2>Pointed Area<em>${picked.width} × ${picked.height}</em></h2>
+        <div class="stylecard"><div class="sthead"><b>${esc(picked.selector)}</b><button class="flink" data-act="clearPicked">Full page</button></div>
+        <p>Showing colors and typography from this pointed section.</p></div></div>`
+    : `<div><h2>Website<em>${esc((look && look.host) || '')}</em></h2>
+        <div class="stylecard">
+          <div class="sthead"><b>${esc(st.name || 'Visual Style')}</b><span class="stag">${esc(siteType)}</span>${look && look.madeBy ? `<span class="stag">Made by ${esc(look.madeBy)}</span>` : ''}</div>
+          ${st.reason ? `<p>${esc(st.reason)}</p>` : ''}
+        </div></div>`;
+  const rawCols = (picked && picked.areaColors && picked.areaColors.length) ? picked.areaColors : ((look && look.colours) || []);
+  const rawFaces = (picked && picked.areaFonts && picked.areaFonts.length) ? picked.areaFonts : ((look && look.faces) || []);
+  const colours = rawCols.map(c => `<button class="col" data-act="copy" data-text="${esc(c.hex)}" title="Copy ${esc(c.hex)}"><i style="background:${esc(c.hex)}"></i><b>${esc(c.hex.slice(1))}</b><span>${esc(c.role)}</span></button>`).join('');
+  const faces = rawFaces.map(f => {
+    const link = faceUrl(f);
+    const linkLabel = /Google Fonts/i.test(f.licence || '') ? 'Google Fonts' : (f.sourceUrl ? 'Font file' : 'Typeface');
+    return `<div class="face"><div class="fh"><span class="s" style="font-family:${esc(f.stack)};font-weight:${esc(f.weight)}">${esc(f.family)}</span>${link ? `<button class="flink" data-act="openUrl" data-url="${esc(link)}" title="Open ${esc(link)}">${esc(linkLabel)}${icon('ext', 11)}</button>` : ''}</div><div class="d"><span>${esc(f.role)}, ${esc(f.weight)}, ${esc(f.size)}</span><span>${esc(f.licence || '')}</span></div></div>`;
+  }).join('');
+  put($('#panel'), 'panel', `${hd}
     <div class="body">
-      <div><h2>Colours<em>${look.colours.length} found, click to copy</em></h2>${colours}</div>
-      <div><h2>Type<em>${look.faces.length} ${look.faces.length === 1 ? 'face' : 'faces'}</em></h2>${faces || '<span class="fempty">No text on screen</span>'}</div>
-      <div><h2>Values</h2><div class="vals"><div>Radius<b>${esc(v.radius)}</b></div><div>Measure<b>${esc(v.measure)}</b></div><div>Motion<b>${esc(v.motion)}</b></div></div></div>
+      ${areaBanner}
+      <div><h2>Colors<em>${rawCols.length} found, click to copy</em></h2>${colours || '<span class="fempty">No colors sampled</span>'}</div>
+      <div><h2>Typography<em>${rawFaces.length} ${rawFaces.length === 1 ? 'face' : 'faces'}</em></h2>${faces || '<span class="fempty">No text in area</span>'}</div>
     </div>
-    <div class="act">${p.savedLook ? `<button class="btn pri" data-act="library">${icon('check', 15)}Saved to Library</button>` : `<button class="btn pri" data-act="save" data-kind="look">${icon('camera', 15)}Save this look</button>`}<button class="btn" data-act="copyCss">Copy as CSS</button></div>`);
+    <div class="act">${p.savedLook ? `<button class="btn pri" data-act="library">${icon('check', 15)}Saved to Library</button>` : `<button class="btn pri" data-act="save" data-kind="website">${icon('camera', 15)}Save Website</button>`}<button class="btn" data-act="copyCss">Copy as CSS</button></div>`);
 }
 
 // ---------- layout ----------
@@ -182,25 +383,43 @@ function layout() {
   const bar = $('#bar');
   bar.classList.toggle('off', !barShown);
   let left = f.sideW;
-  if (ui.sidebar === 'icons' && isMac && !S.full) left = f.sideW + 70;
-  if (!f.sideW && isMac && !S.full) left = 78;
+  if (isMac && !S.full && (ui.sidebar === 'icons' || !f.sideW)) {
+    left = Math.max(left, 78);
+  }
   bar.style.left = left + 'px';
   bar.style.right = '0px';
+  bar.classList.toggle('inset', !f.sideW || ui.sidebar !== 'full');
   const fr = $('#frame');
-  Object.assign(fr.style, { left: f.x + 'px', top: f.y + 'px', width: f.width + 'px', height: f.height + 'px' });
-  fr.classList.toggle('calm', f.r === 0);
+  const fl = f.left || f;
+  Object.assign(fr.style, { left: fl.x + 'px', top: fl.y + 'px', width: fl.width + 'px', height: fl.height + 'px' });
+  fr.classList.toggle('calm', fl.r === 0);
+  fr.classList.toggle('split-focus', !!(S.split && S.page && S.split[0] === S.page.id));
+  const fr2 = $('#frame2');
+  const div = $('#splitDivider');
+  if (f.right && f.divider) {
+    fr2.classList.remove('off');
+    div.classList.remove('off');
+    Object.assign(fr2.style, { left: f.right.x + 'px', top: f.right.y + 'px', width: f.right.width + 'px', height: f.right.height + 'px' });
+    fr2.classList.toggle('split-focus', !!(S.split && S.page && S.split[1] === S.page.id));
+    Object.assign(div.style, { left: f.divider.x + 'px', top: f.divider.y + 'px', width: f.divider.width + 'px', height: f.divider.height + 'px' });
+    let rd = div.querySelector('.split-readout');
+    if (!rd) { rd = document.createElement('span'); rd.className = 'split-readout'; div.appendChild(rd); }
+    rd.textContent = `${f.left.width} × ${f.right.width}`;
+  } else {
+    fr2.classList.add('off');
+    div.classList.add('off');
+  }
   const pn = $('#panel');
   pn.classList.toggle('off', !ui.panel);
   pn.style.top = (f.barH || 10) + 'px';
   $('#still').style.backgroundImage = S.rt.still ? `url(${S.rt.still})` : 'none';
   $('#shade').classList.toggle('on', !!S.rt.overlay && !!pop);
-  // Save menu sits under the Save button.
-  const sb = document.querySelector('.save');
-  if (sb) { const r = sb.getBoundingClientRect(); $('#saveMenu').style.left = Math.max(10, Math.min(window.innerWidth - 326, r.right - 316)) + 'px'; }
 }
 
 function render(s) {
   S = s;
+  document.body.classList.toggle('mac', isMac);
+  document.body.classList.toggle('full', !!(S && S.full));
   applyTheme(S.theme);
   renderSide();
   if (S.ui.sidebar === 'icons') renderStrip();
@@ -216,15 +435,9 @@ async function openPop(id) {
   if (pop) hidePop();
   pop = id;
   if (id === 'saveMenu') renderSaveMenu();
-  if (id === 'smenu') renderSMenu();
   if (id === 'nmenu') renderNMenu();
   if (id === 'spaceEd') renderSpaceEd();
   const el = document.getElementById(id);
-  if (id === 'smenu') {
-    const b = S.ui.sidebar === 'icons' ? document.querySelector('#strip [data-act=smenu]') : $('#sbBtn');
-    const r = b.getBoundingClientRect();
-    Object.assign(el.style, S.ui.sidebar === 'icons' ? { left: '60px', top: 'auto', bottom: '12px' } : { left: Math.min(r.left, 14) + 'px', top: r.bottom + 6 + 'px', bottom: 'auto' });
-  }
   if (id === 'nmenu' || id === 'spaceEd') {
     Object.assign(el.style, S.ui.sidebar === 'icons' ? { left: '60px', bottom: '12px' } : { left: '12px', bottom: '54px' });
   }
@@ -233,7 +446,7 @@ async function openPop(id) {
   layout();
   if (id === 'cmd') { const i = $('#cmdIn'); i.focus(); i.select(); }
   if (id === 'spaceEd') { const i = $('#spName'); if (i) { i.focus(); i.select(); } }
-  if (['saveMenu', 'smenu', 'nmenu'].includes(id)) el.querySelector('button').focus();
+  if (['saveMenu', 'nmenu'].includes(id)) el.querySelector('button').focus();
 }
 function hidePop() { if (pop) document.getElementById(pop).classList.remove('on'); }
 function closePop(keepOverlay) {
@@ -247,22 +460,18 @@ function closePop(keepOverlay) {
 }
 
 function renderSaveMenu() {
-  const r = (kind, ic, b, s, k) => `<button class="mrow" data-act="save" data-kind="${kind}"><span class="ic">${icon(ic, 15)}</span><span><b>${b}</b><small>${s}</small></span><kbd>${k}</kbd></button>`;
-  $('#saveMenu').innerHTML = r('page', 'camera', 'Whole view', 'Screenshot and address', '⌘S') + r('look', 'panel', 'This look', 'Colours, type and values', '⌘⇧S') + '<hr>' +
-    r('type', 'type', 'A typeface', 'Click any text', '⌥⌘T') + r('colour', 'drop', 'A colour', 'Pick from the page', '⌥⌘C') + r('area', 'area', 'An area', 'Drag over part of the page', '⌘⇧A');
-}
-function renderSMenu() {
-  const ui = S.ui;
-  const r = (on, a, b, s, k) => `<button class="mrow simple" data-act="run" data-action="${a}"><span class="ck">${on ? icon('check', 14) : ''}</span><span><b>${b}</b>${s ? `<small>${s}</small>` : ''}</span><kbd>${k}</kbd></button>`;
-  $('#smenu').innerHTML = '<div class="hdr">Sidebar</div>' +
-    r(ui.sidebar === 'full', 'ui:sidebar:full', 'Always show', 'The sidebar stays beside the page', '⌘⇧1') +
-    r(ui.sidebar === 'icons', 'ui:sidebar:icons', 'Collapse to icons', 'One icon per tab, numbered for ⌘1 to ⌘9', '⌘⇧2') +
-    r(ui.sidebar === 'hidden', 'ui:sidebar:hidden', 'Hide', 'Point at the left edge to open it', '⌘⇧3') +
-    '<div class="hdr">Toolbar</div>' + r(ui.toolbar, 'toolbar', 'Keep the toolbar showing', 'Off: point at the top edge to bring it back', '⌘⇧L') +
-    '<div class="hdr">Chrome</div>' + r(ui.theme === 'dark', 'ui:theme:dark', 'Dark', '', '') + r(ui.theme === 'light', 'ui:theme:light', 'Light', '', '') + r(ui.theme === 'system', 'ui:theme:system', 'Match macOS', '', '');
+  const r = (idx, kind, ic, b, s, k) => `<button class="mrow" data-act="save" data-kind="${kind}" data-num="${idx}"><span class="ic">${icon(ic, 15)}</span><span><b>${b}</b><small>${s}</small></span><kbd>${idx}${k ? ' · ' + k : ''}</kbd></button>`;
+  $('#saveMenu').innerHTML = `<div class="shdr"><b>Save to Library</b><span>Press 1–6 or click</span></div>` +
+    r(1, 'website', 'globe', 'Website', 'Category, studio, style summary, typography & colors', isMac ? '⌘⇧S' : '') +
+    r(2, 'illustration', 'sparkles', 'Illustration', 'Pick an SVG, artwork or 3D graphic + AI style tags', isMac ? '⌥⌘G' : '') +
+    r(3, 'image', 'image', 'Image', 'Save any photo or image from the page', '') +
+    '<hr>' +
+    r(4, 'type', 'type', 'Typeface', 'Save font family, origin, usage & pairings', isMac ? '⌥⌘T' : '') +
+    r(5, 'colour', 'drop', 'Color', 'Eyedropper swatch + complementary pair', isMac ? '⌥⌘C' : '') +
+    r(6, 'area', 'area', 'Area snapshot', 'Drag-capture a visual snapshot', isMac ? '⌘⇧A' : '');
 }
 function renderNMenu() {
-  const r = (a, ic, b, k) => `<button class="mrow simple" data-act="run" data-action="${a}"><span class="ic">${icon(ic, 16)}</span><span><b>${b}</b></span><kbd>${k}</kbd></button>`;
+  const r = (a, ic, b, k) => `<button class="mrow simple" data-act="run" data-action="${a}"><span class="ic">${icon(ic, 16)}</span><span><b>${b}</b></span>${k ? `<kbd>${k}</kbd>` : ''}</button>`;
   $('#nmenu').innerHTML = r('cmd:newtab', 'plus', 'New tab', '⌘T') + r('cmd:newfolder', 'folder', 'New folder', '') + r('newspace', 'star', 'New Space', '⌘⇧N') + '<hr>' +
     r('open:aura://library/', 'library', 'Library', '⌘⇧O') + r('open:aura://history/', 'clock', 'History', '⌘Y') + r('open:aura://downloads/', 'download', 'Downloads', '⌥⌘L') + r('open:aura://settings/', 'gear', 'Settings', '⌘,');
 }
@@ -340,7 +549,6 @@ function runAction(a) {
   if (!a) return;
   if (a === 'cmd') return openCmd('find');
   if (a === 'newspace') { closePop(true); return startSpaceEd(); }
-  if (a === 'toolbar') { closePop(); return act('ui', { toolbar: !S.ui.toolbar }); }
   if (a.startsWith('ui:')) { const [, k, v] = a.split(':'); closePop(); return act('ui', { [k]: v }); }
   closePop();
   act('run', { action: a });
@@ -360,7 +568,7 @@ function stopFind() { findOn = false; act('findStop'); renderBar(); }
 // ---------- events ----------
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
-  if (pop && !e.target.closest('.pop') && !(b && ['saveMenu', 'smenu', 'nmenu'].includes(b.dataset.act))) { closePop(); if (!b) return; }
+  if (pop && !e.target.closest('.pop') && !(b && ['saveMenu', 'nmenu'].includes(b.dataset.act))) { closePop(); if (!b) return; }
   if (!b) return;
   const a = b.dataset.act, id = b.dataset.id;
   switch (a) {
@@ -371,16 +579,43 @@ document.addEventListener('click', (e) => {
     case 'space': act('space', { id }); break;
     case 'folder': if (!e.target.closest('input')) { const f = S.folders.find(x => x.id === id); if (f) act('folderUpdate', { id, open: !f.open }); } break;
     case 'library': act('internal', { page: 'library' }); break;
+    case 'history': act('internal', { page: 'history' }); break;
+    case 'openUrl': if (b.dataset.url) act('navigate', { url: b.dataset.url, newTab: true }); break;
     case 'downloads': act('internal', { page: 'downloads' }); break;
     case 'settings': act('internal', { page: 'settings' }); break;
     case 'back': act('back'); break;
     case 'forward': act('forward'); break;
     case 'reload': act('reload'); break;
-    case 'address': openCmd('address'); break;
-    case 'panel': act('ui', { panel: !S.ui.panel }); break;
+    case 'address': if (S.rt && S.rt.flash && !S.rt.flash.pw) act('unflash'); openCmd('address'); break;
+    case 'panel':
+      act('ui', S.ui.panel ? { panel: false } : { panel: true, panelMode: 'look' });
+      break;
+    case 'panelClose': act('ui', { panel: false }); break;
+    case 'panelMode': act('ui', { panel: true, panelMode: b.dataset.mode }); break;
+    case 'auraPanel':
+      if (S.ui.panel && S.ui.panelMode === 'aura') act('ui', { panel: false });
+      else act('auraFarm', { question: '' });
+      break;
+    case 'auraPrompt': act('auraFarm', { question: b.dataset.q || '' }); break;
+    case 'auraSel': if (S.rt.aura && S.rt.aura.text) act('auraSelection', { action: b.dataset.sact, text: S.rt.aura.text }); break;
+    case 'splitToggle': act('splitToggle'); break;
+    case 'pickElement':
+      b.blur();
+      if (S.rt && (S.rt.picking || S.rt.pickedCode)) act('clearPicked');
+      else act('pickElement', { mode: b.dataset.mode || (S.ui && S.ui.panelMode) || 'code' });
+      break;
+    case 'clearPicked': act('clearPicked'); break;
+    case 'splitPreset': {
+      if (!S || !S.frame || !S.frame.left || !S.frame.right) break;
+      const avail = S.frame.left.width + S.frame.right.width;
+      const w = b.dataset.w;
+      const ratio = w === 'half' ? 0.5 : Math.max(0.1, Math.min(0.9, (avail - Number(w)) / avail));
+      act('splitRatio', { ratio });
+      break;
+    }
     case 'save': closePop(); act('save', { kind: b.dataset.kind }); break;
     case 'saveMenu': openPop('saveMenu'); break;
-    case 'smenu': openPop('smenu'); break;
+    case 'cycleSidebar': cycleSidebar(); break;
     case 'nmenu': openPop('nmenu'); break;
     case 'run': runAction(b.dataset.action); break;
     case 'copy': act('copy', { text: b.dataset.text }); { const s = document.createElement('small'); s.textContent = 'Copied'; b.querySelector('small') || b.appendChild(s); setTimeout(() => s.remove(), 1200); } break;
@@ -440,7 +675,13 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (e.key === 'Escape' && pop) { e.preventDefault(); closePop(); return; }
-  if (pop && ['saveMenu', 'smenu', 'nmenu'].includes(pop) && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+  if (pop === 'saveMenu' && /^[1-6]$/.test(e.key)) {
+    e.preventDefault();
+    const btn = document.querySelector(`#saveMenu button[data-num="${e.key}"]`);
+    if (btn) btn.click();
+    return;
+  }
+  if (pop && ['saveMenu', 'nmenu'].includes(pop) && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
     e.preventDefault();
     const items = [...document.querySelectorAll('#' + pop + ' button')];
     const i = items.indexOf(document.activeElement);
@@ -512,6 +753,7 @@ window.aura.onCmd((c, a) => {
   if (c === 'cmd') openCmd('find');
   else if (c === 'address') openCmd('address');
   else if (c === 'find') openFind();
+  else if (c === 'saveMenu') openPop('saveMenu');
   else if (c === 'newspace') startSpaceEd();
   else if (c === 'editspace') startSpaceEd(a);
   else if (c === 'deletespace') act('spaceDelete', { id: a });
@@ -520,4 +762,68 @@ window.aura.onCmd((c, a) => {
 document.addEventListener('error', (e) => {
   if (e.target.tagName === 'IMG' && e.target.closest('.fav')) { const f = e.target.closest('.fav'); f.innerHTML = icon('globe', 15); }
 }, true);
+// Toolbar hover tooltips (kept inside the 40px bar so Electron WebContentsView never clips them).
+let tipTimer = null;
+function showBarTip(btn) {
+  const tip = $('#barTip');
+  if (!tip || pop || !btn || !btn.dataset.tip) return;
+  const kbd = btn.dataset.kbd ? `<kbd>${esc(btn.dataset.kbd)}</kbd>` : '';
+  tip.innerHTML = `<span>${esc(btn.dataset.tip)}</span>${kbd}`;
+  const anchor = (btn.closest('.dock, .save, .pal, .libbtn') || btn).getBoundingClientRect();
+  const w = tip.offsetWidth || 120;
+  const left = btn.closest('.bar-right') ? Math.max(8, anchor.left - w - 8) : Math.min(window.innerWidth - w - 8, anchor.right + 8);
+  tip.style.left = Math.round(left) + 'px';
+  tip.classList.add('on');
+}
+function hideBarTip() {
+  clearTimeout(tipTimer);
+  const tip = $('#barTip');
+  if (tip) tip.classList.remove('on');
+}
+$('#bar').addEventListener('mouseover', (e) => {
+  const btn = e.target.closest('[data-tip]');
+  if (!btn || (e.relatedTarget && btn.contains(e.relatedTarget))) return;
+  clearTimeout(tipTimer);
+  tipTimer = setTimeout(() => showBarTip(btn), 160);
+});
+$('#bar').addEventListener('mouseout', (e) => {
+  const btn = e.target.closest('[data-tip]');
+  if (!btn) return;
+  const to = e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('[data-tip]');
+  if (!to) hideBarTip();
+});
+$('#bar').addEventListener('mousedown', hideBarTip);
+
+document.addEventListener('submit', (e) => {
+  if (e.target && e.target.id === 'auraForm') {
+    e.preventDefault();
+    const inp = $('#auraIn');
+    const q = inp && inp.value.trim();
+    if (q) { inp.value = ''; act('auraFarm', { question: q }); }
+  }
+});
+
+// Split View draggable divider (keeps both panes live and visible).
+let splitDrag = false;
+$('#splitDivider').addEventListener('mousedown', (e) => {
+  if (!S || !S.split || !S.frame) return;
+  e.preventDefault();
+  splitDrag = true;
+  $('#splitDivider').classList.add('drag');
+  act('splitDrag', { on: true });
+});
+window.addEventListener('mousemove', (e) => {
+  if (!splitDrag || !S || !S.frame || !S.frame.left || !S.frame.right) return;
+  const x0 = S.frame.left.x;
+  const total = S.frame.left.width + 6 + S.frame.right.width;
+  const ratio = Math.max(0.25, Math.min(0.75, (e.clientX - x0) / Math.max(100, total)));
+  act('splitRatio', { ratio });
+});
+window.addEventListener('mouseup', () => {
+  if (!splitDrag) return;
+  splitDrag = false;
+  $('#splitDivider').classList.remove('drag');
+  act('splitDrag', { on: false });
+});
+
 window.aura.onState(render);

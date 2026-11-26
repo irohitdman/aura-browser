@@ -4,8 +4,11 @@ const fs = require('fs');
 const { BaseWindow, WebContentsView, session, ipcMain, Menu, clipboard, shell, screen, dialog, app, nativeImage } = require('electron');
 const { uid, emptySpace, toUrl, SEARCH } = require('./state');
 const { tokens, SPACE_COLOURS, SPACE_ICONS } = require('./theme');
-const { READ_LOOK, PICK_TYPE, PICK_AREA, PICK_COLOUR } = require('./extract');
+const { READ_LOOK, PICK_TYPE, PICK_AREA, PICK_COLOUR, PICK_ILLUSTRATION, PICK_IMAGE, PICK_ELEMENT } = require('./extract');
 const { lookToCss, KINDS } = require('./library');
+const { classifyWebsite, typefaceProfile } = require('./typefaces');
+const { computeSplitFrames } = require('./split');
+const { askAi, buildSelectionPrompt, buildPageSummaryPrompt } = require('./ai');
 
 const ROOT = path.join(__dirname, '..', '..');
 const SRC = path.join(__dirname, '..');
@@ -19,7 +22,7 @@ class Browser {
     this.d = this.state.data;
     this.tabs = new Map();       // item id -> { view, space, loading, audible, look, find }
     this.sessions = new Map();   // space id -> session
-    this.rt = { overlay: false, revealSide: false, revealBar: false, flash: null, downloadsActive: 0, focusAddress: 0 };
+    this.rt = { overlay: false, revealSide: false, revealBar: false, revealLights: false, flash: null, downloadsActive: 0, focusAddress: 0, aura: null };
     this.pushTimer = null;
     this.win = null;
   }
@@ -79,6 +82,7 @@ class Browser {
       const p = decodeURIComponent(u.pathname);
       if (p === '/' || p === '') file = path.join(SRC, 'pages', (u.host === 'newtab' ? 'daily' : INTERNAL_TITLES[u.host] ? u.host : 'error') + '.html');
       else if (p.startsWith('/fonts/')) file = path.join(ROOT, 'assets', 'fonts', path.basename(p));
+      else if (p.startsWith('/assets/')) file = path.join(ROOT, 'assets', path.basename(p));
       else if (p.startsWith('/shot/')) {
         const [, , id, name] = p.split('/');
         if (!/^[a-z0-9]+$/i.test(id) || !/^(shot\.png|thumb\.jpg)$/.test(name)) return new Response('no', { status: 404 });
@@ -103,8 +107,8 @@ class Browser {
     this.win = new BaseWindow({
       width: b.width || Math.min(1440, area.width), height: b.height || Math.min(900, area.height),
       x: b.x, y: b.y, minWidth: 760, minHeight: 480,
-      titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 18, y: 14 },
-      backgroundColor: t.body, title: 'Aura', show: false
+      titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 12 },
+      backgroundColor: t.body, title: 'Aura Version 2', show: false
     });
     if (process.platform !== 'darwin') this.win.setMenuBarVisibility(false);
     this.shell = new WebContentsView({
@@ -116,82 +120,160 @@ class Browser {
     this.shell.webContents.on('did-finish-load', () => { this.push(true); this.win.show(); });
     if (process.argv.includes('--dev')) this.shell.webContents.openDevTools({ mode: 'detach' });
 
-    const saveBounds = () => { if (!this.win.isFullScreen() && !this.win.isMaximized()) { this.d.bounds = this.win.getBounds(); this.state.save(); } };
-    this.win.on('resize', () => { this.layout(); saveBounds(); });
+    let saveTimer = null;
+    const saveBounds = () => {
+      if (this.win.isFullScreen() || this.win.isMaximized()) return;
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        if (this.win && !this.win.isFullScreen() && !this.win.isMaximized()) {
+          this.d.bounds = this.win.getBounds();
+          this.state.save();
+        }
+      }, 160);
+    };
+    this.win.on('resize', () => { this.layout(false); saveBounds(); });
     this.win.on('move', saveBounds);
     this.win.on('enter-full-screen', () => this.layout());
     this.win.on('leave-full-screen', () => this.layout());
     this.win.on('focus', () => this.push());
-    this.win.on('closed', () => { this.win = null; this.tabs.clear(); clearInterval(this.edgeTimer); });
+    this.win.on('closed', () => {
+      this.win = null;
+      this.tabs.clear();
+      clearInterval(this.edgeTimer);
+      clearInterval(this.splitDragTimer);
+      clearInterval(this.idleTimer);
+    });
 
     // Restore: the current tab of the current Space comes back live, the rest wait asleep.
     const cur = this.sp();
     if (!cur.activeId || !this.locate(cur.activeId)) this.newTab({ focus: false });
     else this.activate(cur.activeId);
     this.layout();
-    this.startEdgeWatch();
+    this.syncEdgeWatch();
+    this.idleTimer = setInterval(() => this.sleepIdleTabs(), 60000);
   }
 
-  // Where the page sits. Panels push the page aside; nothing covers it at rest.
+  activeSplit(spaceId = this.d.active) {
+    const sp = this.sp(spaceId);
+    if (!Array.isArray(sp.split) || sp.split.length !== 2) return null;
+    const [a, b] = sp.split;
+    if (!a || !b || a === b || !this.locate(a, spaceId) || !this.locate(b, spaceId)) return null;
+    return [a, b];
+  }
+
+  // Where the page sits. Panels push the page aside; Split View shows two panes side-by-side.
   frame() {
     const [W, H] = this.win.getContentSize();
     const ui = this.d.ui;
     const sideW = ui.sidebar === 'full' ? SIDEBAR_W : ui.sidebar === 'icons' ? STRIP_W : (this.rt.revealSide ? SIDEBAR_W : 0);
-    const barH = (ui.toolbar || this.rt.revealBar) ? BAR_H : 0;
+    const barH = this.rt.htmlFull ? 0 : BAR_H;
     const panelW = ui.panel ? PANEL_W : 0;
-    const calm = sideW === 0 && barH === 0 && !panelW;
-    if (calm) return { x: 0, y: 0, width: W, height: H, r: 0, sideW, barH, panelW, W, H };
-    const x = sideW ? sideW + 2 : GAP;
-    const y = barH || GAP;
-    return { x, y, width: Math.max(100, W - x - GAP - panelW), height: Math.max(100, H - y - GAP), r: 12, sideW, barH, panelW, W, H };
+    const sp = this.sp();
+    const hasSplit = !!this.activeSplit();
+    const f = computeSplitFrames({ W, H, sideW, barH, panelW, gap: GAP, ratio: sp.splitRatio, hasSplit });
+    return Object.assign({ x: f.left.x, y: f.left.y, width: f.left.width, height: f.left.height, r: f.left.r }, f);
   }
 
-  layout() {
+  layout(immediate) {
     if (!this.win) return;
     const [W, H] = this.win.getContentSize();
     this.shell.setBounds({ x: 0, y: 0, width: W, height: H });
     const f = this.frame();
     const cur = this.current();
+    const split = this.activeSplit();
+    if (split) {
+      split.forEach(id => { const l = this.locate(id, this.d.active); if (l) this.ensureView(l.item, this.d.active); });
+    }
+    const setRect = (view, rect) => {
+      const i = rect.r ? 1 : 0;
+      view.setBounds({
+        x: Math.round(rect.x + i),
+        y: Math.round(rect.y + i),
+        width: Math.max(40, Math.round(rect.width - 2 * i)),
+        height: Math.max(40, Math.round(rect.height - 2 * i))
+      });
+      view.setBorderRadius(Math.max(0, rect.r - i));
+    };
     for (const [id, t] of this.tabs) {
-      const show = cur && id === cur.id && !this.rt.overlay;
-      t.view.setVisible(show);
-      // The page sits 1px inside the frame so its hairline edge stays visible.
-      const i = f.r ? 1 : 0;
-      if (show) { t.view.setBounds({ x: f.x + i, y: f.y + i, width: f.width - 2 * i, height: f.height - 2 * i }); t.view.setBorderRadius(Math.max(0, f.r - i)); }
+      let rect = null;
+      if (!this.rt.overlay) {
+        if (split && id === split[0]) rect = f.left;
+        else if (split && id === split[1]) rect = f.right;
+        else if (!split && cur && id === cur.id) rect = f.left;
+      }
+      t.view.setVisible(!!rect);
+      if (rect) setRect(t.view, rect);
     }
-    if (process.platform === 'darwin') {
-      const ui = this.d.ui;
-      const lightsVisible = ui.sidebar !== 'hidden' || this.rt.revealSide || ui.toolbar || this.rt.revealBar;
-      this.win.setWindowButtonVisibility(lightsVisible && !this.win.isFullScreen());
-      this.win.setWindowButtonPosition(ui.sidebar === 'icons' || (ui.sidebar === 'hidden' && !this.rt.revealSide) ? { x: (ui.sidebar === 'icons' ? STRIP_W : 0) + 14, y: 14 } : { x: 18, y: 14 });
+    if (process.platform === 'darwin' && this.rt.htmlFull) {
+      this.win.setWindowButtonVisibility(false);
     }
-    this.push();
+    this.push(immediate);
   }
 
-  // Hide mode: point at the left edge for the sidebar, the top edge for the toolbar.
-  startEdgeWatch() {
+  // Hide mode: point at the left edge to reveal the sidebar; stop polling when not hidden to save CPU/RAM.
+  syncEdgeWatch() {
+    clearInterval(this.edgeTimer);
+    this.edgeTimer = null;
+    if (this.d.ui.sidebar !== 'hidden') {
+      if (this.rt.revealSide) { this.rt.revealSide = false; this.layout(); }
+      return;
+    }
     let leftAt = 0;
     this.edgeTimer = setInterval(() => {
       if (!this.win || !this.win.isFocused()) return;
-      const ui = this.d.ui;
-      if (ui.sidebar !== 'hidden' && ui.toolbar) { if (this.rt.revealSide || this.rt.revealBar) { this.rt.revealSide = this.rt.revealBar = false; this.layout(); } return; }
+      if (this.d.ui.sidebar !== 'hidden') { this.syncEdgeWatch(); return; }
       const p = screen.getCursorScreenPoint();
       const b = this.win.getContentBounds();
       const inside = p.x >= b.x - 2 && p.x <= b.x + b.width && p.y >= b.y - 2 && p.y <= b.y + b.height;
-      const x = p.x - b.x, y = p.y - b.y;
-      let side = this.rt.revealSide, bar = this.rt.revealBar;
-      if (ui.sidebar === 'hidden') {
-        if (inside && x <= 4) side = true;
-        else if (side && (x > SIDEBAR_W + 24 || !inside)) { if (!leftAt) leftAt = Date.now(); if (Date.now() - leftAt > 220) side = false; }
-        else leftAt = 0;
-      } else side = false;
-      if (!ui.toolbar) {
-        if (inside && y <= 4 && x > (side || ui.sidebar !== 'hidden' ? 0 : 0)) bar = true;
-        else if (bar && (y > BAR_H + 30 || !inside)) bar = false;
-      } else bar = false;
+      const x = p.x - b.x;
+      let side = this.rt.revealSide;
+      if (inside && x <= 6) { side = true; leftAt = 0; }
+      else if (side && (x > SIDEBAR_W + 24 || !inside)) { if (!leftAt) leftAt = Date.now(); if (Date.now() - leftAt > 220) side = false; }
+      else leftAt = 0;
       if (this.rt.overlay) return;
-      if (side !== this.rt.revealSide || bar !== this.rt.revealBar) { this.rt.revealSide = side; this.rt.revealBar = bar; this.layout(); }
+      if (side !== this.rt.revealSide) {
+        this.rt.revealSide = side;
+        this.layout();
+      }
     }, 70);
+  }
+
+  // Sleep background tabs idle > 10 minutes to reduce Chromium renderer RAM.
+  sleepIdleTabs() {
+    if (!this.win) return;
+    const now = Date.now();
+    const cur = this.current();
+    const split = this.activeSplit() || [];
+    for (const [id, t] of [...this.tabs.entries()]) {
+      if ((cur && id === cur.id) || split.includes(id) || t.audible) continue;
+      const l = this.locate(id);
+      if (l && l.item && l.item.ts && (now - l.item.ts) > 600000) {
+        this.sleep(id);
+      }
+    }
+  }
+
+  setSplitDrag(on) {
+    clearInterval(this.splitDragTimer);
+    this.splitDragTimer = null;
+    if (!on || !this.win || !this.activeSplit()) {
+      if (this.win) { this.state.save(); this.push(true); }
+      return;
+    }
+    this.splitDragTimer = setInterval(() => {
+      if (!this.win || !this.activeSplit()) { this.setSplitDrag(false); return; }
+      const p = screen.getCursorScreenPoint();
+      const b = this.win.getContentBounds();
+      const f = this.frame();
+      if (!f.left || !f.right) return;
+      const total = f.left.width + 6 + f.right.width;
+      const ratio = Math.max(0.25, Math.min(0.75, (p.x - b.x - f.left.x) / Math.max(100, total)));
+      const sp = this.sp();
+      if (Math.abs((sp.splitRatio || 0.5) - ratio) > 0.002) {
+        sp.splitRatio = ratio;
+        this.layout(false);
+      }
+    }, 16);
   }
 
   // ---------- items: pins, folders, Today ----------
@@ -287,7 +369,7 @@ class Browser {
     wc.on('audio-state-changed', (e) => { t.audible = e.audible; this.push(); });
     wc.on('found-in-page', (_e, r) => { if (t.find) { t.find.matches = r.matches; t.find.active = r.activeMatchOrdinal; this.push(); } });
     wc.on('render-process-gone', () => { t.crashed = true; this.push(); });
-    wc.on('enter-html-full-screen', () => { this.rt.htmlFull = true; this.preFull = { ...this.d.ui }; this.d.ui.sidebar = 'hidden'; this.d.ui.toolbar = false; this.d.ui.panel = false; this.layout(); });
+    wc.on('enter-html-full-screen', () => { this.rt.htmlFull = true; this.preFull = { ...this.d.ui }; this.d.ui.sidebar = 'hidden'; this.d.ui.panel = false; this.layout(); });
     wc.on('leave-html-full-screen', () => { this.rt.htmlFull = false; if (this.preFull) Object.assign(this.d.ui, this.preFull); this.layout(); });
     wc.setWindowOpenHandler(({ url, disposition, features }) => {
       if (disposition === 'new-window' && features) {
@@ -299,6 +381,10 @@ class Browser {
     });
     wc.on('context-menu', (_e, p) => this.pageMenu(t, p));
     wc.on('zoom-changed', (_e, dir) => { const z = wc.getZoomLevel() + (dir === 'in' ? 0.5 : -0.5); wc.setZoomLevel(Math.max(-5, Math.min(5, z))); this.push(); });
+    wc.on('focus', () => {
+      const sp = this.sp(t.space);
+      if (sp.split && sp.split.includes(t.id) && sp.activeId !== t.id) { sp.activeId = t.id; this.push(); }
+    });
   }
 
   activate(id) {
@@ -306,6 +392,10 @@ class Browser {
     if (!l) return;
     if (l.space !== this.d.active) this.d.active = l.space;
     const sp = this.sp(l.space);
+    if (sp.split && !sp.split.includes(id)) {
+      const idx = sp.split[1] === sp.activeId ? 1 : 0;
+      sp.split[idx] = id;
+    }
     sp.activeId = id;
     l.item.ts = Date.now();
     const t = this.ensureView(l.item, l.space);
@@ -315,21 +405,63 @@ class Browser {
     this.state.save();
   }
 
+  toggleSplit() {
+    const sp = this.sp();
+    if (this.activeSplit()) {
+      sp.split = null;
+      this.state.save();
+      this.layout();
+      return;
+    }
+    const cur = this.current();
+    if (!cur) return;
+    const items = this.orderedItems().filter(x => x.id !== cur.id);
+    const other = items[0] || this.newTab({ focus: false });
+    if (other && other.id !== cur.id) {
+      sp.split = [cur.id, other.id];
+      sp.activeId = cur.id;
+      this.state.save();
+      this.layout();
+    }
+  }
+
+  openInSplit(id) {
+    const cur = this.current();
+    if (!cur || !id || cur.id === id || !this.locate(id, this.d.active)) return;
+    const sp = this.sp();
+    sp.split = [cur.id, id];
+    sp.activeId = id;
+    this.state.save();
+    this.layout();
+  }
+
+  setSplitRatio(ratio) {
+    const sp = this.sp();
+    sp.splitRatio = Math.max(0.25, Math.min(0.75, Number(ratio) || 0.5));
+    this.state.save();
+    this.layout();
+  }
+
   closeTab(id) {
     id = id || (this.current() && this.current().id);
     const l = this.locate(id);
     if (!l) return;
     const t = this.tabs.get(id);
-    const wasCurrent = this.sp(l.space).activeId === id;
+    const sp = this.sp(l.space);
+    const wasCurrent = sp.activeId === id;
+    let splitSibling = null;
+    if (sp.split && sp.split.includes(id)) {
+      splitSibling = sp.split.find(x => x !== id) || null;
+      sp.split = null;
+    }
     if (t) { this.win.contentView.removeChildView(t.view); t.view.webContents.close(); this.tabs.delete(id); }
     if (l.where === 'today') {
       l.list.splice(l.index, 1);
       if (!/^aura:\/\/newtab/.test(l.item.url)) { this.d.closed.unshift({ ...l.item, space: l.space }); this.d.closed.length = Math.min(this.d.closed.length, 30); }
     }
     if (wasCurrent) {
-      const sp = this.sp(l.space);
-      let next = null;
-      if (l.where === 'today') next = sp.today[Math.min(l.index, sp.today.length - 1)];
+      let next = splitSibling && this.locate(splitSibling, l.space) ? this.locate(splitSibling, l.space).item : null;
+      if (!next && l.where === 'today') next = sp.today[Math.min(l.index, sp.today.length - 1)];
       if (!next) next = [...sp.today].sort((a, b) => b.ts - a.ts)[0];
       if (!next) next = this.orderedItems(l.space).find(i => this.tabs.has(i.id));
       sp.activeId = null;
@@ -427,6 +559,25 @@ class Browser {
     return look;
   }
 
+  async pickElement(targetMode) {
+    const t = this.currentTab();
+    if (!t || t.view.webContents.isDestroyed()) return;
+    const wc = t.view.webContents;
+    this.rt.picking = true;
+    this.push(true);
+    this.flash({ icon: 'area', title: 'Point and click any section to inspect', text: 'Esc to cancel' }, 0);
+    wc.focus();
+    const picked = await wc.executeJavaScript(PICK_ELEMENT, true).catch(() => null);
+    this.rt.picking = false;
+    this.unflash();
+    if (!picked) { this.push(true); return; }
+    this.rt.pickedCode = picked;
+    this.d.ui.panel = true;
+    this.d.ui.panelMode = targetMode === 'look' ? 'look' : 'code';
+    this.state.save();
+    this.layout();
+  }
+
   async save(kind) {
     const t = this.currentTab();
     const cur = this.current();
@@ -437,22 +588,45 @@ class Browser {
     const sp = this.space();
     const base = { url, title: wc.getTitle() || cur.title, host: new URL(url).hostname.replace(/^www\./, ''), spaceId: sp.id, spaceName: sp.name, fav: cur.fav };
     try {
-      if (kind === 'page' || kind === 'look') {
+      if (kind === 'website' || kind === 'look') {
         const look = await this.readLook(t).catch(() => t.look);
         const image = await wc.capturePage();
-        const rec = this.library.add(Object.assign(base, { kind, look }), image);
-        if (kind === 'look' && !this.d.ui.panel) { this.d.ui.panel = true; this.layout(); }
+        const website = classifyWebsite({ url, host: base.host, title: base.title, description: look && look.description, look, madeBy: look && look.madeBy });
+        const rec = this.library.add(Object.assign(base, { kind: 'website', look, website }), image);
         this.flashSaved(rec);
-      } else if (kind === 'area') {
-        this.flash({ icon: 'area', title: 'Drag over the page', text: 'Esc to stop' }, 0);
+      } else if (kind === 'page' || kind === 'area') {
+        if (kind === 'page') {
+          const image = await wc.capturePage();
+          const rec = this.library.add(Object.assign(base, { kind: 'area', fullPage: true }), image);
+          this.flashSaved(rec);
+        } else {
+          this.flash({ icon: 'area', title: 'Drag over the page', text: 'Esc to stop' }, 0);
+          wc.focus();
+          const rect = await wc.executeJavaScript(PICK_AREA, true);
+          this.unflash();
+          if (!rect) return;
+          await new Promise(r => setTimeout(r, 60));
+          const image = await wc.capturePage({ x: Math.round(rect.x), y: Math.round(rect.y), width: Math.round(rect.width), height: Math.round(rect.height) });
+          const rec = this.library.add(Object.assign(base, { kind: 'area', rect }), image);
+          this.flashSaved(rec);
+        }
+      } else if (kind === 'image') {
+        this.flash({ icon: 'image', title: 'Click an image or visual', text: 'Photo or graphic. Esc to stop' }, 0);
         wc.focus();
-        const rect = await wc.executeJavaScript(PICK_AREA, true);
+        const item = await wc.executeJavaScript(PICK_IMAGE, true);
         this.unflash();
-        if (!rect) return;
+        if (!item) return;
         await new Promise(r => setTimeout(r, 60));
-        const image = await wc.capturePage({ x: Math.round(rect.x), y: Math.round(rect.y), width: Math.round(rect.width), height: Math.round(rect.height) });
+        const r = item.rect;
+        const image = await wc.capturePage({ x: Math.round(r.x), y: Math.round(r.y), width: Math.max(16, Math.round(r.width)), height: Math.max(16, Math.round(r.height)) });
         const look = t.look || await this.readLook(t).catch(() => null);
-        const rec = this.library.add(Object.assign(base, { kind: 'area', look, rect }), image);
+        const rec = this.library.add(Object.assign(base, {
+          kind: 'image',
+          title: item.alt || ('Image — ' + base.host),
+          look,
+          image: { src: item.src, alt: item.alt, width: item.width, height: item.height },
+          aiTags: [...new Set(['Image', (look && look.style && look.style.name) || '', base.host.split('.')[0]].filter(Boolean))]
+        }), image);
         this.flashSaved(rec);
       } else if (kind === 'type') {
         this.flash({ icon: 'type', title: 'Click any text', text: 'to save its typeface. Esc to stop' }, 0);
@@ -463,7 +637,8 @@ class Browser {
         const r = type.rect;
         const image = await wc.capturePage({ x: Math.round(r.x), y: Math.round(r.y), width: Math.max(10, Math.round(r.width)), height: Math.max(10, Math.round(r.height)) });
         const look = t.look || await this.readLook(t).catch(() => null);
-        const rec = this.library.add(Object.assign(base, { kind: 'type', type, title: type.family + ' ' + type.weight, look }), image);
+        const typeMeta = typefaceProfile(type);
+        const rec = this.library.add(Object.assign(base, { kind: 'type', type, typeMeta, title: typeMeta.family || type.family, look }), image);
         this.flashSaved(rec);
       } else if (kind === 'colour') {
         wc.focus();
@@ -474,6 +649,28 @@ class Browser {
         const img = nativeImage.createFromBuffer(solidPng(up));
         const rec = this.library.add(Object.assign(base, { kind: 'colour', colour: up, title: up + ' from ' + base.host }), img);
         this.flashSaved(rec, 'Copied ' + up);
+      } else if (kind === 'illustration') {
+        this.flash({ icon: 'sparkles', title: 'Click an illustration or visual', text: 'SVG, artwork or 3D scene. Esc to stop' }, 0);
+        wc.focus();
+        const item = await wc.executeJavaScript(PICK_ILLUSTRATION, true);
+        this.unflash();
+        if (!item) return;
+        await new Promise(r => setTimeout(r, 60));
+        const r = item.rect;
+        const image = await wc.capturePage({ x: Math.round(r.x), y: Math.round(r.y), width: Math.max(16, Math.round(r.width)), height: Math.max(16, Math.round(r.height)) });
+        const look = t.look || await this.readLook(t).catch(() => null);
+        const illMeta = Object.assign({}, (look && look.illustration) || {}, {
+          medium: item.medium || ((look && look.illustration && look.illustration.medium) || 'Visual'),
+          width: item.width,
+          height: item.height,
+          src: item.src || '',
+          svgMarkup: item.svgMarkup || '',
+          svgDataUri: item.svgMarkup ? ('data:image/svg+xml;utf8,' + encodeURIComponent(item.svgMarkup)) : ''
+        });
+        const aiTags = [...new Set([illMeta.style, illMeta.medium, (look && look.style && look.style.name) || ''].filter(Boolean))];
+        const title = (illMeta.style || item.medium || 'Illustration') + ' — ' + base.host;
+        const rec = this.library.add(Object.assign(base, { kind: 'illustration', title, look, illustration: illMeta, aiTags, rect: r }), image);
+        this.flashSaved(rec);
       }
     } catch (e) {
       console.error('save failed', e);
@@ -483,7 +680,7 @@ class Browser {
   }
 
   flashSaved(rec, extra) {
-    const what = { page: 'Page saved', look: 'This look saved', area: 'Area saved', type: 'Typeface saved', colour: 'Colour saved' }[rec.kind];
+    const what = { website: 'Website saved', illustration: 'Illustration saved', image: 'Image saved', page: 'Page saved', look: 'This look saved', area: 'Area saved', type: 'Typeface saved', colour: 'Color saved' }[rec.kind] || 'Saved';
     const look = rec.look || {};
     const { describeColour } = require('./library');
     const bits = [];
@@ -520,6 +717,7 @@ class Browser {
       { type: 'separator' },
       { label: 'Copy address', click: () => clipboard.writeText(l.item.url) },
       { label: 'Duplicate', click: () => this.newTab({ url: l.item.url, after: id }) },
+      { label: 'Open in Split View', enabled: !this.current() || this.current().id !== id, click: () => this.openInSplit(id) },
       { label: 'Reload', enabled: live, click: () => this.tabs.get(id) && this.tabs.get(id).view.webContents.reload() },
       { type: 'separator' },
       l.where === 'today' ? { label: 'Close tab', click: () => this.closeTab(id) } : { label: 'Put to sleep', enabled: live, click: () => this.sleep(id) },
@@ -546,6 +744,10 @@ class Browser {
     if (p.selectionText) {
       const q = p.selectionText.trim().slice(0, 200);
       items.push({ label: 'Copy', role: 'copy' });
+      items.push({ label: 'Explain with Aura', click: () => this.auraSelection('explain', p.selectionText) });
+      items.push({ label: 'Summarize with Aura', click: () => this.auraSelection('summarize', p.selectionText) });
+      items.push({ label: 'Translate with Aura', click: () => this.auraSelection('translate', p.selectionText) });
+      items.push({ type: 'separator' });
       items.push({ label: `Search for “${q.length > 30 ? q.slice(0, 30) + '…' : q}”`, click: () => this.newTab({ url: toUrl(q, this.d.settings.search), after: t.id }) }, { type: 'separator' });
     }
     if (p.isEditable) {
@@ -559,8 +761,10 @@ class Browser {
       items.push({ label: 'Back', enabled: wc.navigationHistory.canGoBack(), click: () => wc.navigationHistory.goBack() });
       items.push({ label: 'Forward', enabled: wc.navigationHistory.canGoForward(), click: () => wc.navigationHistory.goForward() });
       items.push({ label: 'Reload', click: () => wc.reload() }, { type: 'separator' });
-      items.push({ label: 'Save whole view', accelerator: 'CmdOrCtrl+S', click: () => this.save('page') });
-      items.push({ label: 'Save this look', accelerator: 'CmdOrCtrl+Shift+S', click: () => this.save('look') });
+      items.push({ label: 'Save to Library…', accelerator: 'CmdOrCtrl+S', click: () => this.win && this.shell && this.shell.webContents.send('cmd', 'saveMenu') });
+      items.push({ label: 'Save website', click: () => this.save('website') });
+      items.push({ label: 'Save illustration', click: () => this.save('illustration') });
+      items.push({ label: 'Save image', click: () => this.save('image') });
       items.push({ label: 'Save an area', click: () => this.save('area') });
       items.push({ label: 'Save a typeface', click: () => this.save('type') }, { type: 'separator' });
     }
@@ -574,6 +778,50 @@ class Browser {
     this.rt.renameFolder = f.id;
     this.state.save(); this.push();
     return f;
+  }
+
+  // ---------- AI: Aura Farming & selection ----------
+  async auraFarm(question = '') {
+    const t = this.currentTab();
+    const cur = this.current();
+    this.d.ui.panel = true;
+    this.d.ui.panelMode = 'aura';
+    this.rt.aura = { loading: true, mode: question ? 'qa' : 'summary', title: (cur && cur.title) || 'Page summary', question, text: '', result: '', error: '' };
+    this.state.save();
+    this.layout();
+    try {
+      let pageText = '';
+      if (t && !t.view.webContents.isDestroyed()) {
+        pageText = await t.view.webContents.executeJavaScript('document.body ? document.body.innerText.slice(0, 12000) : ""', false).catch(() => '');
+      }
+      const ai = this.d.settings.ai || {};
+      const { system, prompt } = buildPageSummaryPrompt(cur && cur.title, cur && cur.url, pageText || (cur && cur.url) || '', question);
+      const result = await askAi({ provider: ai.provider, model: ai.model, apiKey: ai.apiKey, system, prompt });
+      this.rt.aura = Object.assign({}, this.rt.aura, { loading: false, result, error: '' });
+    } catch (e) {
+      this.rt.aura = Object.assign({}, this.rt.aura, { loading: false, error: e.message || 'AI request failed' });
+    }
+    this.push();
+  }
+
+  async auraSelection(action, selectedText) {
+    const clean = String(selectedText || '').trim();
+    if (!clean) return;
+    this.d.ui.panel = true;
+    this.d.ui.panelMode = 'aura';
+    const label = { explain: 'Explain', summarize: 'Summarize', translate: 'Translate' }[action] || 'Explain';
+    this.rt.aura = { loading: true, mode: action, title: label + ' selection', text: clean.slice(0, 400), result: '', error: '' };
+    this.state.save();
+    this.layout();
+    try {
+      const ai = this.d.settings.ai || {};
+      const { system, prompt } = buildSelectionPrompt(action, clean, ai.translateTo || 'English');
+      const result = await askAi({ provider: ai.provider, model: ai.model, apiKey: ai.apiKey, system, prompt });
+      this.rt.aura = Object.assign({}, this.rt.aura, { loading: false, result, error: '' });
+    } catch (e) {
+      this.rt.aura = Object.assign({}, this.rt.aura, { loading: false, error: e.message || 'AI request failed' });
+    }
+    this.push();
   }
 
   // ---------- popovers ----------
@@ -618,9 +866,10 @@ class Browser {
       platform: process.platform,
       spaces: this.d.spaces, active: this.d.active,
       pins: sp.pins.map(dec), folders: sp.folders.map(x => ({ id: x.id, name: x.name, open: x.open, items: x.items.map(dec) })), today: sp.today.map(dec),
-      ui: this.d.ui, settings: { search: this.d.settings.search, searchName: (SEARCH[this.d.settings.search] || SEARCH.google).name },
+      split: this.activeSplit(), splitRatio: sp.splitRatio || 0.5,
+      ui: this.d.ui, settings: { search: this.d.settings.search, searchName: (SEARCH[this.d.settings.search] || SEARCH.google).name, aiConfigured: !!(this.d.settings.ai && this.d.settings.ai.apiKey) },
       theme: this.theme(), frame: f, full: this.win && this.win.isFullScreen(),
-      rt: { overlay: this.rt.overlay, still: this.rt.overlay ? this.rt.still : null, revealSide: this.rt.revealSide, revealBar: this.rt.revealBar, flash: this.rt.flash, downloads: this.rt.downloadsActive, renameFolder: this.rt.renameFolder, focusDaily: this.rt.focusDaily },
+      rt: { overlay: this.rt.overlay, still: this.rt.overlay ? this.rt.still : null, revealSide: this.rt.revealSide, revealBar: this.rt.revealBar, revealLights: this.rt.revealLights, flash: this.rt.flash, downloads: this.rt.downloadsActive, renameFolder: this.rt.renameFolder, focusDaily: this.rt.focusDaily, aura: this.rt.aura },
       page: cur ? {
         id: cur.id, url: wc ? wc.getURL() || cur.url : cur.url, title: cur.title,
         back: !!(wc && wc.navigationHistory.canGoBack()), fwd: !!(wc && wc.navigationHistory.canGoForward()),
@@ -660,8 +909,9 @@ class Browser {
     // Commands
     const cmds = [
       ['New tab', 'cmd:newtab', '⌘T'], ['Library', 'open:aura://library/', '⌘⇧O'], ['History', 'open:aura://history/', '⌘Y'], ['Downloads', 'open:aura://downloads/', '⌥⌘L'],
-      ['Settings', 'open:aura://settings/', '⌘,'], ['Save whole view', 'save:page', '⌘S'], ['Save this look', 'save:look', '⌘⇧S'], ['Save a typeface', 'save:type', ''], ['Save a colour', 'save:colour', '⌘⇧C'], ['Save an area', 'save:area', '⌘⇧A'],
-      ['This page panel', 'cmd:panel', '⌘I'], ['Sidebar: always show', 'ui:sidebar:full', '⌘⇧1'], ['Sidebar: collapse to icons', 'ui:sidebar:icons', '⌘⇧2'], ['Sidebar: hide', 'ui:sidebar:hidden', '⌘⇧3'],
+      ['Settings', 'open:aura://settings/', '⌘,'], ['Save to Library…', 'cmd:saveMenu', '⌘S'], ['Save website', 'save:website', '⌘⇧S'], ['Save illustration', 'save:illustration', '⌥⌘G'], ['Save image', 'save:image', ''], ['Save a typeface', 'save:type', '⌥⌘T'], ['Save a color', 'save:colour', '⌥⌘C'], ['Save an area', 'save:area', '⌘⇧A'],
+      ['This page panel', 'cmd:panel', '⌘I'], ['Aura Farming (AI)', 'cmd:aura', '⌘J'], ['Toggle Split View', 'cmd:split', '⌘⇧\\'],
+      ['Sidebar: Sticky', 'ui:sidebar:full', '⌘⇧1'], ['Sidebar: Collapsed', 'ui:sidebar:icons', '⌘⇧2'], ['Sidebar: Hidden', 'ui:sidebar:hidden', '⌘⇧3'],
       ['Light chrome', 'ui:theme:light', ''], ['Dark chrome', 'ui:theme:dark', ''], ['New Space', 'cmd:newspace', '⌘⇧N'], ['New folder', 'cmd:newfolder', ''], ['Make Aura the default browser', 'cmd:default', '']
     ].concat(this.d.spaces.map((sp, i) => ['Switch to ' + sp.name, 'space:' + sp.id, i < 4 ? '⌃' + (i + 1) : '']));
     cmds.filter(c => !low || c[0].toLowerCase().includes(low)).slice(0, s ? 4 : 0).forEach(c => out.push({ group: 'Commands', kind: 'cmd', title: c[0], action: c[1], key: c[2] }));

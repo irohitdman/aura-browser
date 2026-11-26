@@ -3,7 +3,7 @@ const path = require('path');
 const fs = require('fs');
 const { app, protocol, ipcMain, Menu, shell, clipboard, dialog, session, nativeTheme } = require('electron');
 
-app.setName('Aura');
+app.setName('Aura Version 2');
 if (process.env.AURA_USER_DATA) app.setPath('userData', process.env.AURA_USER_DATA);
 protocol.registerSchemesAsPrivileged([
   { scheme: 'aura', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }
@@ -17,6 +17,7 @@ const { Library, lookToCss } = require('./library');
 const { History, Downloads, Passwords } = require('./records');
 const { Browser, NEWTAB } = require('./browser');
 const { tokens, SPACE_COLOURS, SPACE_ICONS } = require('./theme');
+const { askAi } = require('./ai');
 
 let B = null;
 const pending = [];
@@ -60,14 +61,14 @@ function buildMenu() {
   const spaceKeys = [1, 2, 3, 4].map(n => ({ label: 'Space ' + n, accelerator: 'Ctrl+' + n, click: go(() => { const s = B.d.spaces[n - 1]; if (s) B.switchSpace(s.id); }) }));
   const tabKeys = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => ({ label: 'Tab ' + n, accelerator: 'CmdOrCtrl+' + n, visible: false, click: go(() => { const list = B.orderedItems(); const it = n === 9 ? list[list.length - 1] : list[n - 1]; if (it) B.activate(it.id); }) }));
   const tmpl = [
-    { label: 'Aura', submenu: [
-      { role: 'about', label: 'About Aura' },
+    { label: 'Aura Version 2', submenu: [
+      { role: 'about', label: 'About Aura Version 2' },
       { type: 'separator' },
       { label: 'Settings…', accelerator: 'CmdOrCtrl+,', click: go(() => openInternal('settings')) },
-      { label: 'Make Aura the default browser', click: go(() => makeDefault()) },
+      { label: 'Make Aura Version 2 the default browser', click: go(() => makeDefault()) },
       { type: 'separator' }, { role: 'services' }, { type: 'separator' },
-      { role: 'hide', label: 'Hide Aura' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' },
-      { role: 'quit', label: 'Quit Aura' }
+      { role: 'hide', label: 'Hide Aura Version 2' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' },
+      { role: 'quit', label: 'Quit Aura Version 2' }
     ] },
     { label: 'File', submenu: [
       { label: 'New Tab', accelerator: 'CmdOrCtrl+T', click: go(() => B.newTab()) },
@@ -92,23 +93,26 @@ function buildMenu() {
       { label: 'Copy Page Address', accelerator: 'CmdOrCtrl+Shift+C', visible: false, click: go(() => wc() && clipboard.writeText(wc().getURL())) }
     ] },
     { label: 'Save', submenu: [
-      { label: 'Whole view', accelerator: 'CmdOrCtrl+S', click: go(() => B.save('page')) },
-      { label: 'This look', accelerator: 'CmdOrCtrl+Shift+S', click: go(() => B.save('look')) },
+      { label: 'Save to Library…', accelerator: 'CmdOrCtrl+S', click: go(() => shellCmd('saveMenu')) },
       { type: 'separator' },
-      { label: 'A typeface', accelerator: 'Alt+CmdOrCtrl+T', click: go(() => B.save('type')) },
-      { label: 'A colour', accelerator: 'Alt+CmdOrCtrl+C', click: go(() => B.save('colour')) },
-      { label: 'An area', accelerator: 'CmdOrCtrl+Shift+A', click: go(() => B.save('area')) },
+      { label: 'Website', accelerator: 'CmdOrCtrl+Shift+S', click: go(() => B.save('website')) },
+      { label: 'Illustration', accelerator: 'Alt+CmdOrCtrl+G', click: go(() => B.save('illustration')) },
+      { label: 'Image', click: go(() => B.save('image')) },
+      { label: 'Typeface', accelerator: 'Alt+CmdOrCtrl+T', click: go(() => B.save('type')) },
+      { label: 'Color', accelerator: 'Alt+CmdOrCtrl+C', click: go(() => B.save('colour')) },
+      { label: 'Area snapshot', accelerator: 'CmdOrCtrl+Shift+A', click: go(() => B.save('area')) },
       { type: 'separator' },
       { label: 'Library', accelerator: 'CmdOrCtrl+Shift+O', click: go(() => openInternal('library')) }
     ] },
     { label: 'View', submenu: [
-      { label: 'This page panel', accelerator: 'CmdOrCtrl+I', click: go(() => { B.d.ui.panel = !B.d.ui.panel; B.state.save(); B.layout(); }) },
+      { label: 'Inspect panel', accelerator: 'CmdOrCtrl+I', click: go(() => { B.d.ui.panelMode = 'look'; B.d.ui.panel = !B.d.ui.panel; B.state.save(); B.layout(); }) },
+      { label: 'Aura Farming AI', accelerator: 'CmdOrCtrl+J', click: go(() => B.auraFarm()) },
+      { label: 'Toggle Split View', accelerator: 'CmdOrCtrl+Shift+\\', click: go(() => B.toggleSplit()) },
       { type: 'separator' },
-      { label: 'Sidebar: always show', accelerator: 'CmdOrCtrl+Shift+1', click: go(() => setUi({ sidebar: 'full' })) },
-      { label: 'Sidebar: collapse to icons', accelerator: 'CmdOrCtrl+Shift+2', click: go(() => setUi({ sidebar: 'icons' })) },
-      { label: 'Sidebar: hide', accelerator: 'CmdOrCtrl+Shift+3', click: go(() => setUi({ sidebar: 'hidden' })) },
+      { label: 'Sidebar: Sticky', accelerator: 'CmdOrCtrl+Shift+1', click: go(() => setUi({ sidebar: 'full' })) },
+      { label: 'Sidebar: Collapsed', accelerator: 'CmdOrCtrl+Shift+2', click: go(() => setUi({ sidebar: 'icons' })) },
+      { label: 'Sidebar: Hidden', accelerator: 'CmdOrCtrl+Shift+3', click: go(() => setUi({ sidebar: 'hidden' })) },
       { label: 'Toggle sidebar', accelerator: 'CmdOrCtrl+\\', click: go(() => setUi({ sidebar: B.d.ui.sidebar === 'full' ? 'hidden' : 'full' })) },
-      { label: 'Keep the toolbar showing', accelerator: 'CmdOrCtrl+Shift+L', click: go(() => setUi({ toolbar: !B.d.ui.toolbar })) },
       { type: 'separator' },
       { label: 'Reload', accelerator: 'CmdOrCtrl+R', click: go(() => wc() && wc().reload()) },
       { label: 'Hard Reload', accelerator: 'CmdOrCtrl+Shift+R', click: go(() => wc() && wc().reloadIgnoringCache()) },
@@ -233,7 +237,15 @@ function wireIpc() {
         ]).popup({ window: B.win });
         return;
       }
-      case 'ui': Object.assign(B.d.ui, a); B.state.save(); B.layout(); if (a.theme) B.broadcastInternal('theme'); return;
+      case 'ui': Object.assign(B.d.ui, a); B.state.save(); B.layout(); if (a.sidebar !== undefined) B.syncEdgeWatch(); if (a.theme) B.broadcastInternal('theme'); return;
+      case 'splitToggle': return B.toggleSplit();
+      case 'splitOpen': return B.openInSplit(a.id);
+      case 'splitRatio': return B.setSplitRatio(a.ratio);
+      case 'splitDrag': return B.setSplitDrag(!!a.on);
+      case 'pickElement': return B.pickElement(a.mode);
+      case 'clearPicked': B.rt.picking = false; B.rt.pickedCode = null; B.unflash(); B.push(true); return;
+      case 'auraFarm': return B.auraFarm(a.question || '');
+      case 'auraSelection': return B.auraSelection(a.action, a.text);
       case 'overlay': return B.overlay(!!a.on);
       case 'find': {
         const t = B.currentTab(); if (!t) return;
@@ -267,6 +279,7 @@ function wireIpc() {
     }
   });
 
+  ipcMain.on('web:mouseup', () => { if (B) B.setSplitDrag(false); });
   // Internal pages: Daily, Library, History, Downloads, Settings.
   ipcMain.handle('aura', async (e, type, a = {}) => {
     if (!fromInternal(e)) return null;
@@ -288,8 +301,14 @@ function wireIpc() {
       case 'lib:reveal': return shell.showItemInFolder(B.library.file(a.id, 'shot.png'));
       case 'lib:export': {
         const s = B.library.get(a.id); if (!s) return;
-        const r = await dialog.showSaveDialog(B.win, { defaultPath: (s.title || 'save').replace(/[^\w\- ]+/g, '').slice(0, 60) + '.png' });
-        if (!r.canceled && r.filePath) fs.copyFileSync(B.library.file(a.id, 'shot.png'), r.filePath);
+        const svgText = s.illustration && (s.illustration.svgMarkup || (s.illustration.svgDataUri && s.illustration.svgDataUri.startsWith('data:image/svg+xml') ? decodeURIComponent(s.illustration.svgDataUri.split(',')[1] || '') : ''));
+        const asSvg = a.format === 'svg' && svgText;
+        const ext = asSvg ? 'svg' : 'png';
+        const r = await dialog.showSaveDialog(B.win, { defaultPath: (s.title || 'save').replace(/[^\w\- ]+/g, '').slice(0, 60) + '.' + ext });
+        if (!r.canceled && r.filePath) {
+          if (asSvg) fs.writeFileSync(r.filePath, svgText, 'utf8');
+          else if (fs.existsSync(B.library.file(a.id, 'shot.png'))) fs.copyFileSync(B.library.file(a.id, 'shot.png'), r.filePath);
+        }
         return true;
       }
       case 'copy': clipboard.writeText(String(a.text || '')); return true;
@@ -312,10 +331,17 @@ function wireIpc() {
         icons: SPACE_ICONS, colours: SPACE_COLOURS, pwOk: B.passwords.ok(), userData: app.getPath('userData')
       };
       case 'settings:set': {
-        if (a.settings) Object.assign(B.d.settings, a.settings);
+        if (a.settings) {
+          if (a.settings.ai) { B.d.settings.ai = Object.assign({}, B.d.settings.ai, a.settings.ai); delete a.settings.ai; }
+          Object.assign(B.d.settings, a.settings);
+        }
         if (a.ui) Object.assign(B.d.ui, a.ui);
         B.state.save(); B.layout(); if (a.ui && a.ui.theme) B.broadcastInternal('theme');
         return true;
+      }
+      case 'ai:test': {
+        const ai = Object.assign({}, B.d.settings.ai, a.ai || {});
+        return askAi({ provider: ai.provider, model: ai.model, apiKey: ai.apiKey, prompt: 'Reply with OK in two words.' });
       }
       case 'space:update': {
         const s = B.space(a.id); if (!s) return;
@@ -387,9 +413,11 @@ function runAction(action) {
   if (k === 'cmd') {
     if (v === 'newtab') return B.newTab();
     if (v === 'panel') { B.d.ui.panel = !B.d.ui.panel; B.state.save(); return B.layout(); }
+    if (v === 'aura') return B.auraFarm();
+    if (v === 'split') return B.toggleSplit();
     if (v === 'newfolder') return B.folderCreate();
     if (v === 'default') return makeDefault();
-    if (v === 'newspace' || v === 'cmd') return shellCmd(v);
+    if (v === 'newspace' || v === 'cmd' || v === 'saveMenu') return shellCmd(v);
   }
 }
 

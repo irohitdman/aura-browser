@@ -66,7 +66,21 @@ const READ_LOOK = `(() => {
   const sheets = [...document.querySelectorAll('link[rel=stylesheet],style')].map(s => s.href || s.textContent.slice(0, 4000)).join(' ');
   const google = /fonts\\.(googleapis|gstatic)\\.com/.test(sheets);
   const loaded = new Set();
+  const fontSources = new Map();
   try { document.fonts.forEach(f => { if (f.status === 'loaded') loaded.add(f.family.replace(/["']/g, '')); }); } catch (e) {}
+  try {
+    for (const sheet of document.styleSheets) {
+      let rules; try { rules = sheet.cssRules; } catch (e) { continue; }
+      for (const rule of rules || []) {
+        if (rule.type === 5 && rule.style) {
+          const fam = (rule.style.getPropertyValue('font-family') || '').replace(/["']/g, '').trim();
+          const src = rule.style.getPropertyValue('src') || '';
+          const m = /url\\(["']?([^"')]+)["']?\\)/.exec(src);
+          if (fam && m && /^https?:/i.test(m[1]) && !fontSources.has(fam)) fontSources.set(fam, m[1]);
+        }
+      }
+    }
+  } catch (e) {}
   const SYSTEM = /^(-apple-system|system-ui|BlinkMacSystemFont|Helvetica|Helvetica Neue|Arial|Times|Times New Roman|Georgia|Courier|Courier New|Menlo|Monaco|SF Pro|SF Pro Text|SF Pro Display|SF Mono|Segoe UI|Roboto|sans-serif|serif|monospace|Verdana|Tahoma|ui-sans-serif|ui-monospace|ui-serif)$/i;
 
   const sorted = (m) => [...m.entries()].sort((a, b) => b[1] - a[1]);
@@ -89,8 +103,11 @@ const READ_LOOK = `(() => {
 
   const faces = [...fonts.values()].sort((a, b) => b.chars - a.chars).slice(0, 4).map(f => {
     const top = Object.entries(f.uses).sort((a, b) => b[1] - a[1])[0][0].split('|');
-    const lic = SYSTEM.test(f.family) ? 'System' : (google ? 'Google Fonts, free' : (loaded.has(f.family) ? 'Web font' : 'Local'));
-    return { family: f.family, stack: f.stack, role: top[0], weight: top[1], size: top[2] + 'px', licence: lic };
+    const isSys = SYSTEM.test(f.family);
+    const lic = isSys ? 'System' : (google ? 'Google Fonts, free' : (loaded.has(f.family) ? 'Web font' : 'Local'));
+    const sourceUrl = fontSources.get(f.family) || '';
+    const url = isSys ? '' : (google ? 'https://fonts.google.com/specimen/' + encodeURIComponent(f.family).replace(/%20/g, '+') : (sourceUrl || 'https://fontsinuse.com/search?terms=' + encodeURIComponent(f.family)));
+    return { family: f.family, stack: f.stack, role: top[0], weight: top[1], size: top[2] + 'px', licence: lic, url, sourceUrl };
   });
 
   const vars = {};
@@ -107,13 +124,82 @@ const READ_LOOK = `(() => {
 
   const rs = sorted(radii).slice(0, 2).map(r => r[0]).sort((a, b) => a - b);
   const motion = webgl ? 'WebGL' : videos ? 'Video' : canvases ? 'Canvas' : anims ? 'CSS animation' : 'Still';
+  const darkMode = light(colours[0] ? colours[0].hex : '#FFFFFF') < 0.45;
+  const maxRad = rs.length ? Math.max(...rs) : 0;
+  const hasGlass = [...document.querySelectorAll('*')].slice(0, 400).some(el => { const cs = getComputedStyle(el); return (cs.backdropFilter && cs.backdropFilter !== 'none') || (cs.webkitBackdropFilter && cs.webkitBackdropFilter !== 'none'); });
+  const hasNeomorph = [...document.querySelectorAll('*')].slice(0, 400).some(el => { const bs = getComputedStyle(el).boxShadow || ''; return bs.includes(',') && bs.includes('rgb') && maxRad >= 10; });
+  const serifTop = faces[0] && /serif|caslon|garamond|redaction|georgia|times|baskerville/i.test(faces[0].family + ' ' + faces[0].stack);
+  const monoTop = faces[0] && /mono|courier|menlo|geist mono/i.test(faces[0].family);
+  const accentCol = colours.find(c => c.role === 'Accent');
+  const styleName = hasGlass ? 'Glassmorphic' : hasNeomorph ? 'Soft Neomorphism' : webgl ? 'Kinetic / Expressive 3D' : (maxRad === 0 && monoTop) ? 'Swiss Brutalist' : serifTop ? 'Editorial Minimalism' : darkMode ? 'Dark Obsidian Modern' : 'Sleek Minimalist';
+  const styleTags = [darkMode ? 'Dark ground' : 'Light canvas', maxRad >= 12 ? 'Rounded' : maxRad === 0 ? 'Sharp 0px' : 'Crisp radius', serifTop ? 'Serif-led' : monoTop ? 'Mono-led' : 'Sans-led'];
+  const styleReason = styleName + ' built on a ' + (darkMode ? 'deep ' : 'light ') + (colours[0] ? colours[0].hex : '') + ' ground, ' + (faces[0] ? faces[0].family : 'sans') + ' typography, ' + (maxRad ? maxRad + 'px corners' : 'sharp 0px edges') + ', and ' + motion.toLowerCase() + ' pacing.';
+  const stylePrompt = 'Design a ' + styleName.toLowerCase() + ' website UI. Ground ' + (colours[0] ? colours[0].hex : '#0B0B0B') + ', surface ' + (colours[1] ? colours[1].hex : '#161616') + ', text ' + (colours[2] ? colours[2].hex : '#F2F2F2') + (accentCol ? ', accent ' + accentCol.hex : '') + '. Typography: ' + (faces.map(f => f.family + ' (' + f.role + ')').join(', ') || 'clean grotesk sans') + '. Border radius ' + (rs.length ? rs.join('/') + 'px' : '0px') + ', ' + motion.toLowerCase() + ' motion, generous whitespace, high-contrast hierarchy.';
+
+  // Illustration / graphic asset detection
+  const svgs = [...document.querySelectorAll('svg')].filter(s => { const r = s.getBoundingClientRect(); return r.width >= 36 && r.height >= 36; });
+  const bigImgs = [...document.querySelectorAll('img')].filter(im => { const r = im.getBoundingClientRect(); return r.width >= 120 && r.height >= 90; });
+  const strokedSvgs = svgs.filter(s => { const cs = getComputedStyle(s); return (cs.stroke && cs.stroke !== 'none') || s.querySelector('[stroke]:not([stroke="none"])'); });
+  const illStyle = webgl ? '3D / WebGL Shader Art' : svgs.length >= 2 ? (strokedSvgs.length >= svgs.length / 2 ? 'Monoline Vector Line Art' : 'Flat Geometric Vector') : bigImgs.length ? 'Editorial Photography & Imagery' : 'Type-Driven (No Illustrations)';
+  const illMedium = webgl ? 'WebGL / 3D' : svgs.length >= 2 ? 'SVG Vector' : bigImgs.length ? 'Raster / Photo' : 'Typography';
+  const illHow = webgl ? 'Interactive canvas/WebGL shader scenes layered behind crisp UI chrome.' : svgs.length >= 2 ? (svgs.length + ' vector graphic(s) using ' + (strokedSvgs.length ? 'consistent thin line strokes' : 'solid geometric fills') + ' matching the page palette.') : bigImgs.length ? (bigImgs.length + ' large photographic/rendered visual(s) framed on clean surfaces.') : 'Relies on typographic scale, color contrast, and grid spacing rather than illustrations.';
+  const illPrompt = 'Create a ' + illStyle.toLowerCase() + ' illustration on a ' + (colours[0] ? colours[0].hex : '#F7F6F2') + ' background using ' + (accentCol ? accentCol.hex + ' accent and ' : '') + (colours[2] ? colours[2].hex : '#141414') + ' ink, clean geometric balance, modern editorial finish, no clutter.';
+
   const meta = (n) => (document.querySelector('meta[name="' + n + '"],meta[property="' + n + '"]') || {}).content || '';
+  let madeBy = meta('author') || meta('creator') || meta('publisher') || '';
+  if (!madeBy) {
+    try {
+      const ld = [...document.querySelectorAll('script[type="application/ld+json"]')].map(s => JSON.parse(s.textContent)).flat();
+      for (const item of ld) {
+        const c = item && (item.creator || item.author || item.publisher);
+        if (c && (typeof c === 'string' || c.name)) { madeBy = typeof c === 'string' ? c : c.name; break; }
+      }
+    } catch (e) {}
+  }
+  if (!madeBy) {
+    const footText = ((document.querySelector('footer') || document.body) || {}).innerText || '';
+    const m = /(?:made|designed|built|crafted|developed)\s+by\s+([A-Z0-9][A-Za-z0-9 &._-]{1,36})/i.exec(footText) || /©\\s*(?:20\\d{2})?\\s*([A-Z][A-Za-z0-9 &._-]{2,34})/.exec(footText);
+    if (m) madeBy = m[1].trim().replace(/[.,|·]+$/, '');
+  }
+  const gen = meta('generator');
+  if (!madeBy && gen) madeBy = gen.split(/[\\s(]/)[0];
+
+  // Bare-minimum DOM tree & computed code snapshot for the Inspect -> Code tab.
+  const tagLine = (el, pad) => {
+    const id = el.id ? ' id="' + el.id + '"' : '';
+    const cls = typeof el.className === 'string' && el.className.trim()
+      ? ' class="' + el.className.trim().split(/\s+/).slice(0, 3).join(' ') + '"' : '';
+    return pad + '<' + el.tagName.toLowerCase() + id + cls + '>';
+  };
+  const treeLines = ['<html>', '  <body>'];
+  const kids = document.body ? [...document.body.children].filter(el => !/^(SCRIPT|STYLE|NOSCRIPT|LINK)$/.test(el.tagName)).slice(0, 12) : [];
+  for (const ch of kids) {
+    treeLines.push(tagLine(ch, '    '));
+    const sub = [...ch.children].filter(el => !/^(SCRIPT|STYLE)$/.test(el.tagName)).slice(0, 4);
+    for (const s of sub) treeLines.push(tagLine(s, '      '));
+  }
+  treeLines.push('  </body>', '</html>');
+  const bodyCs = getComputedStyle(document.body || document.documentElement);
+  const code = {
+    domTree: treeLines.join('\n'),
+    computed: {
+      fontFamily: (bodyCs.fontFamily || '').split(',')[0].replace(/["']/g, ''),
+      fontSize: bodyCs.fontSize,
+      background: colours[0] ? colours[0].hex : rootBg,
+      color: colours[2] ? colours[2].hex : toHex(bodyCs.color) || '#FFFFFF',
+      radius: rs.length ? rs.join('/') + 'px' : '0px'
+    }
+  };
+
   return {
     url: location.href, host: location.hostname.replace(/^www\\./, ''), title: document.title,
     description: meta('description') || meta('og:description'),
-    colours, faces, vars,
+    madeBy: (madeBy || '').slice(0, 48),
+    colours, faces, vars, code,
+    style: { name: styleName, tags: styleTags, reason: styleReason },
+    illustration: { detected: !!(webgl || svgs.length >= 2 || bigImgs.length), style: illStyle, medium: illMedium, how: illHow },
     values: { radius: rs.length ? rs.join('/') + 'px' : '0', measure: measure ? measure + 'px' : 'Fluid', motion },
-    dark: light(colours[0] ? colours[0].hex : '#FFFFFF') < 0.45
+    dark: darkMode
   };
 })()`;
 
@@ -170,10 +256,216 @@ const PICK_AREA = `new Promise((resolve) => {
   addEventListener('keydown', key, true);
 })`;
 
+// Pick any visual illustration, SVG, canvas, or artwork on the page.
+const PICK_ILLUSTRATION = `new Promise((resolve) => {
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;z-index:2147483647;pointer-events:none;border:2px solid #9EB8D9;border-radius:6px;box-shadow:0 0 0 4px rgba(158,184,217,.25);transition:all .06s';
+  const tip = document.createElement('div');
+  tip.style.cssText = 'position:fixed;z-index:2147483647;pointer-events:none;background:#161616;color:#F2F2F2;font:500 12px -apple-system,system-ui,sans-serif;padding:6px 10px;border-radius:8px;border:1px solid #2A2A2A;white-space:nowrap';
+  document.documentElement.append(box, tip);
+  let cur = null;
+  const pickTarget = (el) => {
+    if (!el || el === box || el === tip) return null;
+    const g = el.closest('svg, img, canvas, picture, video, figure');
+    if (g) return g;
+    let p = el;
+    for (let i = 0; i < 4 && p && p !== document.body; i++, p = p.parentElement) {
+      const bg = getComputedStyle(p).backgroundImage;
+      if (bg && bg !== 'none' && !bg.includes('gradient')) return p;
+    }
+    return el;
+  };
+  const move = (e) => {
+    const el = pickTarget(document.elementFromPoint(e.clientX, e.clientY));
+    if (!el) return;
+    cur = el;
+    const r = el.getBoundingClientRect();
+    Object.assign(box.style, { left: Math.max(0, r.left - 3) + 'px', top: Math.max(0, r.top - 3) + 'px', width: Math.max(12, r.width + 6) + 'px', height: Math.max(12, r.height + 6) + 'px' });
+    const tag = el.tagName.toLowerCase();
+    const label = tag === 'svg' ? 'SVG Vector' : tag === 'canvas' ? 'Canvas / 3D' : tag === 'img' ? 'Artwork / Image' : 'Visual Block';
+    tip.textContent = label + '  ' + Math.round(r.width) + '×' + Math.round(r.height) + '  · click to save illustration, Esc to stop';
+    tip.style.left = Math.min(Math.max(8, r.left), innerWidth - 360) + 'px';
+    tip.style.top = (r.top > 42 ? r.top - 34 : r.bottom + 8) + 'px';
+  };
+  const done = (val) => { removeEventListener('mousemove', move, true); removeEventListener('click', click, true); removeEventListener('keydown', key, true); box.remove(); tip.remove(); resolve(val); };
+  const click = (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const el = cur || pickTarget(e.target);
+    if (!el) return done(null);
+    const r = el.getBoundingClientRect();
+    const tag = el.tagName.toLowerCase();
+    const medium = tag === 'svg' ? 'SVG Vector' : tag === 'canvas' ? 'Canvas / 3D' : tag === 'img' ? 'Raster / Artwork' : 'Visual Composition';
+    let src = '';
+    if (tag === 'img') src = el.currentSrc || el.src || '';
+    let svgMarkup = '';
+    if (tag === 'svg') {
+      try { const ser = new XMLSerializer().serializeToString(el); if (ser.length <= 20000) svgMarkup = ser; } catch (_) {}
+    }
+    done({
+      tag, medium, src, svgMarkup,
+      width: Math.round(r.width), height: Math.round(r.height),
+      rect: { x: Math.max(0, r.left - 8), y: Math.max(0, r.top - 8), width: Math.min(r.width + 16, innerWidth), height: Math.min(r.height + 16, innerHeight) }
+    });
+  };
+  const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); done(null); } };
+  addEventListener('mousemove', move, true); addEventListener('click', click, true); addEventListener('keydown', key, true);
+})`;
+
+// Pick any image or visual photo on the page.
+const PICK_IMAGE = `new Promise((resolve) => {
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;z-index:2147483647;pointer-events:none;border:2px solid #9EB8D9;border-radius:6px;box-shadow:0 0 0 4px rgba(158,184,217,.25);transition:all .06s';
+  const tip = document.createElement('div');
+  tip.style.cssText = 'position:fixed;z-index:2147483647;pointer-events:none;background:#161616;color:#F2F2F2;font:500 12px -apple-system,system-ui,sans-serif;padding:6px 10px;border-radius:8px;border:1px solid #2A2A2A;white-space:nowrap';
+  document.documentElement.append(box, tip);
+  let cur = null;
+  const pickTarget = (el) => {
+    if (!el || el === box || el === tip) return null;
+    const img = el.closest('img, picture, figure');
+    if (img) return img.tagName === 'PICTURE' ? (img.querySelector('img') || img) : img;
+    let p = el;
+    for (let i = 0; i < 4 && p && p !== document.body; i++, p = p.parentElement) {
+      const bg = getComputedStyle(p).backgroundImage;
+      if (bg && bg !== 'none' && bg.includes('url(')) return p;
+    }
+    return el;
+  };
+  const move = (e) => {
+    const el = pickTarget(document.elementFromPoint(e.clientX, e.clientY));
+    if (!el) return;
+    cur = el;
+    const r = el.getBoundingClientRect();
+    Object.assign(box.style, { left: Math.max(0, r.left - 3) + 'px', top: Math.max(0, r.top - 3) + 'px', width: Math.max(12, r.width + 6) + 'px', height: Math.max(12, r.height + 6) + 'px' });
+    tip.textContent = 'Image  ' + Math.round(r.width) + '×' + Math.round(r.height) + '  · click to save image, Esc to stop';
+    tip.style.left = Math.min(Math.max(8, r.left), innerWidth - 340) + 'px';
+    tip.style.top = (r.top > 42 ? r.top - 34 : r.bottom + 8) + 'px';
+  };
+  const done = (val) => { removeEventListener('mousemove', move, true); removeEventListener('click', click, true); removeEventListener('keydown', key, true); box.remove(); tip.remove(); resolve(val); };
+  const click = (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const el = cur || pickTarget(e.target);
+    if (!el) return done(null);
+    const r = el.getBoundingClientRect();
+    const img = el.tagName === 'IMG' ? el : el.querySelector && el.querySelector('img');
+    const bg = getComputedStyle(el).backgroundImage || '';
+    const m = /url\\(["']?([^"')]+)["']?\\)/.exec(bg);
+    const src = (img && (img.currentSrc || img.src)) || (m && m[1]) || '';
+    const alt = (img && img.alt) || '';
+    done({
+      src, alt,
+      width: Math.round((img && img.naturalWidth) || r.width),
+      height: Math.round((img && img.naturalHeight) || r.height),
+      rect: { x: Math.max(0, r.left), y: Math.max(0, r.top), width: Math.max(12, Math.min(r.width, innerWidth)), height: Math.max(12, Math.min(r.height, innerHeight)) }
+    });
+  };
+  const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); done(null); } };
+  addEventListener('mousemove', move, true); addEventListener('click', click, true); addEventListener('keydown', key, true);
+})`;
+
+// Pick a specific element on the page to inspect its HTML & computed CSS.
+const PICK_ELEMENT = `new Promise((resolve) => {
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;z-index:2147483647;pointer-events:none;border:2px solid #9EB8D9;border-radius:4px;background:rgba(158,184,217,.1);transition:all .05s';
+  const toHex = (c) => {
+    const m = c && c.match(/rgba?\(([^)]+)\)/);
+    if (!m) return null;
+    const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
+    if (p.length > 3 && p[3] < 0.15) return null;
+    return '#' + p.slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
+  };
+  const tip = document.createElement('div');
+  tip.style.cssText = 'position:fixed;z-index:2147483647;pointer-events:none;background:#161616;color:#F2F2F2;font:500 11.5px ui-monospace,monospace;padding:6px 10px;border-radius:8px;border:1px solid #2A2A2A;white-space:nowrap;display:flex;align-items:center;gap:8px;box-shadow:0 10px 28px rgba(0,0,0,.45)';
+  document.documentElement.append(box, tip);
+  let cur = null;
+  const labelOf = (el) => {
+    let s = el.tagName.toLowerCase();
+    if (el.id) s += '#' + el.id;
+    if (typeof el.className === 'string' && el.className.trim()) s += '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.');
+    return s;
+  };
+  const swatch = (hex, lbl) => '<span style="display:inline-flex;align-items:center;gap:4px"><i style="width:9px;height:9px;border-radius:50%;background:' + hex + ';border:1px solid rgba(255,255,255,.25);display:inline-block"></i>' + (lbl ? lbl + ' ' : '') + hex + '</span>';
+  const move = (e) => {
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    if (!el || el === box || el === tip || tip.contains(el)) return;
+    cur = el;
+    const r = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    const fam = (cs.fontFamily || '').split(',')[0].replace(/["']/g, '').trim();
+    const sz = Math.round(parseFloat(cs.fontSize)) + 'px';
+    const fg = toHex(cs.color);
+    const bg = toHex(cs.backgroundColor);
+    Object.assign(box.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+    tip.innerHTML = '<span style="color:#9EB8D9">' + labelOf(el) + '</span><span>' + fam + ' ' + cs.fontWeight + ' ' + sz + '</span>' + (fg ? swatch(fg, '') : '') + (bg ? swatch(bg, 'bg') : '');
+    const tipW = tip.offsetWidth || 360;
+    tip.style.left = Math.min(Math.max(8, r.left), Math.max(8, innerWidth - tipW - 8)) + 'px';
+    tip.style.top = (r.top > 40 ? r.top - 34 : r.bottom + 8) + 'px';
+  };
+  const done = (val) => { removeEventListener('mousemove', move, true); removeEventListener('click', click, true); removeEventListener('keydown', key, true); box.remove(); tip.remove(); resolve(val); };
+  const click = (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const el = cur || e.target;
+    if (!el) return done(null);
+    const r = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    const html = (el.outerHTML || '').replace(/\s+/g, ' ').slice(0, 1200);
+    const toHex = (c) => {
+      const m = c && c.match(/rgba?\(([^)]+)\)/);
+      if (!m) return null;
+      const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
+      if (p.length > 3 && p[3] < 0.15) return null;
+      return '#' + p.slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
+    };
+    const areaColors = [];
+    const seenC = new Set();
+    const addC = (hex, role) => { if (hex && !seenC.has(hex)) { seenC.add(hex); areaColors.push({ hex, role }); } };
+    const areaFonts = [];
+    const seenF = new Set();
+    const nodes = [el, ...el.querySelectorAll('*')].slice(0, 60);
+    for (const nd of nodes) {
+      const ncs = getComputedStyle(nd);
+      addC(toHex(ncs.backgroundColor), nd === el ? 'Area background' : 'Surface');
+      addC(toHex(ncs.color), 'Text');
+      if (parseFloat(ncs.borderTopWidth) > 0) addC(toHex(ncs.borderTopColor), 'Border');
+      const fam = (ncs.fontFamily || '').split(',')[0].replace(/["']/g, '').trim();
+      const fk = fam + '|' + ncs.fontWeight + '|' + Math.round(parseFloat(ncs.fontSize));
+      if (fam && !seenF.has(fk) && areaFonts.length < 4) {
+        seenF.add(fk);
+        areaFonts.push({
+          family: fam, stack: ncs.fontFamily, weight: ncs.fontWeight,
+          size: Math.round(parseFloat(ncs.fontSize)) + 'px',
+          lineHeight: ncs.lineHeight, letterSpacing: ncs.letterSpacing,
+          role: nd === el ? 'Element' : (/^H[1-3]$/.test(nd.tagName) ? 'Heading' : 'Text'),
+          licence: 'Pointed area'
+        });
+      }
+    }
+    done({
+      selector: labelOf(el),
+      tag: el.tagName.toLowerCase(),
+      width: Math.round(r.width),
+      height: Math.round(r.height),
+      html,
+      areaColors: areaColors.slice(0, 6),
+      areaFonts,
+      styles: {
+        display: cs.display,
+        fontFamily: cs.fontFamily.split(',')[0].replace(/["']/g, ''),
+        fontSize: cs.fontSize,
+        color: cs.color,
+        background: cs.backgroundColor,
+        padding: cs.padding,
+        borderRadius: cs.borderRadius
+      }
+    });
+  };
+  const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); done(null); } };
+  addEventListener('mousemove', move, true); addEventListener('click', click, true); addEventListener('keydown', key, true);
+})`;
+
 // The page's own eyedropper. Needs a user gesture, which executeJavaScript can supply.
 const PICK_COLOUR = `(async () => {
   if (!window.EyeDropper) return null;
   try { const r = await new EyeDropper().open(); return r.sRGBHex; } catch (e) { return null; }
 })()`;
 
-module.exports = { READ_LOOK, PICK_TYPE, PICK_AREA, PICK_COLOUR };
+module.exports = { READ_LOOK, PICK_TYPE, PICK_AREA, PICK_COLOUR, PICK_ILLUSTRATION, PICK_IMAGE, PICK_ELEMENT };

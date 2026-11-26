@@ -18,13 +18,13 @@ svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-widt
 .trunc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 kbd { font: 500 11.5px var(--ui); color: var(--mute); }
 .mono { font-family: var(--mono); }
-.btn { height: 34px; border-radius: 10px; background: var(--plate); border: 1px solid var(--line); display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 14px; font-weight: 500; font-size: 12.5px; white-space: nowrap; }
+.btn { height: 34px; border-radius: 10px; background: var(--plate); border: 1px solid var(--line); display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 14px; font-weight: 500; font-size: 12.5px; white-space: nowrap; transition: background-color .14s ease, border-color .14s ease; }
 .btn:hover { background: var(--key); }
 .btn.pri { background: var(--savebg); color: var(--savefg); box-shadow: var(--savehi); border: 0; }
 .btn.o { background: var(--accent); color: var(--onaccent); border: 0; }
 .btn.sm { height: 28px; padding: 0 10px; font-size: 12px; border-radius: 8px; }
 .btn:disabled { opacity: .4; cursor: default; }
-.q { height: 44px; border-radius: 12px; background: var(--plate); border: 1px solid var(--line); display: flex; align-items: center; gap: 12px; padding: 0 16px; }
+.q { height: 44px; border-radius: 12px; background: var(--plate); border: 1px solid var(--line); display: flex; align-items: center; gap: 12px; padding: 0 16px; transition: border-color .15s ease; }
 .q:focus-within { border-color: var(--accent); }
 .q input { flex: 1; background: none; border: 0; outline: none; font-size: 15px; caret-color: var(--accent); min-width: 0; }
 .q input::placeholder { color: var(--mute); }

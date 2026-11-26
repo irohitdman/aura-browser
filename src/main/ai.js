@@ -1,0 +1,106 @@
+// Provider-agnostic LLM client for Aura Farming, selection actions, and Taste synthesis.
+
+const DEFAULT_MODELS = {
+  gemini: 'gemini-2.5-flash',
+  openai: 'gpt-4o-mini',
+  anthropic: 'claude-sonnet-4-20250514'
+};
+
+/**
+ * Send a prompt to the configured LLM provider (gemini, openai, or anthropic).
+ */
+async function askAi({ provider = 'gemini', model, apiKey, system = '', prompt, fetchImpl = globalThis.fetch }) {
+  const key = String(apiKey || '').trim();
+  if (!key) throw new Error('API key is not configured. Add one in Settings → AI & Aura Farming.');
+  if (typeof fetchImpl !== 'function') throw new Error('Fetch API unavailable.');
+
+  const prov = String(provider || 'gemini').toLowerCase();
+  const mdl = String(model || DEFAULT_MODELS[prov] || DEFAULT_MODELS.gemini).trim();
+  const sys = String(system || '').trim();
+  const usr = String(prompt || '').trim();
+
+  if (prov === 'gemini') {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mdl)}:generateContent`;
+    const body = { contents: [{ role: 'user', parts: [{ text: usr }] }] };
+    if (sys) body.systemInstruction = { parts: [{ text: sys }] };
+    const res = await fetchImpl(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error((data.error && data.error.message) || `Gemini request failed (${res.status})`);
+    const text = data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
+    if (!text) throw new Error('Gemini returned an empty response.');
+    return text;
+  }
+
+  if (prov === 'openai') {
+    const messages = [];
+    if (sys) messages.push({ role: 'system', content: sys });
+    messages.push({ role: 'user', content: usr });
+    const res = await fetchImpl('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ model: mdl, messages })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error((data.error && data.error.message) || `OpenAI request failed (${res.status})`);
+    const text = data.choices?.[0]?.message?.content?.trim();
+    if (!text) throw new Error('OpenAI returned an empty response.');
+    return text;
+  }
+
+  if (prov === 'anthropic') {
+    const body = { model: mdl, max_tokens: 1024, messages: [{ role: 'user', content: usr }] };
+    if (sys) body.system = sys;
+    const res = await fetchImpl('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error((data.error && data.error.message) || `Anthropic request failed (${res.status})`);
+    const text = data.content?.map(c => c.text || '').join('').trim();
+    if (!text) throw new Error('Anthropic returned an empty response.');
+    return text;
+  }
+
+  throw new Error(`Unsupported AI provider: ${prov}`);
+}
+
+/**
+ * Build system and user prompts for right-click / selection Explain, Summarize, or Translate.
+ */
+function buildSelectionPrompt(action, text, targetLang = 'English') {
+  const clean = String(text || '').trim().slice(0, 6000);
+  const act = String(action || 'explain').toLowerCase();
+  const system = 'You are Aura, a concise design-aware browser assistant. Keep answers crisp, clear, and well-structured.';
+  if (act === 'summarize') {
+    return { system, prompt: `Summarize this selected text in 2–4 concise bullet points:\n\n${clean}` };
+  }
+  if (act === 'translate') {
+    return { system, prompt: `Translate the following text accurately into ${targetLang}. Return only the natural translation:\n\n${clean}` };
+  }
+  return { system, prompt: `Explain this selected text clearly in plain language, noting any key concepts:\n\n${clean}` };
+}
+
+/**
+ * Build system and user prompts for Aura Farming full-page summary / Q&A.
+ */
+function buildPageSummaryPrompt(title, url, text, question = '') {
+  const clean = String(text || '').trim().slice(0, 12000);
+  const system = 'You are Aura Farming, an analytical design & reading assistant inside Aura Browser. Be crisp, concrete, and insightful.';
+  if (question && question.trim()) {
+    return {
+      system,
+      prompt: `Page: ${title || url}\nURL: ${url}\n\nQuestion: ${question.trim()}\n\nPage content:\n${clean}`
+    };
+  }
+  return {
+    system,
+    prompt: `Page: ${title || url}\nURL: ${url}\n\nProvide:\n1. A 2-sentence summary\n2. 3 key takeaways\n3. Design & UX notes (if relevant)\n\nPage content:\n${clean}`
+  };
+}
+
+module.exports = { askAi, buildSelectionPrompt, buildPageSummaryPrompt, DEFAULT_MODELS };

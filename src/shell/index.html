@@ -8,20 +8,21 @@
 </head>
 <body>
   <div id="frame"><div id="still"></div><div id="shade"></div></div>
+  <div id="splitDivider" class="off" title="Drag to resize split view"><i></i></div>
+  <div id="frame2" class="off"><div id="still2"></div></div>
 
   <aside id="side" aria-label="Sidebar">
-    <div class="stop drag"><button class="sbk nodrag" id="sbBtn" title="Sidebar and toolbar" data-act="smenu"></button></div>
+    <div class="stop"><div class="sbrand" id="sbrand"></div><span class="stop-drag drag" aria-hidden="true"></span><button class="sbk nodrag" id="sbBtn" title="Sidebar: Sticky · Click to hide" data-act="cycleSidebar"></button></div>
     <div class="pins" id="pins"></div>
     <div class="scroll" id="scroll"></div>
     <div class="sbar" id="sbar"></div>
   </aside>
   <aside id="strip" class="off" aria-label="Tabs"></aside>
 
-  <header id="bar" class="drag"></header>
+  <header id="bar"></header>
   <aside id="panel" class="off" aria-label="This page"></aside>
 
   <div class="pop" id="saveMenu" role="menu"></div>
-  <div class="pop" id="smenu" role="menu"></div>
   <div class="pop" id="nmenu" role="menu"></div>
   <div class="pop" id="spaceEd" role="dialog" aria-label="Space"></div>
   <div class="pop" id="cmd" role="dialog" aria-label="Command bar">

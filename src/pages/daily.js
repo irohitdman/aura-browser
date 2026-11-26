@@ -1,5 +1,5 @@
 // Daily: the new tab. Today's picks of typefaces, sites, identities and palettes.
-/* global DSRC, DITEMS, DOTD, DROWS, DTABS, DCONNECT, DLIVE, GLYPHS, A, esc, icon, $ */
+/* global DSRC, DITEMS, DOTD, DROWS, DTABS, DDIRECTORY, DLIVE, GLYPHS, A, esc, icon, $ */
 const SITE_BY_TITLE = {};
 DITEMS.forEach(it => { if (it.cat === 'sites') SITE_BY_TITLE[it.title] = it; });
 
@@ -65,6 +65,9 @@ let showSources = false;
 const off = new Set(JSON.parse(localStorage.getItem('daily.off') || '[]'));
 const visible = (it) => !off.has(it.src);
 
+const getPins = (k) => { try { return JSON.parse(localStorage.getItem('daily.pins.' + k) || '[]'); } catch { return []; } };
+const setPins = (k, arr) => localStorage.setItem('daily.pins.' + k, JSON.stringify(arr));
+
 function render() {
   const now = new Date();
   const dateLine = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -72,8 +75,8 @@ function render() {
   const counts = { today: items.length, type: 0, sites: 0, brand: 0, dribbble: 0, pal: 0 };
   items.forEach(i => { counts[i.cat] = (counts[i.cat] || 0) + 1; });
   const tabs = DTABS.map(([id, name, m]) => {
-    const n = id === 'x' || id === 'ig' ? '' : (counts[id] || 0);
-    return `<button class="dtab ${tab === id ? 'on' : ''}" data-tab="${id}">${m ? mark(m === 'dribbble' ? 'dribbble' : m) : ''}${esc(name)}${n !== '' ? `<em>${n}</em>` : ''}</button>`;
+    const n = DDIRECTORY[id] ? (DDIRECTORY[id].items.length + getPins(id).length) : (counts[id] || 0);
+    return `<button class="dtab ${tab === id ? 'on' : ''}" data-tab="${id}">${m ? mark(m === 'dribbble' ? 'dribbble' : m) : ''}${esc(name)}<em>${n}</em></button>`;
   }).join('');
 
   let body = '';
@@ -87,9 +90,21 @@ function render() {
       body += `<section class="dsec"><div class="dsh"><h2>${esc(name)}</h2><a data-tab="${cat}">See all ${counts[cat] || list.length}</a></div>
         <div class="drow4">${list.map(it => card(it, 150)).join('')}</div></section>`;
     }
-  } else if (DCONNECT[tab]) {
-    const c = DCONNECT[tab];
-    body += `<div class="dcon">${mark(c.key)}<b>${esc(c.title)}</b><span>${esc(c.body)}</span><span>Connecting accounts comes in a later version of Aura.</span></div>`;
+  } else if (DDIRECTORY[tab]) {
+    const dir = DDIRECTORY[tab];
+    const pinned = getPins(tab).map(h => ({ handle: h, name: '@' + h, role: 'Pinned studio / creator', pinned: true }));
+    const all = [...pinned, ...dir.items.filter(x => !pinned.some(p => p.handle.toLowerCase() === x.handle.toLowerCase()))];
+    body += `<section class="ddir">
+      <div class="ddir-hd">
+        <div><h2>${esc(dir.title)}</h2><p>${esc(dir.sub)}</p></div>
+        <form class="dpin-form" id="pinForm"><input id="pinIn" placeholder="Pin @handle you follow…" autocomplete="off" spellcheck="false"><button type="submit">Pin</button></form>
+      </div>
+      <div class="dgrid">${all.map(item => `<a class="dhandle" href="${esc(dir.base + item.handle)}" data-url="${esc(dir.base + item.handle)}">
+        <span class="dh-av">${esc(item.name.slice(0, 2).toUpperCase())}</span>
+        <span class="dh-meta"><b class="trunc">${esc(item.name)}${item.pinned ? '<span class="dh-pin">Pinned</span>' : ''}</b><small class="trunc">@${esc(item.handle)}</small><span class="trunc">${esc(item.role)}</span></span>
+        ${item.pinned ? `<button type="button" class="dh-unpin" data-unpin="${esc(item.handle)}" title="Unpin">${icon('x', 13)}</button>` : icon('ext', 14)}
+      </a>`).join('')}</div>
+    </section>`;
   } else {
     const list = items.filter(i => i.cat === tab);
     body += `<div class="dwall">${list.map(it => card(it, it.h)).join('')}</div>`;
@@ -101,8 +116,8 @@ function render() {
       <div class="dyt"><h1>${esc(dateLine)}</h1><p class="dysub">${items.length} picks from Google Fonts, Awwwards, Brand New and Dribbble. A snapshot fetched 26 Nov at 11:20.</p></div>
       <label class="dyq">${icon('search', 17)}<input id="q" placeholder="Search, enter an address, or describe a save" autocomplete="off" spellcheck="false" autofocus><kbd>⏎</kbd></label>
     </div>
-    <nav class="dyn" aria-label="Daily sections">${tabs}<span class="dyupd">${esc(DLIVE.stamp)}</span>
-      <button class="dsrcb ${showSources ? 'on' : ''}" id="srcBtn">${icon('sliders', 14)}Sources</button></nav>
+    <nav class="dyn" aria-label="Daily sections">${tabs}<span class="dyr"><span class="dyupd">${esc(DLIVE.stamp)}</span>
+      <button class="dsrcb ${showSources ? 'on' : ''}" id="srcBtn">${icon('sliders', 14)}Sources</button></span></nav>
     ${body}
     <p class="dyf">Every pick links to where it came from; Aura keeps only a preview. Daily refreshes each morning in a later version; for now it shows the 26 November snapshot.</p>
     ${showSources ? `<div class="dpop" role="dialog" aria-label="Sources"><div class="hdr"><b>Sources</b><span>${srcs.filter(s => !off.has(s)).length} on</span></div>
@@ -113,12 +128,35 @@ function render() {
 }
 
 document.addEventListener('click', (e) => {
+  const un = e.target.closest('[data-unpin]');
+  if (un) {
+    e.preventDefault(); e.stopPropagation();
+    const h = un.dataset.unpin;
+    setPins(tab, getPins(tab).filter(x => x !== h));
+    render();
+    return;
+  }
+  const dh = e.target.closest('a.dhandle[data-url]');
+  if (dh) { e.preventDefault(); A.call('open', { url: dh.dataset.url, newTab: true }); return; }
   const t = e.target.closest('[data-tab]');
   if (t) { e.preventDefault(); tab = t.dataset.tab; localStorage.setItem('daily.tab', tab); render(); document.querySelector('.dyin').scrollTop = 0; return; }
   if (e.target.closest('#srcBtn')) { showSources = !showSources; render(); return; }
   const s = e.target.closest('[data-src]');
   if (s) { const k = s.dataset.src; off.has(k) ? off.delete(k) : off.add(k); localStorage.setItem('daily.off', JSON.stringify([...off])); render(); return; }
   if (showSources && !e.target.closest('.dpop')) { showSources = false; render(); }
+});
+document.addEventListener('submit', (e) => {
+  if (e.target.id === 'pinForm') {
+    e.preventDefault();
+    const inp = $('#pinIn');
+    const raw = (inp && inp.value || '').trim().replace(/^@+/, '').replace(/\s+/g, '');
+    if (!raw || !DDIRECTORY[tab]) return;
+    const cur = getPins(tab);
+    if (!cur.some(x => x.toLowerCase() === raw.toLowerCase())) {
+      setPins(tab, [raw, ...cur]);
+    }
+    render();
+  }
 });
 document.addEventListener('keydown', (e) => {
   if (e.target.id === 'q' && e.key === 'Enter' && e.target.value.trim()) {

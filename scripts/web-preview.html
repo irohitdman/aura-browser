@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Site Preview</title>
+<link rel="stylesheet" href="/pages/common.css">
+<style>
+  html, body {
+    height: 100%;
+    margin: 0;
+    background: #F7F6F2;
+    color: #141414;
+    color-scheme: light;
+    overflow-y: auto;
+    font-family: 'Geist', -apple-system, system-ui, sans-serif;
+  }
+  .vp {
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  .vp-hero {
+    min-height: 76vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 56px 32px 48px;
+    gap: 18px;
+    position: relative;
+  }
+  .vp-mark {
+    width: 68px;
+    height: 68px;
+    border-radius: 18px;
+    background: #FFFFFF;
+    border: 1px solid rgba(20, 20, 20, 0.1);
+    box-shadow: 0 12px 32px rgba(20, 20, 20, 0.06);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    font-weight: 700;
+    font-size: 24px;
+    letter-spacing: -0.03em;
+    color: #141414;
+  }
+  .vp-mark img {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+    display: block;
+  }
+  .vp-kind {
+    font: 500 11.5px 'Geist Mono', ui-monospace, monospace;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #5C5C56;
+    background: rgba(20, 20, 20, 0.05);
+    padding: 5px 11px;
+    border-radius: 999px;
+  }
+  .vp-title {
+    margin: 0;
+    font-size: clamp(32px, 5vw, 54px);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1.04;
+    color: #111111;
+    max-width: 18ch;
+  }
+  .vp-sub {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.55;
+    color: #555550;
+    max-width: 52ch;
+  }
+  .vp-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .vp-btn {
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1px solid rgba(20, 20, 20, 0.12);
+    background: #FFFFFF;
+    color: #141414;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+  .vp-btn:hover { background: #EFECE6; border-color: rgba(20, 20, 20, 0.22); }
+  .vp-btn.pri {
+    background: #141414;
+    color: #F7F6F2;
+    border-color: #141414;
+  }
+  .vp-btn.pri:hover { background: #2B2B2B; }
+  .vp-note {
+    font-size: 12px;
+    color: #777770;
+    margin-top: 2px;
+  }
+  .vp-body {
+    max-width: 960px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 36px 32px 72px;
+    border-top: 1px solid rgba(20, 20, 20, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+  .vp-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+  }
+  .vp-card {
+    background: #FFFFFF;
+    border: 1px solid rgba(20, 20, 20, 0.09);
+    border-radius: 14px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .vp-card h3 {
+    margin: 0;
+    font: 500 10.5px 'Geist Mono', ui-monospace, monospace;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #6B6B64;
+  }
+  .vp-swatches {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .vp-sw {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 9px 5px 6px;
+    border-radius: 999px;
+    background: #F7F6F2;
+    border: 1px solid rgba(20, 20, 20, 0.08);
+    font: 500 11.5px 'Geist Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+  .vp-sw:hover { background: #ECEAE3; }
+  .vp-sw i {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    display: block;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+  }
+  .vp-type-sample {
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: #141414;
+    line-height: 1.15;
+  }
+  .vp-meta {
+    font-size: 12.5px;
+    color: #5C5C56;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+<div class="vp" id="vp"></div>
+<script>
+(function () {
+  const p = new URLSearchParams(location.search);
+  const url = p.get('url') || 'https://awwwards.com';
+  const titleParam = p.get('title') || '';
+  let host = url;
+  try { host = new URL(url).hostname.replace(/^www\./, ''); } catch (e) {}
+
+  const PRESETS = {
+    'awwwards.com': {
+      title: 'Awwwards',
+      kind: 'Design Awards · Sites of the Day',
+      sub: 'Awards recognizing the talent and effort of the best web designers, developers, and agencies in the world.',
+      face: 'Geist',
+      stack: 'Geist, sans-serif',
+      swatches: ['#F7F6F2', '#141414', '#E5534B', '#222222']
+    },
+    'fonts.google.com': {
+      title: 'Google Fonts',
+      kind: 'Type Foundry · Open Source Typefaces',
+      sub: 'Making the web more beautiful, fast, and open through great typography and variable font specimens.',
+      face: 'Redaction',
+      stack: 'Georgia, serif',
+      swatches: ['#FFFFFF', '#1A73E8', '#141414', '#F1F3F4']
+    },
+    'godly.website': {
+      title: 'Godly',
+      kind: 'Curated Web Inspiration',
+      sub: 'Astronomically good web design inspiration from all over the internet, curated daily.',
+      face: 'Geist',
+      stack: 'Geist, sans-serif',
+      swatches: ['#F7F6F2', '#111111', '#6CA6F5', '#E6E4DD']
+    },
+    'dribbble.com': {
+      title: 'Dribbble',
+      kind: 'Design Showcase · Popular Shots',
+      sub: 'Discover the world’s top designers and creative professionals sharing visual craft and product work.',
+      face: 'Geist',
+      stack: 'Geist, sans-serif',
+      swatches: ['#FFFFFF', '#EA4C89', '#0D0C22', '#F3F3F4']
+    },
+    'underconsideration.com': {
+      title: 'Brand New',
+      kind: 'Identity Reviews · UnderConsideration',
+      sub: 'Opinions on corporate and brand identity work—before and after logo, typography, and system critiques.',
+      face: 'Libre Caslon',
+      stack: 'Georgia, serif',
+      swatches: ['#FAF7F0', '#1B1B1B', '#C8372D', '#E8E2D6']
+    },
+    'open.spotify.com': {
+      title: 'Spotify',
+      kind: 'Web Player · Liked Songs & Playlists',
+      sub: 'Music, podcasts, and editorial playlist covers—dark listening canvas accented by Spotify Green.',
+      face: 'Geist',
+      stack: 'Geist, sans-serif',
+      swatches: ['#121212', '#1DB954', '#FFFFFF', '#282828']
+    },
+    'spotify.com': {
+      title: 'Spotify',
+      kind: 'Music & Audio Platform',
+      sub: 'Digital music, podcasts, and curated playlists for every moment.',
+      face: 'Geist',
+      stack: 'Geist, sans-serif',
+      swatches: ['#121212', '#1DB954', '#FFFFFF', '#282828']
+    },
+    'mail.google.com': {
+      title: 'Gmail',
+      kind: 'Inbox · Google Workspace Mail',
+      sub: 'Fast, calm Material 3 inbox layout with pill navigation, labels, and conversation threading.',
+      face: 'Geist',
+      stack: 'Geist, sans-serif',
+      swatches: ['#F6F8FC', '#0B57D0', '#EA4335', '#C2E7FF']
+    },
+    'google.com': {
+      title: 'Google',
+      kind: 'Search · Minimal Landing Page',
+      sub: 'The classic centered search canvas framed in generous white space.',
+      face: 'Geist',
+      stack: 'Geist, sans-serif',
+      swatches: ['#FFFFFF', '#4285F4', '#EA4335', '#34A853']
+    }
+  };
+
+  const BRAND_SVGS = {
+    'open.spotify.com': '<svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1DB954"/><path d="M6.8 9.2c3.7-1.1 7.8-.8 10.9 1" fill="none" stroke="#0B0B0B" stroke-width="2" stroke-linecap="round"/><path d="M7.6 12.6c3-.9 6.3-.6 8.9.8" fill="none" stroke="#0B0B0B" stroke-width="1.8" stroke-linecap="round"/><path d="M8.4 15.8c2.3-.6 4.8-.4 6.8.6" fill="none" stroke="#0B0B0B" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    'spotify.com': '<svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1DB954"/><path d="M6.8 9.2c3.7-1.1 7.8-.8 10.9 1" fill="none" stroke="#0B0B0B" stroke-width="2" stroke-linecap="round"/><path d="M7.6 12.6c3-.9 6.3-.6 8.9.8" fill="none" stroke="#0B0B0B" stroke-width="1.8" stroke-linecap="round"/><path d="M8.4 15.8c2.3-.6 4.8-.4 6.8.6" fill="none" stroke="#0B0B0B" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    'mail.google.com': '<svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><path d="M4.5 18V8.8l3 2.3V18H5.6a1.1 1.1 0 0 1-1.1-1.1z" fill="#4285F4"/><path d="M19.5 18V8.8l-3 2.3V18h1.9a1.1 1.1 0 0 0 1.1-1.1z" fill="#34A853"/><path d="M16.5 11.1V6.5l3 2.3v2.3z" fill="#FBBC04"/><path d="M7.5 11.1V6.5L12 10l4.5-3.5v4.6L12 14.6z" fill="#EA4335"/><path d="M4.5 8.8l3-2.3v4.6z" fill="#C5221F"/></svg>',
+    'google.com': '<svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#FFFFFF"/><path d="M18.6 12.2c0-.5-.05-1-.14-1.5H12v2.9h3.7a3.2 3.2 0 0 1-1.4 2.1v1.7h2.3c1.3-1.2 2-3 2-5.2z" fill="#4285F4"/><path d="M12 19c1.9 0 3.4-.6 4.6-1.6l-2.3-1.7c-.6.4-1.4.7-2.3.7-1.8 0-3.3-1.2-3.8-2.8H5.8v1.8A6.9 6.9 0 0 0 12 19z" fill="#34A853"/><path d="M8.2 13.6A4.1 4.1 0 0 1 8 12c0-.5.1-1.1.2-1.6V8.6H5.8A6.9 6.9 0 0 0 5 12c0 1.2.3 2.3.8 3.4z" fill="#FBBC05"/><path d="M12 7.6c1 0 1.9.3 2.6 1l2-2A6.8 6.8 0 0 0 12 5a6.9 6.9 0 0 0-6.2 3.6l2.4 1.8c.5-1.6 2-2.8 3.8-2.8z" fill="#EA4335"/></svg>',
+    'fonts.google.com': '<svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#18181B"/><circle cx="7.5" cy="16" r="2.2" fill="#FBBC04"/><path d="M10.5 6.5h7.2v2.4h-4.5v2.6h3.8v2.3h-3.8V18h-2.7z" fill="#FFFFFF"/><path d="M13.2 6.5h4.5v2.4h-4.5z" fill="#EA4335"/></svg>',
+    'dribbble.com': '<svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#EA4C89"/><path d="M8.7 3.6c2.6 3.5 4.4 7.7 5.6 15.8M3.3 10.6c5.3 0 10.7-.8 15.4-3.7M4.8 17.5c3.5-3.4 8-5.1 15.6-4.1" fill="none" stroke="#9B1B53" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    'awwwards.com': '<svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#222222"/><path d="M4.8 8.2l2.1 7.6 2.1-5.1 2.1 5.1 2.1-7.6" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="17.8" cy="15.2" r="1.4" fill="#F57327"/></svg>',
+    'godly.website': '<svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#18181B"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#6CA6F5" stroke-width="1.8"/><circle cx="12" cy="12" r="2" fill="#FFFFFF"/></svg>'
+  };
+
+  const preset = PRESETS[host] || {
+    title: titleParam || host,
+    kind: 'Website · ' + host,
+    sub: 'Previewing ' + url + ' inside Aura’s local HTML browser frame.',
+    face: 'Geist',
+    stack: 'Geist, sans-serif',
+    swatches: ['#F7F6F2', '#141414', '#9EB8D9', '#E5E3DC']
+  };
+
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const mono = (preset.title || host).slice(0, 2).toUpperCase();
+  const fav = 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(host) + '&sz=128';
+  const markInner = BRAND_SVGS[host] || `<img src="${esc(fav)}" alt="">`;
+
+  document.getElementById('vp').innerHTML = `
+    <section class="vp-hero">
+      <div class="vp-mark" id="mark">${markInner}</div>
+      <span class="vp-kind">${esc(preset.kind)}</span>
+      <h1 class="vp-title" style="font-family:${esc(preset.stack)}">${esc(preset.title)}</h1>
+      <p class="vp-sub">${esc(preset.sub)}</p>
+      <div class="vp-actions">
+        <a class="vp-btn pri" href="${esc(url)}" target="_blank" rel="noopener">Open live site ↗</a>
+        <span class="vp-btn" id="copyUrlBtn">Copy address</span>
+      </div>
+      <span class="vp-note">In Electron (<code>npm start</code>), this site renders live inside the tab. In a web browser preview, external sites block embedding, so Aura shows this light viewport card.</span>
+    </section>
+    <section class="vp-body">
+      <div class="vp-grid">
+        <div class="vp-card">
+          <h3>Palette</h3>
+          <div class="vp-swatches">${preset.swatches.map(h => `<button class="vp-sw" data-hex="${esc(h)}"><i style="background:${esc(h)}"></i><span>${esc(h)}</span></button>`).join('')}</div>
+          <p class="vp-meta">Click any swatch to copy its hex value. Open <b>Inspect (⌘I)</b> in the toolbar to save this look to your Library.</p>
+        </div>
+        <div class="vp-card">
+          <h3>Typography</h3>
+          <div class="vp-type-sample" style="font-family:${esc(preset.stack)}">${esc(preset.face)} · Aa Bb Cc</div>
+          <p class="vp-meta">Primary display & interface voice detected for ${esc(host)}.</p>
+        </div>
+        <div class="vp-card">
+          <h3>Layout & Scroll</h3>
+          <div class="vp-type-sample" style="font-size:22px">12px radius · Light ground</div>
+          <p class="vp-meta">Scroll this viewport to inspect sections below, or switch back to <b>Daily</b>, <b>Library</b>, and <b>Settings</b> from the sidebar and top toolbar.</p>
+        </div>
+      </div>
+    </section>`;
+
+  const mark = document.getElementById('mark');
+  const img = mark.querySelector('img');
+  if (img) img.addEventListener('error', () => { mark.textContent = mono; });
+
+  document.getElementById('copyUrlBtn').addEventListener('click', (e) => {
+    navigator.clipboard && navigator.clipboard.writeText(url).catch(() => {});
+    e.currentTarget.textContent = 'Copied address';
+    setTimeout(() => { e.currentTarget.textContent = 'Copy address'; }, 1200);
+  });
+
+  document.querySelectorAll('.vp-sw').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const hex = btn.dataset.hex;
+      navigator.clipboard && navigator.clipboard.writeText(hex).catch(() => {});
+      const span = btn.querySelector('span');
+      span.textContent = 'Copied';
+      setTimeout(() => { span.textContent = hex; }, 1000);
+    });
+  });
+})();
+</script>
+</body>
+</html>

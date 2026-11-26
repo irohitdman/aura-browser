@@ -1,7 +1,7 @@
 {
   "name": "aura-browser",
-  "version": "0.1.0",
-  "description": "Aura, a browser for designers",
+  "version": "2.0.0",
+  "description": "Aura Version 2, a browser for designers",
   "main": "src/main/main.js",
   "scripts": {
     "start": "electron .",
@@ -16,11 +16,11 @@
     "electron-builder": "^26.18.0",
     "geist": "^1.9.2"
   },
-  "productName": "Aura",
+  "productName": "Aura Version 2",
   "private": true,
   "build": {
-    "appId": "app.aura.browser",
-    "productName": "Aura",
+    "appId": "app.aura.browser.v2",
+    "productName": "Aura Version 2",
     "directories": {
       "output": "dist"
     },
@@ -29,17 +29,12 @@
       "assets/**/*",
       "package.json"
     ],
+    "electronLanguages": ["en"],
     "mac": {
       "category": "public.app-category.productivity",
       "target": [
         {
           "target": "dmg",
-          "arch": [
-            "arm64"
-          ]
-        },
-        {
-          "target": "zip",
           "arch": [
             "arm64"
           ]

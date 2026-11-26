@@ -2,6 +2,8 @@
 // Websites get only the password bridge, which the main process checks against the frame's real origin.
 const { contextBridge, ipcRenderer } = require('electron');
 
+addEventListener('mouseup', () => ipcRenderer.send('web:mouseup'), true);
+
 if (location.protocol === 'aura:') {
   contextBridge.exposeInMainWorld('aura', {
     call: (type, arg) => ipcRenderer.invoke('aura', type, arg),

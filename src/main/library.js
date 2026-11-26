@@ -3,8 +3,16 @@ const fs = require('fs');
 const path = require('path');
 const { JsonStore, dir } = require('./store');
 const { uid } = require('./state');
+const { complementaryHex, typefaceProfile, classifyWebsite } = require('./typefaces');
 
-const KINDS = { page: 'Pages', look: 'Looks', type: 'Typefaces', colour: 'Colours', area: 'Areas' };
+const KINDS = {
+  website: 'Websites',
+  illustration: 'Illustrations',
+  image: 'Images',
+  type: 'Typography',
+  colour: 'Colors',
+  area: 'Areas'
+};
 
 const HUES = [
   [0, 'red'], [20, 'orange'], [45, 'yellow'], [70, 'lime'], [140, 'green'], [170, 'teal'], [188, 'cyan'],
@@ -60,14 +68,70 @@ function tagsFor(save) {
     classifyFont(f).forEach(w => t.add(w));
   });
   if (look.values && look.values.motion && look.values.motion !== 'Still') t.add(look.values.motion.toLowerCase()).add('motion').add('animated');
+  if (look.style) {
+    if (look.style.name) look.style.name.toLowerCase().split(/[^a-z0-9]+/).forEach(w => w.length > 2 && t.add(w));
+    (look.style.tags || []).forEach(tg => tg.toLowerCase().split(/[^a-z0-9]+/).forEach(w => w.length > 2 && t.add(w)));
+  }
+  const ill = save.illustration || look.illustration;
+  if (ill) {
+    t.add('illustration').add('visual').add('graphic').add('artwork');
+    if (ill.style) ill.style.toLowerCase().split(/[^a-z0-9]+/).forEach(w => w.length > 2 && t.add(w));
+    if (ill.medium) ill.medium.toLowerCase().split(/[^a-z0-9]+/).forEach(w => w.length > 2 && t.add(w));
+  }
+  if (save.website) {
+    if (save.website.category) save.website.category.toLowerCase().split(/[^a-z0-9]+/).forEach(w => w.length > 2 && t.add(w));
+    if (save.website.styleName) save.website.styleName.toLowerCase().split(/[^a-z0-9]+/).forEach(w => w.length > 2 && t.add(w));
+  }
   if (save.type) {
     save.type.family.toLowerCase().split(/\s+/).forEach(w => t.add(w));
     classifyFont(save.type).forEach(w => t.add(w));
-    t.add('font').add('typeface').add('type');
+    const prof = save.typeMeta || typefaceProfile(save.type);
+    (prof.tags || []).forEach(tg => t.add(tg.toLowerCase()));
+    (prof.pairings || []).forEach(p => p.toLowerCase().split(/\s+/).forEach(w => w.length > 2 && t.add(w)));
+    t.add('font').add('typeface').add('type').add('typography');
   }
-  if (save.colour) describeColour(save.colour).forEach(w => t.add(w));
+  if (save.colour) {
+    describeColour(save.colour).forEach(w => t.add(w));
+    const comp = save.complementary || complementaryHex(save.colour);
+    if (comp && comp.hex) describeColour(comp.hex).forEach(w => t.add(w));
+  }
+  if (save.image) {
+    t.add('image').add('photo').add('visual');
+    if (save.image.alt) save.image.alt.toLowerCase().split(/[^a-z0-9]+/).forEach(w => w.length > 2 && t.add(w));
+  }
+  (save.aiTags || []).forEach(tg => tg.toLowerCase().split(/[^a-z0-9]+/).forEach(w => w.length > 2 && t.add(w)));
   if (save.spaceName) t.add(save.spaceName.toLowerCase());
   return [...t];
+}
+
+function enrichSave(save) {
+  if (!save) return save;
+  if (save.kind === 'look') save.kind = 'website';
+  if (save.kind === 'page') { save.kind = 'area'; save.fullPage = true; }
+  if (save.kind === 'website') {
+    save.website = Object.assign(classifyWebsite(save), save.website || {});
+  }
+  if (save.kind === 'type' || save.type) {
+    const baseFace = save.type || { family: save.title };
+    save.typeMeta = Object.assign(typefaceProfile(baseFace), save.typeMeta || {});
+    if (save.kind === 'type' && save.typeMeta.family) save.title = save.typeMeta.family;
+  }
+  if (save.kind === 'colour' && save.colour) {
+    save.complementary = save.complementary || complementaryHex(save.colour);
+  }
+  if (save.look && Array.isArray(save.look.faces)) {
+    save.look.faces = save.look.faces.map(f => Object.assign({}, f, { profile: f.profile || typefaceProfile(f) }));
+  }
+  if ((save.kind === 'illustration' || save.kind === 'image') && (!save.aiTags || !save.aiTags.length)) {
+    const ill = save.illustration || (save.look && save.look.illustration) || {};
+    const styleTags = (save.look && save.look.style && save.look.style.tags) || [];
+    const raw = [];
+    if (ill.style) raw.push(ill.style);
+    if (ill.medium) raw.push(ill.medium);
+    styleTags.forEach(x => raw.push(x));
+    save.aiTags = [...new Set(raw.filter(Boolean))].slice(0, 6);
+  }
+  return save;
 }
 
 class Library {
@@ -76,15 +140,18 @@ class Library {
     fs.mkdirSync(this.root, { recursive: true });
     this.index = new JsonStore('library', { saves: [], boards: [] });
   }
-  all() { return this.index.data.saves; }
-  get(id) { return this.all().find(s => s.id === id); }
+  all() { return this.index.data.saves.map(enrichSave); }
+  get(id) { const hit = this.index.data.saves.find(s => s.id === id); return hit ? enrichSave(hit) : undefined; }
   file(id, name) { return path.join(this.root, id, name); }
 
   add(save, image) {
     const id = uid('s');
     const folder = path.join(this.root, id);
     fs.mkdirSync(folder, { recursive: true });
-    const rec = Object.assign({ id, created: Date.now() }, save);
+    const rec = enrichSave(Object.assign({ id, created: Date.now() }, save));
+    if (rec.illustration && rec.illustration.svgMarkup) {
+      try { fs.writeFileSync(path.join(folder, 'art.svg'), rec.illustration.svgMarkup, 'utf8'); } catch (_) {}
+    }
     if (image && !image.isEmpty()) {
       fs.writeFileSync(path.join(folder, 'shot.png'), image.toPNG());
       const size = image.getSize();
@@ -101,9 +168,10 @@ class Library {
   }
 
   update(id, patch) {
-    const s = this.get(id);
+    const s = this.index.data.saves.find(x => x.id === id);
     if (!s) return null;
     Object.assign(s, patch);
+    enrichSave(s);
     s.tags = tagsFor(s);
     this.index.save();
     return s;

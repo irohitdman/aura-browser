@@ -1,10 +1,94 @@
-// Library: every save, found by describing it.
+// Library: Websites, Illustrations, Looks, Pages, Typography, Colors, Areas & Images.
 /* global A, esc, icon, $, ago */
-const KINDS = [['all', 'All saves'], ['look', 'Looks'], ['page', 'Pages'], ['type', 'Typefaces'], ['colour', 'Colours'], ['area', 'Areas']];
-const KIND_ONE = { page: 'Page', look: 'Look', type: 'Typeface', colour: 'Colour', area: 'Area' };
-let kind = 'all', space = '', sel = location.hash.slice(1) || null, data = { saves: [], counts: {}, spaces: [] };
+const KINDS = [
+  ['website', 'Websites'],
+  ['illustration', 'Illustrations'],
+  ['image', 'Images'],
+  ['type', 'Typography'],
+  ['colour', 'Colors'],
+  ['area', 'Areas']
+];
+const KIND_ONE = {
+  website: 'Website',
+  illustration: 'Illustration',
+  image: 'Image',
+  type: 'Typeface',
+  colour: 'Color',
+  area: 'Area'
+};
+let kind = 'website', space = '', sel = location.hash.slice(1) || null, data = { saves: [], counts: {}, spaces: [] };
 let seq = 0;
 $('#qic').innerHTML = icon('search', 18);
+
+function compHex(hex) {
+  const clean = /^#?[0-9a-fA-F]{6}$/.test(String(hex || '')) ? String(hex).replace('#', '') : '9EB8D9';
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(clean.slice(i, i + 2), 16) / 255);
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  const l = (mx + mn) / 2;
+  let h = 0, s = 0;
+  if (d) {
+    s = d / (1 - Math.abs(2 * l - 1));
+    if (mx === r) h = 60 * (((g - b) / d) % 6);
+    else if (mx === g) h = 60 * ((b - r) / d + 2);
+    else h = 60 * ((r - g) / d + 4);
+    if (h < 0) h += 360;
+  }
+  const hslToHex = (hh, ss, ll) => {
+    const c = (1 - Math.abs(2 * ll - 1)) * ss;
+    const hp = ((hh % 360) + 360) % 360 / 60;
+    const x = c * (1 - Math.abs((hp % 2) - 1));
+    let r1 = 0, g1 = 0, b1 = 0;
+    if (hp < 1) [r1, g1, b1] = [c, x, 0];
+    else if (hp < 2) [r1, g1, b1] = [x, c, 0];
+    else if (hp < 3) [r1, g1, b1] = [0, c, x];
+    else if (hp < 4) [r1, g1, b1] = [0, x, c];
+    else if (hp < 5) [r1, g1, b1] = [x, 0, c];
+    else [r1, g1, b1] = [c, 0, x];
+    const m = ll - c / 2;
+    return '#' + [r1 + m, g1 + m, b1 + m].map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
+  };
+  if (s < 0.08) {
+    const invL = l < 0.5 ? Math.min(0.94, l + 0.72) : Math.max(0.08, l - 0.72);
+    return { hex: hslToHex(h, s, invL), label: l < 0.5 ? 'High-contrast light pair' : 'High-contrast dark pair' };
+  }
+  return { hex: hslToHex((h + 180) % 360, s, l), label: 'Complementary (180° opposite)' };
+}
+
+function previewUrl(s) {
+  if (s.hasShot) return `aura://library/shot/${s.id}/shot.png`;
+  if (s.previewSvg) return s.previewSvg;
+  if (s.illustration && s.illustration.svgDataUri) return s.illustration.svgDataUri;
+  if (s.image && s.image.src) return s.image.src;
+  return '';
+}
+
+function cardTitle(s) {
+  if (s.kind === 'type') return (s.typeMeta && s.typeMeta.family) || (s.type && s.type.family) || s.title || s.host;
+  return s.title || s.host;
+}
+
+function cardSub(s) {
+  if (s.kind === 'website') {
+    const cat = s.website && s.website.category;
+    return `${cat || 'Website'} · ${s.host || ''}`;
+  }
+  if (s.kind === 'type') {
+    const cls = (s.typeMeta && s.typeMeta.classification) || 'Typeface';
+    return `${cls} · ${s.host || ''}`;
+  }
+  if (s.kind === 'colour') {
+    const comp = s.complementary || compHex(s.colour);
+    return `Complementary ${comp.hex} · ${s.host || ''}`;
+  }
+  if (s.kind === 'illustration') {
+    const st = (s.aiTags && s.aiTags[0]) || (s.illustration && s.illustration.style) || 'Illustration';
+    return `${st} · ${s.host || ''}`;
+  }
+  if (s.kind === 'image' && s.image && s.image.width) {
+    return `${s.image.width}×${s.image.height} · ${s.host || ''}`;
+  }
+  return `${KIND_ONE[s.kind] || 'Save'} from ${s.host || ''}, ${ago(s.created)}`;
+}
 
 async function load() {
   const s = ++seq;
@@ -15,9 +99,28 @@ async function load() {
 }
 
 function thumb(s) {
-  if (s.kind === 'colour') return `<span class="t" style="background:${esc(s.colour)}"></span>`;
-  if (s.kind === 'type' && !s.hasShot) return `<span class="t type" style="font-family:${esc(s.type.stack)};font-weight:${esc(s.type.weight)}">Aa</span>`;
-  return `<span class="t" style="background-image:url('aura://library/shot/${s.id}/thumb.jpg')"></span>`;
+  if (s.kind === 'colour') {
+    const comp = s.complementary || compHex(s.colour);
+    return `<span class="t" style="background:${esc(s.colour)}"><i class="comp-dot" style="background:${esc(comp.hex)}" title="Complementary ${esc(comp.hex)}"></i></span>`;
+  }
+  if (s.kind === 'type' && !s.hasShot) {
+    const fam = (s.type && s.type.stack) || 'Geist, sans-serif';
+    const wt = (s.type && s.type.weight) || 500;
+    return `<span class="t type" style="font-family:${esc(fam)};font-weight:${esc(wt)}">Aa</span>`;
+  }
+  if (s.kind === 'illustration' && !s.hasShot && s.illustration && s.illustration.svgDataUri) {
+    return `<span class="t" style="padding:18px"><img src="${esc(s.illustration.svgDataUri)}" alt="" style="max-width:100%;max-height:100%;object-fit:contain"></span>`;
+  }
+  if ((s.kind === 'website' || s.kind === 'page' || s.kind === 'area' || s.kind === 'image') && s.previewSvg && !s.hasShot) {
+    const pill = s.kind === 'website' && s.website && s.website.category ? `<span class="cat-pill">${esc(s.website.category)}</span>` : '';
+    return `<span class="t" style="padding:0"><img src="${esc(s.previewSvg)}" alt="" style="width:100%;height:100%;object-fit:cover">${pill}</span>`;
+  }
+  if (!s.hasShot && s.look && s.look.colours && s.look.colours.length) {
+    const pill = s.kind === 'website' && s.website && s.website.category ? `<span class="cat-pill">${esc(s.website.category)}</span>` : '';
+    return `<span class="t"><span class="sw">${s.look.colours.slice(0, 4).map(c => `<i style="background:${esc(c.hex)}"></i>`).join('')}</span>${pill}</span>`;
+  }
+  const pill = s.kind === 'website' && s.website && s.website.category ? `<span class="cat-pill">${esc(s.website.category)}</span>` : '';
+  return `<span class="t" style="background-image:url('aura://library/shot/${s.id}/thumb.jpg')">${pill}</span>`;
 }
 
 function draw() {
@@ -25,16 +128,33 @@ function draw() {
   let nav = KINDS.map(([k, n]) => `<button class="k ${kind === k && !space ? 'on' : ''}" data-kind="${k}">${n}<span>${c[k] || 0}</span></button>`).join('');
   nav += `<div class="h lab">Spaces</div>` + data.spaces.map(sp => `<button class="k ${space === sp.id ? 'on' : ''}" data-space="${sp.id}">${esc(sp.name)}</button>`).join('');
   $('#nav').innerHTML = nav;
-  $('#chips').innerHTML = KINDS.map(([k, n]) => `<button class="chip ${kind === k ? 'on' : ''}" data-kind="${k}">${k === 'all' ? 'Everything' : n}</button>`).join('') +
+  const spaceOpts = `<option value="">All spaces</option>` + data.spaces.map(sp => `<option value="${esc(sp.id)}" ${space === sp.id ? 'selected' : ''}>${esc(sp.name)}</option>`).join('');
+  $('#chips').innerHTML = KINDS.map(([k, n]) => `<button class="chip ${kind === k && !space ? 'on' : ''}" data-kind="${k}">${n}</button>`).join('') +
+    `<select class="space-sel" id="spaceSel" aria-label="Filter by space">${spaceOpts}</select>` +
     `<span class="meta">${data.saves.length} ${$('#q').value.trim() ? (data.saves.length === 1 ? 'save matches' : 'saves match') : (data.saves.length === 1 ? 'save' : 'saves')}</span>`;
   if (!data.saves.length) {
-    $('#grid').innerHTML = $('#q').value.trim() || kind !== 'all' || space
-      ? `<div class="empty" style="grid-column:1/-1">${icon('search', 24)}<b>Nothing matches</b><span>Try fewer words, or describe the colour, the type or the site.</span></div>`
-      : `<div class="empty" style="grid-column:1/-1">${icon('camera', 24)}<b>Your Library is empty</b><span>Press ⌘S on any site to save the whole view. ⌘⇧S saves its look: colours, type and values. Everything stays on this Mac.</span></div>`;
+    $('#grid').innerHTML = $('#q').value.trim() || space
+      ? `<div class="empty" style="grid-column:1/-1">${icon('search', 24)}<b>Nothing matches</b><span>Try fewer words, or describe the site, color, typeface or visual style.</span></div>`
+      : `<div class="empty" style="grid-column:1/-1">${icon('camera', 24)}<b>Nothing in ${esc(KINDS.find(x => x[0] === kind)?.[1] || 'Library')} yet</b><span>Press ⌘S on any site to save websites, illustrations, images, typography, colors, or area snapshots.</span></div>`;
   } else {
-    $('#grid').innerHTML = data.saves.map(s => `<button class="card ${sel === s.id ? 'on' : ''}" data-id="${s.id}">${thumb(s)}<span class="m"><b class="trunc">${esc(s.title || s.host)}</b><span class="trunc">${KIND_ONE[s.kind]} from ${esc(s.host || '')}, ${ago(s.created)}</span></span></button>`).join('');
+    $('#grid').innerHTML = data.saves.map(s => `<div class="card ${sel === s.id ? 'on' : ''}" data-id="${s.id}" role="button" tabindex="0">${thumb(s)}<button class="cdel" data-del="${s.id}" title="Delete specimen" aria-label="Delete specimen">${icon('trash', 13)}</button><span class="m"><b class="trunc">${esc(cardTitle(s))}</b><span class="trunc">${esc(cardSub(s))}</span></span></div>`).join('');
   }
   drawDetail();
+}
+
+function renderPalette(colours) {
+  if (!colours || !colours.length) return '';
+  return `<div><h2>Colors<em>click to copy</em></h2>${colours.map(c => `<button class="col" data-copy="${esc(c.hex)}"><i style="background:${esc(c.hex)}"></i><b>${esc(c.hex.slice(1))}</b><span>${esc(c.role || 'Swatch')}</span></button>`).join('')}</div>`;
+}
+
+function renderSiteFaces(faces) {
+  if (!faces || !faces.length) return '';
+  return `<div><h2>Typography<em>${faces.length} ${faces.length === 1 ? 'typeface' : 'typefaces'}</em></h2>${faces.map(f => {
+    const prof = f.profile || {};
+    const href = f.url || prof.url || '';
+    const tag = prof.classification ? ` · ${prof.classification}` : '';
+    return `<div class="face"><span class="s" style="font-family:${esc(f.stack)};font-weight:${esc(f.weight)}">${esc(f.family)}</span><div class="d"><span>${esc(f.role || 'Body')}${esc(tag)}</span>${href ? `<a class="flink" href="${esc(href)}" data-open="${esc(href)}">Typeface ${icon('ext', 11)}</a>` : `<span>${esc(f.licence || '')}</span>`}</div></div>`;
+  }).join('')}</div>`;
 }
 
 async function drawDetail() {
@@ -43,23 +163,117 @@ async function drawDetail() {
   const s = data.saves.find(x => x.id === sel) || await A.call('lib:get', { id: sel });
   if (!s) { sel = null; aside.classList.remove('on'); return; }
   aside.classList.add('on');
+
   const look = s.look || {};
-  let h = `<div class="hd"><input id="title" value="${esc(s.title || '')}" spellcheck="false"><button class="x" data-act="close" title="Close">${icon('x', 14)}</button></div>`;
-  if (s.kind === 'colour') h += `<div class="shot" style="height:160px;background:${esc(s.colour)}"></div><div><button class="col" data-copy="${esc(s.colour)}"><i style="background:${esc(s.colour)}"></i><b>${esc(s.colour.slice(1))}</b><span>Click to copy</span></button></div>`;
-  else if (s.hasShot) h += `<div class="shot"><img src="aura://library/shot/${s.id}/shot.png" alt=""></div>`;
-  h += `<div class="src">${icon('globe', 14)}<a href="#" data-open="${esc(s.url)}" class="trunc">${esc(s.host || s.url)}</a><span>· ${ago(s.created)}</span></div>`;
-  if (s.kind === 'type' && s.type) {
-    const t = s.type;
-    h += `<div><h2>Typeface<em>${esc(t.weight)}, ${esc(t.size)}</em></h2><div class="spec" style="font-family:${esc(t.stack)};font-style:${esc(t.style)}"><span style="font-size:40px;font-weight:${esc(t.weight)};line-height:1">${esc(t.family)}</span><span style="font-size:18px">${esc(t.sample || 'The quick brown fox jumps over the lazy dog')}</span><span style="font-size:12.5px;line-height:1.4">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789</span></div>
-      <div class="vals" style="margin-top:8px"><div>Line height<b>${esc(t.lineHeight)}</b></div><div>Tracking<b>${esc(t.letterSpacing)}</b></div><div>Colour<b>${esc(t.color)}</b></div></div></div>`;
+  const srcShot = previewUrl(s);
+  const titleVal = s.kind === 'type' ? ((s.typeMeta && s.typeMeta.family) || (s.type && s.type.family) || s.title || '') : (s.title || '');
+  let h = `<div class="hd"><input id="title" value="${esc(titleVal)}" spellcheck="false"><button class="x" data-act="del" title="Delete specimen">${icon('trash', 14)}</button><button class="x" data-act="close" title="Close">${icon('x', 14)}</button></div>`;
+
+  // Header visual preview by save kind
+  if (s.kind === 'colour') {
+    const comp = s.complementary || compHex(s.colour);
+    h += `<div class="comp-pair">
+      <button class="cbox" data-copy="${esc(s.colour)}"><span class="swbox" style="background:${esc(s.colour)}"></span><b>${esc(s.colour)}</b><span>Saved color · click to copy</span></button>
+      <button class="cbox" data-copy="${esc(comp.hex)}"><span class="swbox" style="background:${esc(comp.hex)}"></span><b>${esc(comp.hex)}</b><span>${esc(comp.label)}</span></button>
+    </div>`;
+  } else if (s.kind === 'illustration') {
+    const illUrl = (s.illustration && s.illustration.svgDataUri) || srcShot;
+    if (illUrl) h += `<div class="shot" style="padding:18px;display:grid;place-items:center;background:#121212"><img src="${esc(illUrl)}" alt="" style="width:100%;max-height:200px;object-fit:contain"></div>`;
+  } else if (srcShot) {
+    h += `<div class="shot"><img src="${esc(srcShot)}" alt=""></div>`;
   }
-  if (look.colours && look.colours.length) h += `<div><h2>Colours<em>click to copy</em></h2>${look.colours.map(c => `<button class="col" data-copy="${esc(c.hex)}"><i style="background:${esc(c.hex)}"></i><b>${esc(c.hex.slice(1))}</b><span>${esc(c.role)}</span></button>`).join('')}</div>`;
-  if (look.faces && look.faces.length && s.kind !== 'type') h += `<div><h2>Type<em>${look.faces.length} ${look.faces.length === 1 ? 'face' : 'faces'}</em></h2>${look.faces.map(f => `<div class="face"><span class="s" style="font-family:${esc(f.stack)};font-weight:${esc(f.weight)}">${esc(f.family)}</span><div class="d"><span>${esc(f.role)}, ${esc(f.weight)}, ${esc(f.size)}</span><span>${esc(f.licence)}</span></div></div>`).join('')}</div>`;
-  if (look.values) h += `<div><h2>Values</h2><div class="vals"><div>Radius<b>${esc(look.values.radius)}</b></div><div>Measure<b>${esc(look.values.measure)}</b></div><div>Motion<b>${esc(look.values.motion)}</b></div></div></div>`;
+
+  // Domain + category / studio / timestamp row
+  const catPill = s.kind === 'website' && s.website && s.website.category ? `<span class="cat-tag">${esc(s.website.category)}</span>` : '';
+  const studioPill = s.kind === 'website' && s.website && s.website.madeBy ? `<span class="cat-tag">Made by ${esc(s.website.madeBy)}</span>` : '';
+  h += `<div class="src">${icon('globe', 14)}<a href="#" data-open="${esc(s.url)}" class="trunc">${esc(s.host || s.url)}</a>${catPill}${studioPill}<span>· ${ago(s.created)}</span></div>`;
+
+  // WEBSITE (replaces Looks + traditional bookmarks)
+  if (s.kind === 'website') {
+    const w = s.website || {};
+    h += `<div><h2>Website Look<em>${esc(w.styleName || (look.style && look.style.name) || 'Visual Summary')}</em></h2>
+      <div class="spec"><span style="font-size:12.5px;line-height:1.5;color:var(--ink)">${esc(w.aiSummary || (look.style && look.style.reason) || 'Saved website design artifact.')}</span></div></div>`;
+    h += renderSiteFaces(look.faces);
+    h += renderPalette(look.colours);
+  }
+  // ILLUSTRATION
+  else if (s.kind === 'illustration') {
+    const il = s.illustration || {};
+    const aiTags = (s.aiTags && s.aiTags.length) ? s.aiTags : [il.style, il.medium].filter(Boolean);
+    h += `<div><h2>AI Style Tags<em>${icon('sparkles', 12)}AI analyzed</em></h2>
+      <div class="tags">${aiTags.map(t => `<span class="ai">${esc(t)}</span>`).join('')}</div>
+      ${il.how ? `<div class="spec" style="margin-top:8px"><span style="color:var(--mute);font-size:12px;line-height:1.45">${esc(il.how)}</span></div>` : ''}</div>`;
+  }
+  // TYPOGRAPHY (Typeface family, classification tags, origin, link, usage & pairings)
+  else if (s.kind === 'type') {
+    const t = s.type || {};
+    const m = s.typeMeta || {};
+    const fam = m.family || t.family || titleVal;
+    const faceUrl = m.url || t.url || '';
+    const typeTags = (m.tags && m.tags.length) ? m.tags : [m.classification || 'Typeface'];
+    h += `<div><h2>Typeface Family<em>${esc(m.classification || 'Typography')}</em></h2>
+      <div class="spec" style="font-family:${esc(t.stack || fam)};font-style:${esc(t.style || 'normal')}">
+        <span style="font-size:38px;font-weight:${esc(t.weight || 500)};line-height:1.05">${esc(fam)}</span>
+        <span style="font-size:16px">${esc(t.sample || 'The quick brown fox jumps over the lazy dog')}</span>
+        <span style="font-size:12px;color:var(--mute);line-height:1.4">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789</span>
+      </div></div>`;
+    h += `<div><h2>Classification Tags</h2><div class="tags">${typeTags.map(tg => `<span class="ai">${esc(tg)}</span>`).join('')}</div></div>`;
+    h += `<div><h2>Foundry & Origin</h2><div class="kv">
+      <div><label>Designed / Created by</label><b>${esc(m.creator || 'Independent Foundry')}</b></div>
+      <div><label>Released</label><b>${esc(m.year || 'Web release')}</b></div>
+      <div style="grid-column:1/-1"><label>Where to find it</label><b>${esc(m.whereToFind || 'Fonts In Use')}</b></div>
+    </div></div>`;
+    if (m.usage) {
+      h += `<div><h2>Where & How to Use</h2><div class="spec"><span style="font-size:12px;line-height:1.5;color:var(--ink)">${esc(m.usage)}</span></div></div>`;
+    }
+    if (m.pairings && m.pairings.length) {
+      h += `<div><h2>Goes Well With<em>Recommended pairings</em></h2><div class="tags">${m.pairings.map(p => `<span class="pair">${esc(p)}</span>`).join('')}</div></div>`;
+    }
+    if (faceUrl) {
+      h += `<button class="btn" data-open="${esc(faceUrl)}">${icon('ext', 14)}Open ${esc(fam)} specimen</button>`;
+    }
+  }
+  // AREAS (cropped area & full-page snapshots)
+  else if (s.kind === 'area') {
+    h += `<div><h2>${s.fullPage ? 'Page Snapshot' : 'Area Snapshot'}</h2><div class="spec"><span style="color:var(--mute);font-size:12px;line-height:1.45">Visual snapshot captured from ${esc(s.host || s.url)}.</span></div></div>`;
+  }
+  // IMAGES
+  else if (s.kind === 'image') {
+    const im = s.image || {};
+    const aiTags = (s.aiTags && s.aiTags.length) ? s.aiTags : ['Image'];
+    h += `<div><h2>Image Details<em>${im.width ? `${im.width} × ${im.height}` : 'Captured'}</em></h2>
+      <div class="tags">${aiTags.map(tg => `<span class="ai">${esc(tg)}</span>`).join('')}</div></div>`;
+  }
+
   h += `<div><h2>Note</h2><textarea id="note" placeholder="Why you kept it">${esc(s.note || '')}</textarea></div>`;
-  h += `<div><h2>Found by</h2><div class="tags">${(s.tags || []).slice(0, 24).map(t => `<span>${esc(t)}</span>`).join('')}</div></div>`;
-  h += `<div class="acts"><button class="btn pri" data-open="${esc(s.url)}">${icon('ext', 14)}Open page</button>${look.colours ? `<button class="btn" data-act="css">Copy as CSS</button>` : ''}${s.hasShot ? `<button class="btn" data-act="export">Export PNG</button>` : ''}<button class="btn" data-act="del">${icon('trash', 14)}Delete</button></div>`;
+
+  // Actions footer
+  let acts = `<button class="btn pri" data-open="${esc(s.url)}">${icon('ext', 14)}Open ${s.kind === 'website' ? 'website' : 'page'}</button>`;
+  if (s.kind === 'illustration') acts += `<button class="btn" data-act="downloadIll">${icon('download', 14)}Download</button>`;
+  else if (s.kind === 'area' && srcShot) acts += `<button class="btn" data-act="viewFull">${icon('eye', 14)}View full</button><button class="btn" data-act="export">${icon('download', 14)}Export PNG</button>`;
+  else if (s.kind === 'image') acts += `<button class="btn" data-act="export">${icon('download', 14)}Download</button>`;
+  if (s.kind === 'website' && look.colours) acts += `<button class="btn" data-act="css">Copy as CSS</button>`;
+  acts += `<button class="btn" data-act="del">${icon('trash', 14)}Delete</button>`;
+
+  h += `<div class="acts">${acts}</div>`;
   $('#det').innerHTML = h;
+}
+
+function triggerDownload(url, filename) {
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+function openSnapshotModal(s) {
+  const url = previewUrl(s);
+  if (!url) return;
+  $('#modalTitle').textContent = (s.title || s.host || 'Page Snapshot') + (s.host ? ' — ' + s.host : '');
+  $('#modalBody').innerHTML = `<img src="${esc(url)}" alt="">`;
+  $('#shotModal').classList.add('on');
 }
 
 let t = null;
@@ -67,25 +281,56 @@ document.addEventListener('input', (e) => {
   if (e.target.id === 'q') { clearTimeout(t); t = setTimeout(load, 120); }
   if (e.target.id === 'title' || e.target.id === 'note') { clearTimeout(t); t = setTimeout(() => A.call('lib:update', { id: sel, title: $('#title').value, note: $('#note').value }), 400); }
 });
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'spaceSel') { space = e.target.value; kind = space ? 'all' : 'website'; load(); }
+});
 document.addEventListener('click', async (e) => {
   const k = e.target.closest('[data-kind]');
   if (k) { kind = k.dataset.kind; space = ''; return load(); }
   const sp = e.target.closest('[data-space]');
-  if (sp) { space = space === sp.dataset.space ? '' : sp.dataset.space; kind = 'all'; return load(); }
+  if (sp) { space = space === sp.dataset.space ? '' : sp.dataset.space; kind = space ? 'all' : 'website'; return load(); }
+  const dl = e.target.closest('[data-del]');
+  if (dl) {
+    e.stopPropagation();
+    const id = dl.dataset.del;
+    await A.call('lib:remove', { id });
+    if (sel === id) { sel = null; history.replaceState(null, '', '#'); }
+    return load();
+  }
   const c = e.target.closest('.card[data-id]');
   if (c) { sel = sel === c.dataset.id ? null : c.dataset.id; history.replaceState(null, '', sel ? '#' + sel : '#'); return draw(); }
   const cp = e.target.closest('[data-copy]');
-  if (cp) { A.call('copy', { text: cp.dataset.copy }); const s = document.createElement('small'); s.textContent = 'Copied'; cp.appendChild(s); setTimeout(() => s.remove(), 1200); return; }
+  if (cp) { A.call('copy', { text: cp.dataset.copy }); const sm = document.createElement('small'); sm.textContent = 'Copied'; cp.appendChild(sm); setTimeout(() => sm.remove(), 1200); return; }
   const op = e.target.closest('[data-open]');
   if (op) { e.preventDefault(); return A.call('open', { url: op.dataset.open, newTab: true }); }
   const a = e.target.closest('[data-act]');
   if (!a) return;
   if (a.dataset.act === 'close') { sel = null; history.replaceState(null, '', '#'); draw(); }
-  if (a.dataset.act === 'css') { await A.call('lib:css', { id: sel }); a.textContent = 'Copied'; }
-  if (a.dataset.act === 'export') A.call('lib:export', { id: sel });
+  if (a.dataset.act === 'css') { await A.call('lib:css', { id: sel }); a.textContent = 'Copied'; setTimeout(() => { if (a.isConnected) a.textContent = 'Copy as CSS'; }, 1400); }
+  if (a.dataset.act === 'viewFull') {
+    const s = data.saves.find(x => x.id === sel) || await A.call('lib:get', { id: sel });
+    if (s) openSnapshotModal(s);
+  }
+  if (a.dataset.act === 'downloadIll') {
+    const s = data.saves.find(x => x.id === sel) || await A.call('lib:get', { id: sel });
+    if (s && s.illustration && s.illustration.svgDataUri && !s.hasShot) {
+      triggerDownload(s.illustration.svgDataUri, (s.title || 'illustration').replace(/[^\w-]+/g, '-').toLowerCase() + '.svg');
+      return;
+    }
+    const fmt = (s && s.illustration && (s.illustration.svgMarkup || s.illustration.svgDataUri)) ? 'svg' : 'png';
+    const res = await A.call('lib:export', { id: sel, format: fmt });
+    if (res && res.url) triggerDownload(res.url, res.filename || 'illustration.' + fmt);
+  }
+  if (a.dataset.act === 'export') {
+    const res = await A.call('lib:export', { id: sel, format: 'png' });
+    if (res && res.url) triggerDownload(res.url, res.filename || 'snapshot.png');
+  }
   if (a.dataset.act === 'del') { await A.call('lib:remove', { id: sel }); sel = null; history.replaceState(null, '', '#'); load(); }
 });
+$('#modalClose').addEventListener('click', () => $('#shotModal').classList.remove('on'));
+$('#shotModal').addEventListener('click', (e) => { if (e.target === $('#shotModal')) $('#shotModal').classList.remove('on'); });
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && $('#shotModal').classList.contains('on')) { $('#shotModal').classList.remove('on'); return; }
   if (e.key === 'Escape' && sel) { sel = null; draw(); }
   if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); $('#q').focus(); }
 });

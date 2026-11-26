@@ -1,16 +1,17 @@
 // Settings: general, Spaces, passwords, extensions, privacy and shortcuts.
 /* global A, esc, icon, $, isMac, ago */
-const SECTIONS = [['general', 'General'], ['spaces', 'Spaces'], ['passwords', 'Passwords'], ['extensions', 'Extensions'], ['privacy', 'Privacy'], ['shortcuts', 'Shortcuts'], ['about', 'About']];
+const SECTIONS = [['general', 'General'], ['spaces', 'Spaces'], ['history', 'History'], ['passwords', 'Passwords'], ['extensions', 'Extensions'], ['privacy', 'Privacy'], ['shortcuts', 'Shortcuts'], ['about', 'About']];
 const SPACE_PATHS = {
   home: 'M4.5 11L12 4.5l7.5 6.5M6.5 9.5v10h11v-10', briefcase: 'M4 8h16v11H4zM9 8V5.5h6V8M4 13h16',
   compass: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17zM15.5 8.5l-2 5-5 2 2-5z', star: 'M12 4l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.6-4.8 2.6 1-5.4-4-3.8 5.4-.7z'
 };
-let S = null, pw = [], exts = [], revealed = {};
+let S = null, pw = [], exts = [], hist = [], histQ = '', revealed = {};
 
 async function load() {
   S = await A.call('settings:get');
   pw = await A.call('pw:list') || [];
   exts = await A.call('ext:list') || [];
+  hist = await A.call('hist:query', { q: histQ, limit: 80 }) || [];
   draw();
 }
 const tog = (on, key) => `<button class="tog ${on ? 'on' : ''}" data-tog="${key}" role="switch" aria-checked="${on}"><i></i></button>`;
@@ -25,8 +26,7 @@ function draw() {
     <div class="set"><span><b>Default browser</b><small>${S.isDefault ? 'Links you open from other apps open in Aura.' : S.packaged ? 'macOS asks you to confirm.' : 'Works from the installed Aura.app, not a development run.'}</small></span>${S.isDefault ? `<span class="ok">${icon('check', 14)}Aura is your default</span>` : `<button class="btn pri" data-act="default">Make Aura the default</button>`}</div>
     <div class="set"><span><b>Search engine</b><small>Used by the command bar, Daily and the address.</small></span><select data-sel="search">${S.engines.map(e => `<option value="${e.id}" ${s.search === e.id ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</select></div>
     <div class="set"><span><b>Chrome</b><small>Websites keep their own colours.</small></span>${seg('theme', ui.theme, [['dark', 'Dark'], ['light', 'Light'], ['system', 'Match macOS']])}</div>
-    <div class="set"><span><b>Sidebar</b><small>${isMac ? '⌘⇧1, ⌘⇧2 and ⌘⇧3 switch between these.' : ''}</small></span>${seg('sidebar', ui.sidebar, [['full', 'Always show'], ['icons', 'Icons'], ['hidden', 'Hide']])}</div>
-    <div class="set"><span><b>Keep the toolbar showing</b><small>Off: point at the top edge to bring it back.</small></span>${tog(ui.toolbar, 'ui.toolbar')}</div>
+    <div class="set"><span><b>Sidebar</b><small>${isMac ? 'Click the sidebar icon to cycle Hidden → Collapsed → Sticky, or use ⌘⇧1–3.' : 'Click the sidebar icon to cycle Hidden → Collapsed → Sticky.'}</small></span>${seg('sidebar', ui.sidebar, [['hidden', 'Hidden'], ['icons', 'Collapsed'], ['full', 'Sticky']])}</div>
   </section>`;
 
   h += `<section id="spaces"><h2>Spaces</h2><p>Each Space keeps its own tabs, logins and theme, like a separate account. ⌃1 to ⌃4 switch between the first four. Right-click a Space in the sidebar to delete it.</p>
@@ -34,6 +34,11 @@ function draw() {
       <input type="text" value="${esc(sp.name)}" data-spname="${sp.id}" maxlength="40" spellcheck="false">
       <div class="dots">${Object.entries(S.colours).map(([k, hex]) => `<button class="${sp.color === k ? 'on' : ''}" style="background:${hex}" data-spcol="${sp.id}" data-v="${k}" title="${k}"></button>`).join('')}</div>
       <span style="color:var(--mute);font-size:12px;width:70px;text-align:right">${sp.color === 'graphite' ? 'No tint' : 'Tint ' + (sp.tint ?? 24)}</span></div>`).join('')}
+  </section>`;
+
+  h += `<section id="history"><h2>History</h2><p>Pages you visited on this Mac (kept out of the main toolbar; press ⌘Y anytime to open full History).</p>
+    <div class="row" style="margin-top:0;margin-bottom:12px"><input id="histQ" class="q" style="flex:1;height:36px;padding:0 12px;font-size:13px" value="${esc(histQ)}" placeholder="Search visited pages…" spellcheck="false"><button class="btn sm" data-act="histHour">Clear last hour</button><button class="btn sm" data-act="clearHist">Clear all</button></div>
+    ${hist.length ? hist.slice(0, 12).map(v => { let host = v.url; try { host = new URL(v.url).hostname.replace(/^www\./, ''); } catch (e) {} return `<div class="pw"><a href="${esc(v.url)}" data-open="${esc(v.url)}" class="trunc" style="text-decoration:none;font-weight:500">${esc(v.title || v.url)}</a><span class="trunc">${esc(host)}</span><span class="a"><span style="min-width:56px;text-align:right">${new Date(v.ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span><button class="btn sm" data-hdel="${esc(v.url)}" title="Remove">${icon('x', 13)}</button></span></div>`; }).join('') : `<div class="note">${histQ ? 'No matching history.' : 'No history yet.'}</div>`}
   </section>`;
 
   h += `<section id="passwords"><h2>Passwords</h2><p>Aura offers to save a password when you sign in, and fills it next time on the same site. They're encrypted with a key kept in your macOS Keychain and never leave this Mac.</p>
@@ -59,10 +64,10 @@ function draw() {
     ${K('⌘T', 'New tab (Daily)')}${K('⌘W', 'Close tab')}${K('⌘⇧T', 'Reopen closed tab')}${K('⌘1 to ⌘9', 'Go to tab 1 to 9, top to bottom')}${K('⌃1 to ⌃4', 'Switch Space')}
     ${K('⌘K', 'Find: address, tabs or a save described in words')}${K('⌘L', 'Edit the address')}${K('⌘F', 'Find in page')}${K('⌘[ and ⌘]', 'Back and forward')}${K('⌘R', 'Reload')}
     ${K('⌘S', 'Save the whole view')}${K('⌘⇧S', 'Save this look')}${K('⌥⌘T', 'Save a typeface')}${K('⌥⌘C', 'Save a colour')}${K('⌘⇧A', 'Save an area')}${K('⌘I', 'This page panel')}${K('⌘⇧O', 'Library')}
-    ${K('⌘D', 'Pin or unpin the tab')}${K('⌘⇧1 / 2 / 3', 'Sidebar: always, icons, hidden')}${K('⌘\\', 'Show or hide the sidebar')}${K('⌘⇧L', 'Keep the toolbar showing')}${K('⌘⇧N', 'New Space')}
+    ${K('⌘D', 'Pin or unpin the tab')}${K('⌘⇧1 / 2 / 3', 'Sidebar: sticky, collapsed, hidden')}${K('⌘\\', 'Show or hide the sidebar')}${K('⌘⇧N', 'New Space')}
     ${K('⌘Y', 'History')}${K('⌥⌘L', 'Downloads')}${K('⌥⌘I', 'Developer tools')}${K('⌘,', 'Settings')}</div></section>`;
 
-  h += `<section id="about"><h2>About</h2><p>Aura ${esc(S.version)}, built on Electron ${esc(S.electron)} (Chromium ${esc(S.chrome)}).</p></section>`;
+  h += `<section id="about"><h2>About</h2><div style="display:flex;align-items:center;gap:14px"><img src="/assets/icon.png" alt="Aura logo" style="width:52px;height:52px;border-radius:13px;border:1px solid var(--line);flex:none"><div><b style="display:block;font-size:15px">Aura ${esc(S.version)}</b><p style="margin:3px 0 0;color:var(--mute)">Aura v3.4 design language · built on Electron ${esc(S.electron)} (Chromium ${esc(S.chrome)}).</p></div></div></section>`;
   $('#in').innerHTML = h;
   if (location.hash) { const el = document.querySelector(location.hash); if (el) el.scrollIntoView(); }
   spy();
@@ -98,13 +103,26 @@ document.addEventListener('click', async (e) => {
   }
   const x = e.target.closest('[data-ext]');
   if (x) { await A.call('ext:remove', { path: x.dataset.ext }); return load(); }
+  const hd = e.target.closest('[data-hdel]');
+  if (hd) { await A.call('hist:remove', { url: hd.dataset.hdel }); return load(); }
   const a = e.target.closest('[data-act]');
   if (!a) return;
   if (a.dataset.act === 'default') { await A.call('default:set'); setTimeout(load, 1500); }
   if (a.dataset.act === 'import') { const n = await A.call('pw:import'); if (n) alert(n + (n === 1 ? ' password' : ' passwords') + ' imported.'); load(); }
   if (a.dataset.act === 'ext') { const r = await A.call('ext:add'); if (r && r.error) alert(r.error); load(); }
-  if (a.dataset.act === 'clearHist') { await A.call('hist:clear', { cache: true }); a.textContent = 'Cleared'; }
+  if (a.dataset.act === 'histHour') { await A.call('hist:clear', { since: 3600e3 }); load(); }
+  if (a.dataset.act === 'clearHist') { await A.call('hist:clear', { cache: true }); load(); }
   if (a.dataset.act === 'clearSites') { if (confirm('Clear cookies and site data in every Space? You’ll be signed out of every site.')) { await A.call('clear-site-data'); a.textContent = 'Cleared'; } }
+});
+document.addEventListener('input', async (e) => {
+  if (e.target.id === 'histQ') {
+    histQ = e.target.value;
+    hist = await A.call('hist:query', { q: histQ, limit: 80 }) || [];
+    const pos = e.target.selectionStart;
+    draw();
+    const inp = $('#histQ');
+    if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
+  }
 });
 document.addEventListener('change', (e) => { if (e.target.dataset.sel) setv('settings.' + e.target.dataset.sel, e.target.value); });
 document.addEventListener('focusout', async (e) => { if (e.target.dataset.spname) { await A.call('space:update', { id: e.target.dataset.spname, name: e.target.value.trim() || 'Space' }); } });

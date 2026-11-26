@@ -1,5 +1,4 @@
-// Persistent browser state: Spaces, pins, folders, Today tabs and UI preferences.
-const { JsonStore } = require('./store');
+// Persistent browser state: Spaces, pins, folders, Today tabs, Split View, AI and UI preferences.
 
 let n = Date.now();
 const uid = (p = 'i') => p + (n++).toString(36);
@@ -11,25 +10,26 @@ const DEFAULT_SPACES = [
 ];
 
 function emptySpace() {
-  return { pins: [], folders: [], today: [], activeId: null };
+  return { pins: [], folders: [], today: [], activeId: null, split: null, splitRatio: 0.5 };
 }
 
 function defaults() {
   const sp = {};
   DEFAULT_SPACES.forEach(s => { sp[s.id] = emptySpace(); });
   return {
-    version: 1,
+    version: 2,
     spaces: DEFAULT_SPACES,
     active: 'work',
     sp,
-    ui: { sidebar: 'full', toolbar: true, theme: 'dark', panel: false },
+    ui: { sidebar: 'full', toolbar: true, theme: 'dark', panel: false, panelMode: 'look' },
     settings: {
       search: 'google',
       newTab: 'daily',
       extensions: [],
       keepHistory: true,
       askDefault: true,
-      onboarded: false
+      onboarded: false,
+      ai: { provider: 'gemini', model: 'gemini-2.5-flash', apiKey: '', translateTo: 'English' }
     },
     closed: [],
     bounds: null
@@ -44,18 +44,29 @@ const SEARCH = {
   perplexity: { name: 'Perplexity', url: 'https://www.perplexity.ai/search?q=%s' }
 };
 
-function openState() {
-  const st = new JsonStore('state', defaults());
-  const d = st.data;
-  // Repair anything missing after upgrades.
+function repairState(d) {
   const def = defaults();
   d.ui = Object.assign({}, def.ui, d.ui);
+  d.ui.toolbar = true;
+  if (!['look', 'aura'].includes(d.ui.panelMode)) d.ui.panelMode = 'look';
   d.settings = Object.assign({}, def.settings, d.settings);
+  d.settings.ai = Object.assign({}, def.settings.ai, d.settings.ai);
   if (!Array.isArray(d.spaces) || !d.spaces.length) d.spaces = def.spaces;
   d.sp = d.sp || {};
-  d.spaces.forEach(s => { if (!d.sp[s.id]) d.sp[s.id] = emptySpace(); });
+  d.spaces.forEach(s => {
+    d.sp[s.id] = Object.assign(emptySpace(), d.sp[s.id]);
+    if (!Array.isArray(d.sp[s.id].split) || d.sp[s.id].split.length !== 2) d.sp[s.id].split = null;
+    if (typeof d.sp[s.id].splitRatio !== 'number') d.sp[s.id].splitRatio = 0.5;
+  });
   if (!d.spaces.find(s => s.id === d.active)) d.active = d.spaces[0].id;
   d.closed = d.closed || [];
+  return d;
+}
+
+function openState() {
+  const { JsonStore } = require('./store');
+  const st = new JsonStore('state', defaults());
+  repairState(st.data);
   return st;
 }
 
@@ -70,4 +81,4 @@ function toUrl(input, engine) {
   return e.url.replace('%s', encodeURIComponent(s));
 }
 
-module.exports = { openState, uid, emptySpace, SEARCH, toUrl };
+module.exports = { openState, uid, emptySpace, defaults, repairState, SEARCH, toUrl };
