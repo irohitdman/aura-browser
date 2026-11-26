@@ -350,7 +350,7 @@ const SHELL_SHIM = `
       el.src = targetSrc;
     }
     containerEl.style.overflow = 'hidden';
-    containerEl.style.pointerEvents = state.rt.overlay ? 'none' : 'auto';
+    containerEl.style.pointerEvents = (state.rt.overlay || state.rt.splitDragging) ? 'none' : 'auto';
     return el;
   }
 
@@ -510,14 +510,17 @@ const SHELL_SHIM = `
         }
         if (arg.on) {
           window.__auraSplitDragMove = async (e) => {
-            const f = computeFrame(spData());
-            if (!f.left || !f.right) return;
-            const total = f.left.width + 6 + f.right.width;
-            spData().splitRatio = Math.max(0.2, Math.min(0.8, (e.clientX - f.left.x) / Math.max(100, total)));
+            const f1 = document.getElementById('frame');
+            const f2 = document.getElementById('frame2');
+            if (!f1 || !f2) return;
+            const r1 = f1.getBoundingClientRect(), r2 = f2.getBoundingClientRect();
+            const total = r1.width + 6 + r2.width;
+            spData().splitRatio = Math.max(0.2, Math.min(0.8, (e.clientX - r1.left) / Math.max(100, total)));
             await push();
           };
           window.addEventListener('mousemove', window.__auraSplitDragMove);
         }
+        await push();
       }
       else if (type === 'clearPicked') {
         if (window.__auraPickCleanup) window.__auraPickCleanup();
