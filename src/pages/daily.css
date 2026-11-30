@@ -103,6 +103,11 @@
 .nt-sug-item:hover,.nt-sug-item.on{background:var(--key)}
 .nt-sug-item .tag{margin-left:auto;font-size:11px;color:var(--mute)}
 .nt-sug-item small{color:var(--mute);font-size:11.5px}
+.ddr-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ddr-bar .ddr-left{display:flex;align-items:center;gap:10px}
+.ddr-bar .ddr-hint{font-size:12px;color:var(--mute)}
+.ddr-bar .ddr-actions{display:flex;align-items:center;gap:8px}
+.ddr-frame{width:100%;height:calc(100vh - 140px);min-height:760px;border:1px solid var(--line);border-radius:16px;background:#FFFFFF}
 .dpop .hdr{display:flex;justify-content:space-between;align-items:baseline;padding:8px 10px 6px}
 .dpop .hdr b{font-weight:var(--wb);font-size:14px}
 .dpop .hdr span{font:500 11px var(--mono);color:var(--mute)}

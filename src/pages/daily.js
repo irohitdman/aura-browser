@@ -132,6 +132,7 @@ function card(it, h) {
 
 const find = (id) => activeItems().find(x => x.id === id);
 let tab = localStorage.getItem('daily.tab') || 'today';
+let dailyView = localStorage.getItem('daily.view') || 'ddr';
 let showSources = false;
 const off = new Set(JSON.parse(localStorage.getItem('daily.off') || '[]'));
 const visible = (it) => !off.has(it.src) && !(off.has('aura') && it.cat === 'pal');
@@ -212,18 +213,27 @@ function render() {
       </div>
     </section>
     <div class="dy-feed" id="dailyFeed">
-      <div class="dyh">
-        <div class="dyt"><h2>Daily Inspiration</h2><p class="dysub">${items.length} picks from Google Fonts, Awwwards, Brand New and Dribbble. Heart any pick to save it to your Library.</p></div>
+      <div class="ddr-bar">
+        <div class="ddr-left">
+          <div class="dyt"><h2>Daily Inspiration</h2></div>
+          <span class="ddr-hint">${dailyView === 'ddr' ? 'Powered by Designer Daily Report · Right-click or press ⌘S to save any item to Library' : `${items.length} picks · Heart any pick to save it to Library`}</span>
+        </div>
+        <div class="ddr-actions">
+          <button class="dtab ${dailyView === 'ddr' ? 'on' : ''}" data-dview="ddr">Designer Daily Report</button>
+          <button class="dtab ${dailyView === 'aura' ? 'on' : ''}" data-dview="aura">Aura Picks</button>
+          ${dailyView === 'ddr' ? `<button class="dref" data-open="https://app.designerdailyreport.com/" title="Open in full tab" aria-label="Open in full tab">${icon('ext', 14)}</button>` : ''}
+        </div>
       </div>
-      <nav class="dyn" aria-label="Daily sections">${tabs}<span class="dyr"><span class="dyupd">${esc(stamp)}</span>
-        <button class="dref" data-open="https://app.designerdailyreport.com/" title="Open full Designer Daily Report" aria-label="Open full Designer Daily Report" style="width:auto;padding:0 10px;gap:5px;display:inline-flex;font-size:11.5px">DDR ${icon('ext', 12)}</button>
-        <button class="dref" id="dailyRefresh" title="Refresh picks now" aria-label="Refresh picks now">${icon('reload', 14)}</button>
-        <button class="dsrcb ${showSources ? 'on' : ''}" id="srcBtn">${icon('sliders', 14)}Sources</button>
-        ${showSources ? `<div class="dpop" role="dialog" aria-label="Sources"><div class="hdr"><b>Sources</b><span>${srcs.filter(s => !off.has(s)).length} on</span></div>
-          ${srcs.map(s => `<button class="dsr ${off.has(s) ? '' : 'on'}" data-src="${s}">${mark(s)}<span><b>${esc(DSRC[s].name)}</b><small>${esc(DSRC[s].what)}</small></span><span class="tog"><i></i></span></button>`).join('')}
-          <p>Turn a source off and its picks leave Daily.</p></div>` : ''}</span></nav>
-      ${body}
-      <p class="dyf">Every pick links to where it came from; Aura keeps only a preview. Refreshes daily at 06:00 local time.</p>
+      ${dailyView === 'ddr'
+        ? `<iframe class="ddr-frame" src="https://app.designerdailyreport.com/" title="Designer Daily Report" allow="clipboard-write"></iframe>`
+        : `<nav class="dyn" aria-label="Daily sections">${tabs}<span class="dyr"><span class="dyupd">${esc(stamp)}</span>
+            <button class="dref" id="dailyRefresh" title="Refresh picks now" aria-label="Refresh picks now">${icon('reload', 14)}</button>
+            <button class="dsrcb ${showSources ? 'on' : ''}" id="srcBtn">${icon('sliders', 14)}Sources</button>
+            ${showSources ? `<div class="dpop" role="dialog" aria-label="Sources"><div class="hdr"><b>Sources</b><span>${srcs.filter(s => !off.has(s)).length} on</span></div>
+              ${srcs.map(s => `<button class="dsr ${off.has(s) ? '' : 'on'}" data-src="${s}">${mark(s)}<span><b>${esc(DSRC[s].name)}</b><small>${esc(DSRC[s].what)}</small></span><span class="tog"><i></i></span></button>`).join('')}
+              <p>Turn a source off and its picks leave Daily.</p></div>` : ''}</span></nav>
+          ${body}
+          <p class="dyf">Every pick links to where it came from; Aura keeps only a preview. Refreshes daily at 06:00 local time.</p>`}
     </div>`;
   const q = $('#q');
   if (q && document.hasFocus()) q.focus();
@@ -270,6 +280,13 @@ document.addEventListener('click', async (e) => {
     e.preventDefault(); e.stopPropagation();
     const h = un.dataset.unpin;
     setPins(tab, getPins(tab).filter(x => x !== h));
+    render();
+    return;
+  }
+  const dv = e.target.closest('[data-dview]');
+  if (dv) {
+    dailyView = dv.dataset.dview;
+    localStorage.setItem('daily.view', dailyView);
     render();
     return;
   }
