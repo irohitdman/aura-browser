@@ -38,8 +38,9 @@
 .dsrc .mono{width:13px;height:13px;font-size:6.5px;border-radius:3px}
 .dsv{position:absolute;top:12px;right:12px;height:22px;padding:0 8px 0 6px;border-radius:999px;background:#0B0B0B;color:#F2F2F2;box-shadow:0 0 0 1px rgba(255,255,255,.14);font-size:11px;display:flex;align-items:center;gap:4px}
 .dsv svg.i{width:12px !important;height:12px !important}
-.dwall{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;align-items:start}
-.dwall .dcard{margin-bottom:0}
+.dwall{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;align-items:stretch}
+.dwall .dcard{margin-bottom:0;height:100%}
+.dwall .th{height:185px !important}
 .dyf{color:var(--mute);font-size:11.5px;line-height:1.5;padding-top:16px;border-top:1px solid var(--line);max-width:80ch}
 
 /* thumbnails */
@@ -108,7 +109,7 @@
 .ddr-bar .ddr-left{display:flex;align-items:center;gap:10px}
 .ddr-bar .ddr-hint{font-size:12px;color:var(--mute)}
 .ddr-bar .ddr-actions{display:flex;align-items:center;gap:8px}
-.ddr-frame{width:100%;height:calc(100vh - 140px);min-height:760px;border:1px solid var(--line);border-radius:16px;background:#FFFFFF}
+.ddr-frame{width:100%;height:clamp(520px,calc(100vh - 140px),920px);border:1px solid var(--line);border-radius:16px;background:#FFFFFF}
 .dcur{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:var(--plate);border:1px solid var(--line);margin-bottom:4px}
 .dcur-lab{font-size:11.5px;color:var(--mute);font-weight:500;margin-right:4px}
 .dcur-pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;background:var(--well);border:1px solid var(--line);color:var(--ink);font-size:12px;text-decoration:none;cursor:pointer}
