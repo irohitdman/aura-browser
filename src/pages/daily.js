@@ -219,13 +219,13 @@ function render() {
           <button class="dtab ${dailyView === 'aura' ? 'on' : ''}" data-dview="aura">Aura Picks</button>
           <button class="dtab ${dailyView === 'ddr' ? 'on' : ''}" data-dview="ddr">Designer Daily Report</button>
           <button class="dtab ${dailyView === 'muzli' ? 'on' : ''}" data-dview="muzli">Muzli</button>
-          ${dailyView !== 'aura' ? `<button class="dref" data-open="${dailyView === 'muzli' ? 'https://app.muz.li/' : 'https://app.designerdailyreport.com/'}" title="Open in full tab" aria-label="Open in full tab">${icon('ext', 14)}</button>` : ''}
+          ${dailyView !== 'aura' ? `<button class="dref" data-open="${dailyView === 'muzli' ? 'https://me.muz.li/' : 'https://app.designerdailyreport.com/'}" title="Open in full tab" aria-label="Open in full tab">${icon('ext', 14)}</button>` : ''}
         </div>
       </div>
       ${dailyView === 'ddr'
         ? `<iframe class="ddr-frame" src="https://app.designerdailyreport.com/" title="Designer Daily Report" allow="clipboard-write"></iframe>`
         : dailyView === 'muzli'
-        ? `<iframe class="ddr-frame" src="https://app.muz.li/" title="Muzli" allow="clipboard-write"></iframe>`
+        ? `<iframe class="ddr-frame" src="https://me.muz.li/" title="Muzli" allow="clipboard-write"></iframe>`
         : `<nav class="dyn" aria-label="Daily sections">${tabs}<span class="dyr"><span class="dyupd">${esc(stamp)}</span>
             <button class="dref" id="dailyRefresh" title="Refresh picks now" aria-label="Refresh picks now">${icon('reload', 14)}</button>
             <button class="dsrcb ${showSources ? 'on' : ''}" id="srcBtn">${icon('sliders', 14)}Sources</button>
