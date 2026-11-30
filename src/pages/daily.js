@@ -187,7 +187,7 @@ function render() {
     body += `<div class="dwall">${list.map(it => card(it, it.h)).join('')}</div>`;
   }
 
-  const srcs = ['googlefonts', 'awwwards', 'brandnew', 'dribbble', 'aura'];
+  const srcs = ['googlefonts', 'onepagelove', 'httpster', 'awwwards', 'abduzeedo', 'brandnew', 'dribbble', 'aura'];
   const stamp = (liveData && liveData.updatedAt)
     ? 'Updated ' + new Date(liveData.updatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
     : DLIVE.stamp;

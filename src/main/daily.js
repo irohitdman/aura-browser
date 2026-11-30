@@ -35,6 +35,90 @@ async function fetchText(url, ms = 7000) {
   }
 }
 
+async function fetchOnePageLove() {
+  const xml = await fetchText('https://onepagelove.com/feed');
+  if (!xml) return [];
+  const items = [];
+  const re = /<item>([\s\S]*?)<\/item>/gi;
+  let m;
+  while ((m = re.exec(xml)) && items.length < 8) {
+    const block = m[1];
+    const rawTitle = stripTags((/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/i.exec(block) || [])[1] || '');
+    const title = rawTitle.replace(/^Website Inspiration:\s*/i, '').trim();
+    const link = stripTags((/<link>([\s\S]*?)<\/link>/i.exec(block) || [])[1] || '');
+    const imgMatch = /<img[^>]+src=["']([^"']+)["']/i.exec(block);
+    if (!title || !link) continue;
+    items.push({
+      id: 'opl_' + items.length,
+      cat: 'sites',
+      title: title.slice(0, 60),
+      src: 'onepagelove',
+      by: 'One Page Love · Fresh',
+      url: link,
+      host: 'onepagelove.com',
+      imageUrl: imgMatch ? imgMatch[1] : mshotUrl(link),
+      h: 185
+    });
+  }
+  return items;
+}
+
+async function fetchHttpster() {
+  const html = await fetchText('https://httpster.net/');
+  if (!html) return [];
+  const items = [];
+  const seen = new Set();
+  const re = /<a[^>]+href="(\/website\/[^"]+)"[^>]*>([\s\S]{0,400}?)<\/a>/gi;
+  let m;
+  while ((m = re.exec(html)) && items.length < 6) {
+    const slug = m[1];
+    if (seen.has(slug)) continue;
+    seen.add(slug);
+    const title = stripTags(m[2]) || slug.replace(/^\/website\//, '').replace(/[-/]+/g, ' ').trim();
+    if (!title || title.length < 2) continue;
+    const url = 'https://httpster.net' + slug;
+    items.push({
+      id: 'htp_' + items.length,
+      cat: 'sites',
+      title: title.slice(0, 60),
+      src: 'httpster',
+      by: 'Httpster · Fresh',
+      url,
+      host: 'httpster.net',
+      imageUrl: mshotUrl(url),
+      h: 185
+    });
+  }
+  return items;
+}
+
+async function fetchAbduzeedo() {
+  const xml = await fetchText('https://abduzeedo.com/rss.xml');
+  if (!xml) return [];
+  const items = [];
+  const re = /<item>([\s\S]*?)<\/item>/gi;
+  let m;
+  while ((m = re.exec(xml)) && items.length < 6) {
+    const block = m[1];
+    const title = stripTags((/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/i.exec(block) || [])[1] || '');
+    const link = stripTags((/<link>([\s\S]*?)<\/link>/i.exec(block) || [])[1] || '');
+    const imgMatch = /<(?:img|media:content|enclosure)[^>]+(?:src|url)=["']([^"']+)["']/i.exec(block);
+    if (!title || !link) continue;
+    items.push({
+      id: 'abz_' + items.length,
+      cat: 'brand',
+      title: title.slice(0, 72),
+      src: 'abduzeedo',
+      by: 'Abduzeedo · Fresh',
+      url: link,
+      host: 'abduzeedo.com',
+      imageUrl: imgMatch ? imgMatch[1] : mshotUrl(link),
+      h: 190
+    });
+  }
+  return items;
+}
+
 async function fetchBrandNew() {
   const xml = await fetchText('https://www.underconsideration.com/brandnew/feed');
   if (!xml) return [];
@@ -162,12 +246,28 @@ class DailyService {
     if (!force && this.cache.dateKey === key && Array.isArray(this.cache.items) && this.cache.items.length) {
       return this.cache;
     }
-    const [gf, aw, bn] = await Promise.all([
+    const [gf, opl, htp, aw, abz, bn] = await Promise.all([
       fetchGoogleFonts().catch(() => []),
+      fetchOnePageLove().catch(() => []),
+      fetchHttpster().catch(() => []),
       fetchAwwwards().catch(() => []),
+      fetchAbduzeedo().catch(() => []),
       fetchBrandNew().catch(() => [])
     ]);
-    const items = [...gf, ...aw, ...bn];
+    // Interleave website sources so Websites shows diverse inspiration, not a single site.
+    const sites = [];
+    const maxS = Math.max(opl.length, htp.length, aw.length);
+    for (let i = 0; i < maxS; i++) {
+      if (opl[i]) sites.push(opl[i]);
+      if (htp[i]) sites.push(htp[i]);
+      if (aw[i]) sites.push(aw[i]);
+    }
+    const seen = new Set();
+    const items = [...gf, ...sites, ...abz, ...bn].filter(it => {
+      if (!it || !it.url || seen.has(it.url)) return false;
+      seen.add(it.url);
+      return true;
+    });
     if (items.length) {
       const now = new Date();
       this.cache = {
