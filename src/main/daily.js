@@ -35,6 +35,27 @@ async function fetchText(url, ms = 7000) {
   }
 }
 
+async function fetchBestDesignsOnX() {
+  const txt = await fetchText('https://bestdesignsonx.com/api/og-images?limit=8');
+  if (!txt) return [];
+  try {
+    const json = JSON.parse(txt);
+    return (json.items || []).slice(0, 8).map((it, idx) => ({
+      id: 'bdx_' + (it.id || idx),
+      cat: 'sites',
+      title: String(it.title || 'Featured Site').slice(0, 60),
+      src: 'bestdesigns',
+      by: 'Designer Daily · Fresh',
+      url: it.siteUrl || 'https://bestdesignsonx.com/',
+      host: (() => { try { return new URL(it.siteUrl).hostname.replace(/^www\./, ''); } catch (_) { return 'bestdesignsonx.com'; } })(),
+      imageUrl: it.image || mshotUrl(it.siteUrl),
+      h: 185
+    }));
+  } catch (_) {
+    return [];
+  }
+}
+
 async function fetchOnePageLove() {
   const xml = await fetchText('https://onepagelove.com/feed');
   if (!xml) return [];
@@ -246,8 +267,9 @@ class DailyService {
     if (!force && this.cache.dateKey === key && Array.isArray(this.cache.items) && this.cache.items.length) {
       return this.cache;
     }
-    const [gf, opl, htp, aw, abz, bn] = await Promise.all([
+    const [gf, bdx, opl, htp, aw, abz, bn] = await Promise.all([
       fetchGoogleFonts().catch(() => []),
+      fetchBestDesignsOnX().catch(() => []),
       fetchOnePageLove().catch(() => []),
       fetchHttpster().catch(() => []),
       fetchAwwwards().catch(() => []),
@@ -256,8 +278,9 @@ class DailyService {
     ]);
     // Interleave website sources so Websites shows diverse inspiration, not a single site.
     const sites = [];
-    const maxS = Math.max(opl.length, htp.length, aw.length);
+    const maxS = Math.max(bdx.length, opl.length, htp.length, aw.length);
     for (let i = 0; i < maxS; i++) {
+      if (bdx[i]) sites.push(bdx[i]);
       if (opl[i]) sites.push(opl[i]);
       if (htp[i]) sites.push(htp[i]);
       if (aw[i]) sites.push(aw[i]);

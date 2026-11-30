@@ -1,6 +1,7 @@
 // Daily snapshot: picks fetched 26 Nov 2026, 11:20 IST, from the v3.5 Daily design.
 const DSRC = {
   googlefonts: { name: 'Google Fonts', host: 'fonts.google.com', what: 'Newest typefaces, live', icon: 'googlefonts' },
+  bestdesigns: { name: 'Designer Daily', host: 'bestdesignsonx.com', what: 'Curated websites & portfolios, live', mono: 'DD' },
   onepagelove: { name: 'One Page Love', host: 'onepagelove.com', what: 'Landing pages & sites, live', mono: 'OP' },
   httpster: { name: 'Httpster', host: 'httpster.net', what: 'Curated web design, live', mono: 'Ht' },
   awwwards: { name: 'Awwwards', host: 'awwwards.com', what: 'Sites of the Day, live', mono: 'Aw' },

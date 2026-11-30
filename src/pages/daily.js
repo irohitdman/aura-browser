@@ -187,7 +187,7 @@ function render() {
     body += `<div class="dwall">${list.map(it => card(it, it.h)).join('')}</div>`;
   }
 
-  const srcs = ['googlefonts', 'onepagelove', 'httpster', 'awwwards', 'abduzeedo', 'brandnew', 'dribbble', 'aura'];
+  const srcs = ['googlefonts', 'bestdesigns', 'onepagelove', 'httpster', 'awwwards', 'abduzeedo', 'brandnew', 'dribbble', 'aura'];
   const stamp = (liveData && liveData.updatedAt)
     ? 'Updated ' + new Date(liveData.updatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
     : DLIVE.stamp;
@@ -216,6 +216,7 @@ function render() {
         <div class="dyt"><h2>Daily Inspiration</h2><p class="dysub">${items.length} picks from Google Fonts, Awwwards, Brand New and Dribbble. Heart any pick to save it to your Library.</p></div>
       </div>
       <nav class="dyn" aria-label="Daily sections">${tabs}<span class="dyr"><span class="dyupd">${esc(stamp)}</span>
+        <button class="dref" data-open="https://app.designerdailyreport.com/" title="Open full Designer Daily Report" aria-label="Open full Designer Daily Report" style="width:auto;padding:0 10px;gap:5px;display:inline-flex;font-size:11.5px">DDR ${icon('ext', 12)}</button>
         <button class="dref" id="dailyRefresh" title="Refresh picks now" aria-label="Refresh picks now">${icon('reload', 14)}</button>
         <button class="dsrcb ${showSources ? 'on' : ''}" id="srcBtn">${icon('sliders', 14)}Sources</button>
         ${showSources ? `<div class="dpop" role="dialog" aria-label="Sources"><div class="hdr"><b>Sources</b><span>${srcs.filter(s => !off.has(s)).length} on</span></div>
