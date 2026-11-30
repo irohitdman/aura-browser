@@ -139,6 +139,7 @@ class Library {
     this.root = path.join(dir(), 'library');
     fs.mkdirSync(this.root, { recursive: true });
     this.index = new JsonStore('library', { saves: [], boards: [] });
+    this.trash = new Map();
   }
   all() { return this.index.data.saves.map(enrichSave); }
   get(id) { const hit = this.index.data.saves.find(s => s.id === id); return hit ? enrichSave(hit) : undefined; }
@@ -178,12 +179,29 @@ class Library {
   }
 
   remove(id) {
-    const i = this.all().findIndex(s => s.id === id);
+    const saves = this.index.data.saves;
+    const i = saves.findIndex(s => s.id === id);
     if (i < 0) return false;
-    this.all().splice(i, 1);
+    const [rec] = saves.splice(i, 1);
     this.index.save();
-    fs.rm(path.join(this.root, id), { recursive: true, force: true }, () => {});
+    const timer = setTimeout(() => {
+      this.trash.delete(id);
+      fs.rm(path.join(this.root, id), { recursive: true, force: true }, () => {});
+    }, 6500);
+    this.trash.set(id, { rec, index: i, timer });
     return true;
+  }
+
+  restore(id) {
+    const entry = this.trash.get(id);
+    if (!entry) return null;
+    clearTimeout(entry.timer);
+    this.trash.delete(id);
+    const list = this.index.data.saves;
+    const idx = Math.max(0, Math.min(list.length, entry.index));
+    list.splice(idx, 0, entry.rec);
+    this.index.save();
+    return enrichSave(entry.rec);
   }
 
   // "Describe it, any words": every word has to match something about the save.

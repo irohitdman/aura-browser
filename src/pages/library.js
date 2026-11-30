@@ -106,14 +106,17 @@ function thumb(s) {
   if (s.kind === 'type' && !s.hasShot) {
     const fam = (s.type && s.type.stack) || 'Geist, sans-serif';
     const wt = (s.type && s.type.weight) || 500;
-    return `<span class="t type" style="font-family:${esc(fam)};font-weight:${esc(wt)}">Aa</span>`;
+    return `<span class="t type" style="font-family:${esc(fam)};font-weight:${esc(wt)};font-size:22px;padding:14px;text-align:center;line-height:1.15">${esc(cardTitle(s))}</span>`;
+  }
+  if (s.kind === 'image' && !s.hasShot && s.image && s.image.src) {
+    return `<span class="t" style="padding:0"><img src="${esc(s.image.src)}" alt="" style="width:100%;height:100%;object-fit:cover"></span>`;
   }
   if (s.kind === 'illustration' && !s.hasShot && s.illustration && s.illustration.svgDataUri) {
     return `<span class="t" style="padding:18px"><img src="${esc(s.illustration.svgDataUri)}" alt="" style="max-width:100%;max-height:100%;object-fit:contain"></span>`;
   }
-  if ((s.kind === 'website' || s.kind === 'page' || s.kind === 'area' || s.kind === 'image') && s.previewSvg && !s.hasShot) {
+  if ((s.kind === 'website' || s.kind === 'page' || s.kind === 'area' || s.kind === 'image') && !s.hasShot && (s.mshotUrl || s.previewSvg)) {
     const pill = s.kind === 'website' && s.website && s.website.category ? `<span class="cat-pill">${esc(s.website.category)}</span>` : '';
-    return `<span class="t" style="padding:0"><img src="${esc(s.previewSvg)}" alt="" style="width:100%;height:100%;object-fit:cover">${pill}</span>`;
+    return `<span class="t" style="padding:0"><img src="${esc(s.mshotUrl || s.previewSvg)}" alt="" style="width:100%;height:100%;object-fit:cover">${pill}</span>`;
   }
   if (!s.hasShot && s.look && s.look.colours && s.look.colours.length) {
     const pill = s.kind === 'website' && s.website && s.website.category ? `<span class="cat-pill">${esc(s.website.category)}</span>` : '';
@@ -153,7 +156,11 @@ function renderSiteFaces(faces) {
     const prof = f.profile || {};
     const href = f.url || prof.url || '';
     const tag = prof.classification ? ` · ${prof.classification}` : '';
-    return `<div class="face"><span class="s" style="font-family:${esc(f.stack)};font-weight:${esc(f.weight)}">${esc(f.family)}</span><div class="d"><span>${esc(f.role || 'Body')}${esc(tag)}</span>${href ? `<a class="flink" href="${esc(href)}" data-open="${esc(href)}">Typeface ${icon('ext', 11)}</a>` : `<span>${esc(f.licence || '')}</span>`}</div></div>`;
+    const alts = (prof.freeAlternatives || []).filter(Boolean);
+    const altHtml = alts.length && !/Google Fonts|Open source|System/i.test(f.licence || '')
+      ? `<div class="falts"><span>Free alt:</span>${alts.map(a => { const nm = typeof a === 'string' ? a : a.name; const u = (typeof a === 'object' && a.url) ? a.url : `https://fonts.google.com/?query=${encodeURIComponent(nm)}`; return `<a class="flink" href="#" data-open="${esc(u)}">${esc(nm)}</a>`; }).join('')}</div>`
+      : '';
+    return `<div class="face"><span class="s" style="font-family:${esc(f.stack)};font-weight:${esc(f.weight)}">${esc(f.family)}</span><div class="d"><span>${esc(f.role || 'Body')}${esc(tag)}</span>${href ? `<a class="flink" href="${esc(href)}" data-open="${esc(href)}">${esc(prof.foundry || 'Typeface')} ${icon('ext', 11)}</a>` : `<span>${esc(f.licence || '')}</span>`}</div>${altHtml}</div>`;
   }).join('')}</div>`;
 }
 
@@ -276,6 +283,32 @@ function openSnapshotModal(s) {
   $('#shotModal').classList.add('on');
 }
 
+let toastTimer = null, lastDeletedId = null;
+function showUndoToast(id, label) {
+  lastDeletedId = id;
+  $('#toastMsg').textContent = `Deleted "${(label || 'item').slice(0, 32)}"`;
+  $('#toast').classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('#toast').classList.remove('on'); lastDeletedId = null; }, 6000);
+}
+async function deleteItem(id) {
+  if (!id) return;
+  const item = data && data.saves && data.saves.find(x => x.id === id);
+  await A.call('lib:remove', { id });
+  if (sel === id) { sel = null; history.replaceState(null, '', '#'); }
+  await load();
+  showUndoToast(id, item ? cardTitle(item) : 'item');
+}
+$('#toastUndo').addEventListener('click', async () => {
+  if (!lastDeletedId) return;
+  const id = lastDeletedId;
+  clearTimeout(toastTimer);
+  $('#toast').classList.remove('on');
+  lastDeletedId = null;
+  await A.call('lib:restore', { id });
+  await load();
+});
+
 let t = null;
 document.addEventListener('input', (e) => {
   if (e.target.id === 'q') { clearTimeout(t); t = setTimeout(load, 120); }
@@ -292,10 +325,7 @@ document.addEventListener('click', async (e) => {
   const dl = e.target.closest('[data-del]');
   if (dl) {
     e.stopPropagation();
-    const id = dl.dataset.del;
-    await A.call('lib:remove', { id });
-    if (sel === id) { sel = null; history.replaceState(null, '', '#'); }
-    return load();
+    return deleteItem(dl.dataset.del);
   }
   const c = e.target.closest('.card[data-id]');
   if (c) { sel = sel === c.dataset.id ? null : c.dataset.id; history.replaceState(null, '', sel ? '#' + sel : '#'); return draw(); }
@@ -325,7 +355,7 @@ document.addEventListener('click', async (e) => {
     const res = await A.call('lib:export', { id: sel, format: 'png' });
     if (res && res.url) triggerDownload(res.url, res.filename || 'snapshot.png');
   }
-  if (a.dataset.act === 'del') { await A.call('lib:remove', { id: sel }); sel = null; history.replaceState(null, '', '#'); load(); }
+  if (a.dataset.act === 'del') { return deleteItem(sel); }
 });
 $('#modalClose').addEventListener('click', () => $('#shotModal').classList.remove('on'));
 $('#shotModal').addEventListener('click', (e) => { if (e.target === $('#shotModal')) $('#shotModal').classList.remove('on'); });

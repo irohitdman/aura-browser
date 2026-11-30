@@ -29,7 +29,8 @@ test('typefaceProfile synthesizes clean fallback metadata for unknown font famil
   assert.equal(custom.classification, 'Serif');
   assert.ok(custom.tags.includes('Serif'));
   assert.ok(custom.pairings.length >= 2);
-  assert.ok(custom.url.includes('fontsinuse.com'));
+  assert.ok(custom.url.startsWith('https://'));
+  assert.ok(Array.isArray(custom.freeAlternatives) && custom.freeAlternatives.length >= 2);
 });
 
 test('classifyWebsite categorizes domains and produces an AI visual look summary', () => {

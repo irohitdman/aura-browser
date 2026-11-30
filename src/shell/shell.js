@@ -90,6 +90,8 @@ function applyTheme(t) {
   const map = { body: 'body', plate: 'plate', key: 'key', keylit: 'keylit', keyhov: 'keyhov', well: 'well', alu: 'alu', ink: 'ink', mute: 'mute', line: 'line', accent: 'accent', accent30: 'accent30', onaccent: 'onaccent', pop: 'pop', savebg: 'savebg', savefg: 'savefg', savehi: 'savehi' };
   for (const k in map) if (t[k]) r.setProperty('--' + map[k], t[k]);
   document.body.classList.toggle('lightmode', !!t.light);
+  document.body.classList.toggle('ts-normal', t.textSize === 'normal');
+  document.body.classList.toggle('ts-large', t.textSize === 'large');
 }
 
 // ---------- sidebar ----------
@@ -132,9 +134,16 @@ function renderSide() {
     if (f.open) h += `<div class="fkids" data-folder="${f.id}">${f.items.length ? f.items.map(it => rowHtml(it, 'folder', f.id)).join('') : '<span class="fempty">Drag tabs here</span>'}</div>`;
     h += `</div>`;
   }
-  h += `<div class="list today" data-drop="today"><div class="lab"><span>Today</span><span>${S.today.length}</span></div>`;
-  h += S.today.map(it => rowHtml(it, 'today')).join('');
+  const webToday = S.today.filter(it => !/^aura:/i.test(it.url || ''));
+  const sysToday = S.today.filter(it => /^aura:/i.test(it.url || ''));
+  h += `<div class="list today" data-drop="today"><div class="lab"><span>Today</span><span>${webToday.length}</span></div>`;
+  h += webToday.map(it => rowHtml(it, 'today')).join('');
   h += `<button class="newt" data-act="newtab">${icon('plus', 17)}<span>New tab</span><kbd>${isMac ? '⌘T' : 'Ctrl+T'}</kbd></button></div>`;
+  if (sysToday.length) {
+    h += `<div class="list sys-list"><div class="lab"><span>System</span><span>${sysToday.length}</span></div>`;
+    h += sysToday.map(it => rowHtml(it, 'today')).join('');
+    h += `</div>`;
+  }
   put($('#scroll'), 'scroll', h);
   const inp = document.querySelector('.frename');
   if (inp && document.activeElement !== inp) { inp.focus(); inp.select(); }
@@ -159,7 +168,13 @@ function renderStrip() {
   if (S.pins.length) h += `<span class="sep"></span>`;
   S.folders.forEach(f => { h += `<div class="sfold"><button class="fic" data-act="folder" data-id="${f.id}" title="${esc(f.name)}">${icon(f.open ? 'folderOpen' : 'folder', 18)}</button>${f.open ? f.items.map(it => k(it)).join('') : ''}</div>`; });
   if (S.folders.length) h += `<span class="sep"></span>`;
-  S.today.forEach(it => { h += k(it); });
+  const webToday = S.today.filter(it => !/^aura:/i.test(it.url || ''));
+  const sysToday = S.today.filter(it => /^aura:/i.test(it.url || ''));
+  webToday.forEach(it => { h += k(it); });
+  if (sysToday.length) {
+    if (webToday.length) h += `<span class="sep"></span>`;
+    sysToday.forEach(it => { h += k(it); });
+  }
   h += `<button class="tkey" data-act="newtab" title="New tab">${icon('plus', 18)}</button></div>`;
   h += `<div class="sspaces">${S.spaces.map(sp => `<button class="spi ${sp.id === S.active ? 'on' : ''}" data-act="space" data-id="${sp.id}" title="${esc(sp.name)}">${icon(sp.icon, 19)}</button>`).join('')}</div>`;
   h += `<button class="sbk" data-act="nmenu" title="New">${icon('plus', 18)}</button>`;
@@ -221,6 +236,7 @@ function renderBar() {
         <div class="dock quiet" aria-label="Browser pages">
           <button class="key ${internalOf(p.url) === 'downloads' ? 'on' : ''}" data-act="downloads" data-tip="Downloads" data-kbd="${isMac ? '⌥⌘L' : ''}" title="Downloads  ${isMac ? '⌥⌘L' : ''}">${icon('download', 18)}${S.rt.downloads ? '<span class="badge"></span>' : ''}</button>
           <button class="key ${internalOf(p.url) === 'settings' ? 'on' : ''}" data-act="settings" data-tip="Extensions & Settings" data-kbd="${isMac ? '⌘,' : ''}" title="Extensions & Settings  ${isMac ? '⌘,' : ''}">${icon('gear', 18)}</button>
+          <button class="key ${pop === 'moreMenu' ? 'on' : ''}" data-act="moreMenu" data-tip="Zoom, Help & More" title="Zoom, Help & More">${icon('more', 18)}</button>
         </div>
       </div>
     </div>
@@ -256,11 +272,13 @@ function renderPanel() {
     const picked = S.rt && S.rt.pickedCode;
     const c = (look && look.code) || {};
     const vars = Object.entries((look && look.vars) || {}).slice(0, 14);
+    const tokensBlock = vars.length
+      ? `:root {\n${vars.map(([k, v]) => `  ${k}: ${v};`).join('\n')}\n}`
+      : (look && look.colours ? `:root {\n${look.colours.map((cl, i) => `  --${cl.role.toLowerCase().replace(/[^a-z]+/g, '-')}-${i + 1}: ${cl.hex};`).join('\n')}\n}` : '');
+    const rulesBlock = c.cssRules ? `\n\n${c.cssRules}` : '';
     const cssText = picked && picked.styles
       ? `${picked.selector} {\n  display: ${picked.styles.display};\n  font-family: ${picked.styles.fontFamily};\n  font-size: ${picked.styles.fontSize};\n  color: ${picked.styles.color};\n  background: ${picked.styles.background};\n  padding: ${picked.styles.padding};\n  border-radius: ${picked.styles.borderRadius};\n}`
-      : (vars.length
-        ? `:root {\n${vars.map(([k, v]) => `  ${k}: ${v};`).join('\n')}\n}`
-        : (look && look.colours ? `:root {\n${look.colours.map((cl, i) => `  --${cl.role.toLowerCase().replace(/[^a-z]+/g, '-')}-${i + 1}: ${cl.hex};`).join('\n')}\n}` : '/* No tokens extracted */'));
+      : ((tokensBlock + rulesBlock).trim() || '/* No CSS rules extracted */');
     const domText = (picked && picked.html) || c.domTree || '/* Reading live DOM from page… */';
     const comp = (picked && picked.styles) ? {
       fontFamily: picked.styles.fontFamily,
@@ -274,8 +292,8 @@ function renderPanel() {
     put($('#panel'), 'panel', `${hd}
       <div class="body">
         <div><h2>${picked ? esc(picked.selector) : 'DOM Structure'}<em>${picked ? `${picked.width} × ${picked.height}` : esc((look && look.host) || 'page')}</em></h2><pre class="codebox">${esc(domText)}</pre><button class="btn" style="margin-top:8px;width:100%" data-act="copy" data-text="${esc(domText)}">${icon('copy', 14)}Copy HTML</button></div>
-        <div><h2>${picked ? 'Computed CSS' : 'CSS Tokens'}</h2><pre class="codebox">${esc(cssText)}</pre><button class="btn" style="margin-top:8px;width:100%" data-act="copy" data-text="${esc(cssText)}">${icon('copy', 14)}Copy CSS</button></div>
-        <div><h2>Computed</h2><div class="vals"><div>Font<b>${esc(comp.fontFamily)}</b></div><div>Ground<b>${esc(comp.background)}</b></div><div>Radius<b>${esc(comp.radius)}</b></div></div></div>
+        <div><h2>${picked ? 'Computed CSS' : 'Stylesheet & Tokens'}</h2><pre class="codebox">${esc(cssText)}</pre><button class="btn" style="margin-top:8px;width:100%" data-act="copy" data-text="${esc(cssText)}">${icon('copy', 14)}Copy CSS</button></div>
+        <div><h2>Computed</h2><div class="vals"><div>Font<b>${esc(comp.fontFamily)}</b></div><div>Ground<b>${esc(comp.background)}</b></div><div>Radius<b>${esc(comp.radius)}</b></div></div><button class="btn" style="margin-top:10px;width:100%" data-act="devtools">Open Chrome DevTools</button></div>
       </div>`);
     return;
   }
@@ -291,7 +309,7 @@ function renderPanel() {
     if (a && a.loading) {
       bodyHtml += `<div class="auracard"><div class="ak"><span>${esc(a.title || 'Aura Farming')}</span><span>Thinking…</span></div>${a.text ? `<div class="aq">“${esc(a.text)}”</div>` : ''}<div class="ares">Reading page and querying AI…</div></div>`;
     } else if (a && a.error) {
-      bodyHtml += `<div class="auracard"><div class="ak"><span>${esc(a.title || 'Aura Farming')}</span></div><div class="aerr">${esc(a.error)}</div><button class="btn" data-act="settings">Open AI Settings</button></div>`;
+      bodyHtml += `<div class="auracard"><div class="ak"><span>${esc(a.title || 'Aura Farming')}</span></div><div class="aerr">${esc(a.error)}</div><button class="btn" data-act="aiSettings">Open AI Settings</button></div>`;
     } else if (a && a.result) {
       bodyHtml += `<div class="auracard"><div class="ak"><span>${esc(a.title || 'Aura Farming')}</span><span>${esc(a.mode || 'summary')}</span></div>${a.text ? `<div class="aq">“${esc(a.text)}”</div>` : ''}<div class="ares">${esc(a.result)}</div>${a.text ? `<div class="aurachips"><button class="achip" data-act="auraSel" data-sact="explain">Explain</button><button class="achip" data-act="auraSel" data-sact="summarize">Summarize</button><button class="achip" data-act="auraSel" data-sact="translate">Translate</button></div>` : ''}</div>`;
     } else {
@@ -333,9 +351,14 @@ function renderPanel() {
   const rawFaces = (picked && picked.areaFonts && picked.areaFonts.length) ? picked.areaFonts : ((look && look.faces) || []);
   const colours = rawCols.map(c => `<button class="col" data-act="copy" data-text="${esc(c.hex)}" title="Copy ${esc(c.hex)}"><i style="background:${esc(c.hex)}"></i><b>${esc(c.hex.slice(1))}</b><span>${esc(c.role)}</span></button>`).join('');
   const faces = rawFaces.map(f => {
-    const link = faceUrl(f);
-    const linkLabel = /Google Fonts/i.test(f.licence || '') ? 'Google Fonts' : (f.sourceUrl ? 'Font file' : 'Typeface');
-    return `<div class="face"><div class="fh"><span class="s" style="font-family:${esc(f.stack)};font-weight:${esc(f.weight)}">${esc(f.family)}</span>${link ? `<button class="flink" data-act="openUrl" data-url="${esc(link)}" title="Open ${esc(link)}">${esc(linkLabel)}${icon('ext', 11)}</button>` : ''}</div><div class="d"><span>${esc(f.role)}, ${esc(f.weight)}, ${esc(f.size)}</span><span>${esc(f.licence || '')}</span></div></div>`;
+    const prof = f.profile || {};
+    const link = prof.url || faceUrl(f);
+    const linkLabel = /Google Fonts/i.test(f.licence || '') ? 'Google Fonts' : (prof.foundry || (f.sourceUrl ? 'Font file' : 'Typeface'));
+    const alts = (prof.freeAlternatives || []).filter(Boolean);
+    const altHtml = alts.length && !/Google Fonts|Open source|System/i.test(f.licence || '')
+      ? `<div class="falts"><span>Free alt:</span>${alts.map(a => { const nm = typeof a === 'string' ? a : a.name; const u = (typeof a === 'object' && a.url) ? a.url : `https://fonts.google.com/?query=${encodeURIComponent(nm)}`; return `<button class="flink" data-act="openUrl" data-url="${esc(u)}">${esc(nm)}</button>`; }).join('')}</div>`
+      : '';
+    return `<div class="face"><div class="fh"><span class="s" style="font-family:${esc(f.stack)};font-weight:${esc(f.weight)}">${esc(f.family)}</span>${link ? `<button class="flink" data-act="openUrl" data-url="${esc(link)}" title="Open ${esc(link)}">${esc(linkLabel)}${icon('ext', 11)}</button>` : ''}</div><div class="d"><span>${esc(f.role)}, ${esc(f.weight)}, ${esc(f.size)}</span><span>${esc(f.licence || '')}</span></div>${altHtml}</div>`;
   }).join('');
   put($('#panel'), 'panel', `${hd}
     <div class="body">
@@ -413,17 +436,21 @@ async function openPop(id) {
   pop = id;
   if (id === 'saveMenu') renderSaveMenu();
   if (id === 'nmenu') renderNMenu();
+  if (id === 'moreMenu') renderMoreMenu();
   if (id === 'spaceEd') renderSpaceEd();
   const el = document.getElementById(id);
   if (id === 'nmenu' || id === 'spaceEd') {
     Object.assign(el.style, S.ui.sidebar === 'icons' ? { left: '60px', bottom: '12px' } : { left: '12px', bottom: '54px' });
+  }
+  if (id === 'moreMenu') {
+    Object.assign(el.style, { right: '12px', top: ((S && S.frame && S.frame.barH) || 46) + 'px', left: 'auto', bottom: 'auto' });
   }
   await act('overlay', { on: true });
   el.classList.add('on');
   layout();
   if (id === 'cmd') { const i = $('#cmdIn'); i.focus(); i.select(); }
   if (id === 'spaceEd') { const i = $('#spName'); if (i) { i.focus(); i.select(); } }
-  if (['saveMenu', 'nmenu'].includes(id)) el.querySelector('button').focus();
+  if (['saveMenu', 'nmenu', 'moreMenu'].includes(id)) el.querySelector('button').focus();
 }
 function hidePop() { if (pop) document.getElementById(pop).classList.remove('on'); }
 function closePop(keepOverlay) {
@@ -451,6 +478,20 @@ function renderNMenu() {
   const r = (a, ic, b, k) => `<button class="mrow simple" data-act="run" data-action="${a}"><span class="ic">${icon(ic, 16)}</span><span><b>${b}</b></span>${k ? `<kbd>${k}</kbd>` : ''}</button>`;
   $('#nmenu').innerHTML = r('cmd:newtab', 'plus', 'New tab', '⌘T') + r('cmd:newfolder', 'folder', 'New folder', '') + r('newspace', 'star', 'New Space', '⌘⇧N') + '<hr>' +
     r('open:aura://library/', 'library', 'Library', '⌘⇧O') + r('open:aura://history/', 'clock', 'History', '⌘Y') + r('open:aura://downloads/', 'download', 'Downloads', '⌥⌘L') + r('open:aura://settings/', 'gear', 'Settings', '⌘,');
+}
+function renderMoreMenu() {
+  const z = (S && S.page && S.page.zoom) || 100;
+  const r = (a, ic, b, k) => `<button class="mrow simple" data-act="${a}"><span class="ic">${icon(ic, 16)}</span><span><b>${b}</b></span>${k ? `<kbd>${k}</kbd>` : ''}</button>`;
+  $('#moreMenu').innerHTML = `<div class="zoom-row"><span class="ic">${icon('search', 15)}</span><b>Zoom</b>
+    <div class="zoom-ctrls"><button class="zbtn" data-act="zoomOut" title="Zoom out (⌘-)">−</button><button class="zval" data-act="zoomReset" title="Reset zoom (⌘0)">${z}%</button><button class="zbtn" data-act="zoomIn" title="Zoom in (⌘+)">+</button></div>
+    <button class="zbtn" data-act="fullscreen" title="Toggle fullscreen">${icon('split', 14)}</button></div><hr>` +
+    r('findOpen', 'search', 'Find in page…', isMac ? '⌘F' : 'Ctrl+F') +
+    r('print', 'camera', 'Print…', isMac ? '⌘P' : 'Ctrl+P') +
+    r('devtools', 'code', 'Developer Tools', isMac ? '⌥⌘I' : 'F12') + '<hr>' +
+    r('shortcuts', 'info', 'Keyboard shortcuts', '') +
+    r('about', 'sparkles', 'What’s new & About Aura', '') +
+    r('feedback', 'help', 'Request feature / Report issue…', '') +
+    r('settings', 'gear', 'Settings', isMac ? '⌘,' : '');
 }
 
 // Create or edit a Space: name, icon, colour and tint. Editing previews live.
@@ -545,7 +586,7 @@ function stopFind() { findOn = false; act('findStop'); renderBar(); }
 // ---------- events ----------
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
-  if (pop && !e.target.closest('.pop') && !(b && ['saveMenu', 'nmenu'].includes(b.dataset.act))) { closePop(); if (!b) return; }
+  if (pop && !e.target.closest('.pop') && !(b && ['saveMenu', 'nmenu', 'moreMenu'].includes(b.dataset.act))) { closePop(); if (!b) return; }
   if (!b) return;
   const a = b.dataset.act, id = b.dataset.id;
   switch (a) {
@@ -559,7 +600,19 @@ document.addEventListener('click', (e) => {
     case 'history': act('internal', { page: 'history' }); break;
     case 'openUrl': if (b.dataset.url) act('navigate', { url: b.dataset.url, newTab: true }); break;
     case 'downloads': act('internal', { page: 'downloads' }); break;
-    case 'settings': act('internal', { page: 'settings' }); break;
+    case 'settings': act('internal', { page: 'settings' }); closePop(); break;
+    case 'aiSettings': act('internal', { page: 'settings', hash: '#ai' }); closePop(); break;
+    case 'shortcuts': act('internal', { page: 'settings', hash: '#shortcuts' }); closePop(); break;
+    case 'about': act('internal', { page: 'settings', hash: '#about' }); closePop(); break;
+    case 'feedback': act('internal', { page: 'settings', hash: '#feedback' }); closePop(); break;
+    case 'moreMenu': openPop('moreMenu'); break;
+    case 'zoomIn': act('zoom', { delta: 0.5 }); break;
+    case 'zoomOut': act('zoom', { delta: -0.5 }); break;
+    case 'zoomReset': act('zoom', { delta: 0 }); break;
+    case 'fullscreen': act('fullscreen'); closePop(); break;
+    case 'print': closePop(); act('print'); break;
+    case 'findOpen': closePop(); act('findOpen'); break;
+    case 'devtools': closePop(); act('devtools'); break;
     case 'back': act('back'); break;
     case 'forward': act('forward'); break;
     case 'reload': act('reload'); break;

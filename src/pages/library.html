@@ -105,6 +105,12 @@ textarea:focus { border-color: var(--accent); }
   aside.on { width: min(396px, 94vw); transform: translateX(0); visibility: visible; pointer-events: auto; box-shadow: -6px 0 18px rgba(0,0,0,.06); transition: transform .22s cubic-bezier(.22,.8,.24,1), visibility 0s linear 0s; }
   .det { width: 100%; }
 }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(16px); background: var(--plate); border: 1px solid var(--line); box-shadow: var(--pop); color: var(--ink); border-radius: 12px; padding: 10px 14px; display: flex; align-items: center; gap: 12px; font-size: 13px; z-index: 60; opacity: 0; pointer-events: none; transition: opacity .18s ease, transform .18s ease; }
+.toast.on { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+.toast .undo { color: var(--accent); font-weight: 600; padding: 4px 10px; border-radius: 7px; background: var(--key); }
+.toast .undo:hover { background: var(--keylit); }
+.falts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; font-size: 11px; color: var(--mute); }
+.falts .flink { font-size: 11px; padding: 2px 7px; border-radius: 6px; background: var(--key); }
 </style>
 </head>
 <body>
@@ -123,6 +129,7 @@ textarea:focus { border-color: var(--accent); }
     <div class="modal-body" id="modalBody"></div>
   </div>
 </div>
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button class="undo" id="toastUndo">Undo</button></div>
 <script src="common.js"></script>
 <script src="library.js"></script>
 </body>

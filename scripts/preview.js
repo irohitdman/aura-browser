@@ -989,8 +989,36 @@ const PAGE_SHIM = `
       }
       if (type === 'lib:remove') {
         const pd = window.parent.__PREVIEW_DATA__;
-        if (pd && pd.saves) { pd.saves = pd.saves.filter(s => s.id !== arg.id); await window.parent.__PREVIEW_PUSH__(); }
+        if (pd && pd.saves) {
+          pd.__trash = pd.__trash || {};
+          const idx = pd.saves.findIndex(s => s.id === arg.id);
+          if (idx >= 0) { pd.__trash[arg.id] = pd.saves[idx]; pd.saves.splice(idx, 1); }
+          await window.parent.__PREVIEW_PUSH__();
+        }
         return true;
+      }
+      if (type === 'lib:restore') {
+        const pd = window.parent.__PREVIEW_DATA__;
+        if (pd && pd.__trash && pd.__trash[arg.id]) {
+          pd.saves.unshift(pd.__trash[arg.id]);
+          delete pd.__trash[arg.id];
+          await window.parent.__PREVIEW_PUSH__();
+          return pd.saves[0];
+        }
+        return null;
+      }
+      if (type === 'daily:data' || type === 'daily:refresh') return null;
+      if (type === 'daily:suggest') {
+        const q = String((arg && arg.q) || '').toLowerCase();
+        if (!q) return [];
+        const pop = [
+          { kind: 'popular', title: 'YouTube', url: 'https://www.youtube.com', host: 'youtube.com', sub: 'youtube.com' },
+          { kind: 'popular', title: 'Spotify', url: 'https://open.spotify.com', host: 'open.spotify.com', sub: 'open.spotify.com' },
+          { kind: 'popular', title: 'Facebook', url: 'https://www.facebook.com', host: 'facebook.com', sub: 'facebook.com' },
+          { kind: 'popular', title: 'GitHub', url: 'https://github.com', host: 'github.com', sub: 'github.com' },
+          { kind: 'popular', title: 'Figma', url: 'https://www.figma.com', host: 'figma.com', sub: 'figma.com' }
+        ];
+        return pop.filter(x => x.title.toLowerCase().includes(q) || x.host.includes(q));
       }
       if (type === 'daily:saved') {
         const pd = window.parent.__PREVIEW_DATA__;

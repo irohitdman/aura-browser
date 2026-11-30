@@ -32,7 +32,7 @@ class Browser {
   sp(id = this.d.active) { if (!this.d.sp[id]) this.d.sp[id] = emptySpace(); return this.d.sp[id]; }
   theme(spaceId = this.d.active) {
     const mode = this.d.ui.theme === 'system' ? (require('electron').nativeTheme.shouldUseDarkColors ? 'dark' : 'light') : this.d.ui.theme;
-    return tokens(this.space(spaceId) || this.d.spaces[0], mode);
+    return Object.assign(tokens(this.space(spaceId) || this.d.spaces[0], mode), { textSize: this.d.ui.textSize || 'sleek' });
   }
 
   sessionFor(spaceId) {
@@ -583,6 +583,9 @@ class Browser {
           { hex: th.accent, role: 'Accent' },
           { hex: th.plate, role: 'Surface' }
         ];
+      }
+      if (look && Array.isArray(look.faces)) {
+        look.faces = look.faces.map(f => Object.assign({}, f, { profile: typefaceProfile(f) }));
       }
       t.look = look;
       if (this.currentTab() === t) this.push();

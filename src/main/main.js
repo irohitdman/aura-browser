@@ -1,7 +1,8 @@
 // Aura: a browser for designers. Main process entry.
 const path = require('path');
 const fs = require('fs');
-const { app, protocol, ipcMain, Menu, shell, clipboard, dialog, session, nativeTheme, nativeImage } = require('electron');
+const { app, protocol, ipcMain, Menu, shell, clipboard, dialog, session, nativeTheme, nativeImage, systemPreferences } = require('electron');
+const { execFile } = require('child_process');
 
 app.setName('Aura Version 2');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
@@ -20,6 +21,7 @@ const { Browser, NEWTAB } = require('./browser');
 const { tokens, SPACE_COLOURS, SPACE_ICONS } = require('./theme');
 const { askAi } = require('./ai');
 const { installExtension } = require('./extensions');
+const { DailyService } = require('./daily');
 
 let B = null;
 const pending = [];
@@ -43,6 +45,8 @@ app.on('open-file', (e, file) => {
 app.whenReady().then(() => {
   const state = openState();
   B = new Browser({ state, library: new Library(), history: new History(), downloads: new Downloads(), passwords: new Passwords() });
+  B.daily = new DailyService(() => B && B.broadcastInternal('daily'));
+  B.daily.startSchedule();
   B.protocolHandler(session.defaultSession);
   buildMenu();
   wireIpc();
@@ -186,6 +190,88 @@ function makeDefault() {
   return a && b;
 }
 
+const POPULAR_SITES = [
+  { title: 'YouTube', url: 'https://www.youtube.com' },
+  { title: 'Spotify', url: 'https://open.spotify.com' },
+  { title: 'Facebook', url: 'https://www.facebook.com' },
+  { title: 'GitHub', url: 'https://github.com' },
+  { title: 'Figma', url: 'https://www.figma.com' },
+  { title: 'Dribbble', url: 'https://dribbble.com' },
+  { title: 'Behance', url: 'https://www.behance.net' },
+  { title: 'Pinterest', url: 'https://www.pinterest.com' },
+  { title: 'Notion', url: 'https://www.notion.so' },
+  { title: 'Linear', url: 'https://linear.app' },
+  { title: 'Awwwards', url: 'https://www.awwwards.com' },
+  { title: 'Google Fonts', url: 'https://fonts.google.com' },
+  { title: 'Stripe', url: 'https://stripe.com' },
+  { title: 'Vercel', url: 'https://vercel.com' },
+  { title: 'Raycast', url: 'https://www.raycast.com' },
+  { title: 'Framer', url: 'https://www.framer.com' },
+  { title: 'Instagram', url: 'https://www.instagram.com' },
+  { title: 'X', url: 'https://x.com' },
+  { title: 'Reddit', url: 'https://www.reddit.com' },
+  { title: 'Wikipedia', url: 'https://www.wikipedia.org' },
+  { title: 'Gmail', url: 'https://mail.google.com' },
+  { title: 'Google Drive', url: 'https://drive.google.com' }
+];
+
+function suggestForQuery(raw) {
+  const q = String(raw || '').trim().toLowerCase();
+  if (!q) return [];
+  const out = [];
+  const seen = new Set();
+  const push = (item) => {
+    if (!item || !item.url || seen.has(item.url)) return;
+    seen.add(item.url);
+    out.push(item);
+  };
+  for (const it of B.orderedItems()) {
+    if (!it.url || /^aura:/i.test(it.url)) continue;
+    if ((it.title || '').toLowerCase().includes(q) || it.url.toLowerCase().includes(q)) {
+      push({ kind: 'tab', title: it.title || it.url, url: it.url, host: hostOf(it.url), sub: 'Open tab' });
+    }
+  }
+  for (const h of B.history.suggest(q, 5)) {
+    push({ kind: 'history', title: h.title || h.url, url: h.url, host: hostOf(h.url), sub: 'History' });
+  }
+  for (const s of B.library.search(q).slice(0, 4)) {
+    if (!s.url) continue;
+    push({ kind: 'library', title: s.title || s.host || s.url, url: s.url, host: s.host || hostOf(s.url), sub: 'Library · ' + (s.kind || 'save') });
+  }
+  for (const p of POPULAR_SITES) {
+    const h = hostOf(p.url);
+    if (p.title.toLowerCase().includes(q) || h.toLowerCase().includes(q)) {
+      push({ kind: 'popular', title: p.title, url: p.url, host: h, sub: h });
+    }
+  }
+  return out.slice(0, 7);
+}
+
+function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (_) { return ''; } }
+
+async function verifyMacUser(reason = 'reveal saved password') {
+  if (process.platform !== 'darwin') return true;
+  try {
+    if (systemPreferences.canPromptTouchID && systemPreferences.canPromptTouchID()) {
+      await systemPreferences.promptTouchID(reason);
+      return true;
+    }
+  } catch (_) {
+    return false;
+  }
+  return new Promise((resolve) => {
+    const script = 'display dialog "Aura needs your macOS password to ' + reason.replace(/"/g, '\\"') + '." default answer "" with hidden answer with title "Aura Security"';
+    execFile('osascript', ['-e', script], (err, stdout) => {
+      if (err) return resolve(false);
+      const m = String(stdout || '').match(/text returned:(.*)/);
+      const pw = m ? m[1].trim() : '';
+      if (!pw) return resolve(false);
+      const user = process.env.USER || '';
+      execFile('/usr/bin/dscl', ['/Local/Default', '-authonly', user, pw], (authErr) => resolve(!authErr));
+    });
+  });
+}
+
 // ---------- IPC ----------
 function wireIpc() {
   const fromShell = (e) => B && B.shell && e.sender === B.shell.webContents;
@@ -239,7 +325,7 @@ function wireIpc() {
         ]).popup({ window: B.win });
         return;
       }
-      case 'ui': Object.assign(B.d.ui, a); B.state.save(); B.layout(); if (a.sidebar !== undefined) B.syncEdgeWatch(); if (a.theme) B.broadcastInternal('theme'); if ((a.panel || a.panelMode) && B.d.ui.panel && B.currentTab()) B.readLook(B.currentTab()).catch(() => {}); return;
+      case 'ui': Object.assign(B.d.ui, a); B.state.save(); B.layout(); if (a.sidebar !== undefined) B.syncEdgeWatch(); if (a.theme || a.textSize) B.broadcastInternal('theme'); if ((a.panel || a.panelMode) && B.d.ui.panel && B.currentTab()) B.readLook(B.currentTab()).catch(() => {}); return;
       case 'splitToggle': return B.toggleSplit();
       case 'splitOpen': return B.openInSplit(a.id);
       case 'splitRatio': return B.setSplitRatio(a.ratio);
@@ -277,6 +363,11 @@ function wireIpc() {
         return;
       }
       case 'internal': return openInternal(a.page, a.hash || '');
+      case 'devtools': { const t = B.currentTab(); if (t) t.view.webContents.openDevTools({ mode: 'right' }); return true; }
+      case 'zoom': { if (!wcx) return; if (a.delta === 0) { wcx.setZoomLevel(0); B.push(); } else zoom(a.delta); return; }
+      case 'fullscreen': { if (B.win) B.win.setFullScreen(!B.win.isFullScreen()); return; }
+      case 'print': { if (wcx) wcx.print(); return; }
+      case 'findOpen': return shellCmd('find');
       case 'default': return makeDefault();
     }
   });
@@ -302,6 +393,10 @@ function wireIpc() {
       }
       case 'lib:get': return B.library.get(a.id);
       case 'lib:remove': { const r = B.library.remove(a.id); B.broadcastInternal('library'); B.broadcastInternal('daily'); B.push(); return r; }
+      case 'lib:restore': { const r = B.library.restore(a.id); if (r) { B.broadcastInternal('library'); B.broadcastInternal('daily'); B.push(); } return r; }
+      case 'daily:data': return B.daily ? B.daily.getSnapshot() : null;
+      case 'daily:refresh': return B.daily ? B.daily.refresh(true) : null;
+      case 'daily:suggest': return suggestForQuery(a.q);
       case 'daily:saved': {
         const map = {};
         for (const s of B.library.all()) {
@@ -411,7 +506,11 @@ function wireIpc() {
       }
       case 'default:set': return makeDefault();
       case 'pw:list': return B.passwords.list();
-      case 'pw:reveal': return B.passwords.reveal(a.id);
+      case 'pw:reveal': {
+      const ok = await verifyMacUser('reveal your saved password');
+      if (!ok) return { ok: false, error: 'Authentication cancelled' };
+      return { ok: true, password: B.passwords.reveal(a.id) };
+    }
       case 'pw:remove': return B.passwords.remove(a.id);
       case 'pw:import': {
         const r = await dialog.showOpenDialog(B.win, { properties: ['openFile'], filters: [{ name: 'CSV', extensions: ['csv'] }], message: 'Choose a passwords CSV exported from Chrome, 1Password or another manager' });

@@ -21,7 +21,7 @@ function defaults() {
     spaces: DEFAULT_SPACES,
     active: 'work',
     sp,
-    ui: { sidebar: 'full', toolbar: true, theme: 'dark', panel: false, panelMode: 'look' },
+    ui: { sidebar: 'full', toolbar: true, theme: 'dark', panel: false, panelMode: 'look', textSize: 'sleek' },
     settings: {
       search: 'google',
       newTab: 'daily',
@@ -48,7 +48,8 @@ function repairState(d) {
   const def = defaults();
   d.ui = Object.assign({}, def.ui, d.ui);
   d.ui.toolbar = true;
-  if (!['look', 'aura'].includes(d.ui.panelMode)) d.ui.panelMode = 'look';
+  if (!['look', 'code', 'aura'].includes(d.ui.panelMode)) d.ui.panelMode = 'look';
+  if (!['sleek', 'normal', 'large'].includes(d.ui.textSize)) d.ui.textSize = 'sleek';
   d.settings = Object.assign({}, def.settings, d.settings);
   d.settings.ai = Object.assign({}, def.settings.ai, d.settings.ai);
   if (!Array.isArray(d.spaces) || !d.spaces.length) d.spaces = def.spaces;

@@ -164,24 +164,48 @@ const READ_LOOK = `(() => {
   const gen = meta('generator');
   if (!madeBy && gen) madeBy = gen.split(/[\\s(]/)[0];
 
-  // Bare-minimum DOM tree & computed code snapshot for the Inspect -> Code tab.
+  // Recursive live DOM tree & stylesheet CSS rules for Inspect -> Code tab.
   const tagLine = (el, pad) => {
     const id = el.id ? ' id="' + el.id + '"' : '';
     const cls = typeof el.className === 'string' && el.className.trim()
       ? ' class="' + el.className.trim().split(/\\s+/).slice(0, 3).join(' ') + '"' : '';
-    return pad + '<' + el.tagName.toLowerCase() + id + cls + '>';
+    const href = el.tagName === 'A' && el.getAttribute('href') ? ' href="' + el.getAttribute('href').slice(0, 40) + '"' : '';
+    const txt = el.children.length === 0 && el.textContent ? el.textContent.trim().replace(/\\s+/g, ' ').slice(0, 36) : '';
+    return pad + '<' + el.tagName.toLowerCase() + id + cls + href + '>' + (txt ? txt + '</' + el.tagName.toLowerCase() + '>' : '');
   };
   const treeLines = ['<html>', '  <body>'];
-  const kids = document.body ? [...document.body.children].filter(el => !/^(SCRIPT|STYLE|NOSCRIPT|LINK)$/.test(el.tagName)).slice(0, 12) : [];
-  for (const ch of kids) {
-    treeLines.push(tagLine(ch, '    '));
-    const sub = [...ch.children].filter(el => !/^(SCRIPT|STYLE)$/.test(el.tagName)).slice(0, 4);
-    for (const s of sub) treeLines.push(tagLine(s, '      '));
-  }
+  const walkDom = (node, depth, pad) => {
+    if (!node || depth > 5 || treeLines.length > 110) return;
+    const chs = [...node.children].filter(el => !/^(SCRIPT|STYLE|NOSCRIPT|LINK)$/.test(el.tagName) && el.id !== '__aura-selection-host').slice(0, 14);
+    for (const ch of chs) {
+      if (treeLines.length > 110) break;
+      treeLines.push(tagLine(ch, pad));
+      if (ch.children.length && depth < 5) {
+        walkDom(ch, depth + 1, pad + '  ');
+        treeLines.push(pad + '</' + ch.tagName.toLowerCase() + '>');
+      }
+    }
+  };
+  if (document.body) walkDom(document.body, 0, '    ');
   treeLines.push('  </body>', '</html>');
+
+  const cssRules = [];
+  for (const sheet of [...document.styleSheets].slice(0, 12)) {
+    try {
+      for (const rule of [...(sheet.cssRules || [])].slice(0, 140)) {
+        if (rule.type === 1 && rule.selectorText && rule.style && rule.style.cssText) {
+          cssRules.push(rule.selectorText.slice(0, 64) + ' { ' + rule.style.cssText.slice(0, 140) + ' }');
+          if (cssRules.length >= 24) break;
+        }
+      }
+    } catch (_) {}
+    if (cssRules.length >= 24) break;
+  }
+
   const bodyCs = getComputedStyle(document.body || document.documentElement);
   const code = {
     domTree: treeLines.join('\\n'),
+    cssRules: cssRules.join('\\n'),
     computed: {
       fontFamily: (bodyCs.fontFamily || '').split(',')[0].replace(/["']/g, ''),
       fontSize: bodyCs.fontSize,

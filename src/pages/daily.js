@@ -3,7 +3,27 @@
 const SITE_BY_TITLE = {};
 DITEMS.forEach(it => { if (it.cat === 'sites') SITE_BY_TITLE[it.title] = it; });
 
+let liveData = null;
+const loadedFonts = new Set();
+function ensureFont(family) {
+  if (!family || loadedFonts.has(family)) return;
+  loadedFonts.add(family);
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(family).replace(/%20/g, '+') + ':wght@400;500;700&display=swap';
+  document.head.appendChild(link);
+}
+
+function activeItems() {
+  if (liveData && Array.isArray(liveData.items) && liveData.items.length) {
+    const liveIds = new Set(liveData.items.map(x => x.id));
+    return [...liveData.items, ...DITEMS.filter(x => !liveIds.has(x.id))];
+  }
+  return DITEMS;
+}
+
 function linkFor(it) {
+  if (it.url) return it.url;
   if (it.cat === 'type') return 'https://fonts.google.com/specimen/' + it.title.replace(/ /g, '+');
   if (it.cat === 'sites') return 'https://' + it.host;
   if (it.cat === 'brand') return 'https://www.underconsideration.com/brandnew/';
@@ -32,23 +52,28 @@ function contrastOn(hex) {
 function thumb(it, h) {
   const t = it.th || {};
   const H = Math.round(h);
-  const st = `height:${H}px;background:${t.bg || 'transparent'};color:${t.fg || '#F2F2F2'}`;
-  const face = `font-family:${t.ff || 'Geist'};font-weight:${t.fw || 500};font-style:${t.fst || 'normal'};letter-spacing:${t.ls || '0'}`;
+  const st = `height:${H}px;background:${t.bg || '#161616'};color:${t.fg || '#F2F2F2'}`;
+  const face = `font-family:'${esc(it.title)}', ${t.ff || 'Geist, sans-serif'};font-weight:${t.fw || 500};font-style:${t.fst || 'normal'};letter-spacing:${t.ls || '0'}`;
   const k = H / 210;
-  if (t.kind === 'font') {
-    return `<span class="th" style="${st}"><span class="tf"><span class="tfl"><em>${esc(t.tl)}</em><em>${esc(t.tr)}</em></span>
-      <span class="tfw" style="${face};font-size:${Math.round((t.fs || 48) * Math.max(.75, k))}px">${esc(t.word)}</span>
-      <span class="tfl"><em>${esc(t.bl)}</em><em>${esc(t.br)}</em></span></span></span>`;
+  if (t.kind === 'font' || it.cat === 'type') {
+    ensureFont(it.title);
+    return `<span class="th" style="${st}"><span class="tf"><span class="tfl"><em>${esc(t.tl || 'Aa')}</em><em>${esc(t.tr || it.by || '')}</em></span>
+      <span class="tfw" style="${face};font-size:${Math.round((t.fs || 34) * Math.max(.75, k))}px">${esc(it.title)}</span>
+      <span class="tfl"><em>${esc(t.bl || 'Google Fonts')}</em><em>${esc(t.br || '')}</em></span></span></span>`;
+  }
+  if (t.kind === 'pal' || it.cat === 'pal') {
+    const sw = (it.pal || []).map(p => `<i style="background:${p[0]};color:${contrastOn(p[0])}"><em>${p[0].slice(1)}</em></i>`).join('');
+    return `<span class="th" style="height:${H}px"><span class="tpl">${sw}</span></span>`;
+  }
+  const hero = it.imageUrl || it.mshotUrl || (it.host ? `https://s0.wp.com/mshots/v1/${encodeURIComponent('https://' + it.host)}?w=640` : '');
+  if (hero) {
+    return `<span class="th" style="${st}"><img class="th-img" src="${esc(hero)}" alt="${esc(it.title)}" loading="lazy" onerror="this.style.display='none'"></span>`;
   }
   if (t.kind === 'site') {
     return `<span class="th" style="${st}"><span class="tsi"><span class="tsn"><i></i><i></i><i></i><b style="background:${t.acc}"></b></span>
       ${t.shape ? `<span class="tss ${t.shape}" style="background:${t.acc}"></span>` : ''}
       <span class="tsw" style="${face};font-size:${Math.round((t.fs || 28) * Math.max(.8, k))}px">${esc(t.word)}</span>
       <span class="tsl"><i></i><i></i></span></span></span>`;
-  }
-  if (t.kind === 'pal' || it.cat === 'pal') {
-    const sw = (it.pal || []).map(p => `<i style="background:${p[0]};color:${contrastOn(p[0])}"><em>${p[0].slice(1)}</em></i>`).join('');
-    return `<span class="th" style="height:${H}px"><span class="tpl">${sw}</span></span>`;
   }
   return `<span class="th" style="${st}"><span class="tar a-${t.art || 'none'}"><span class="tas" style="background:${t.acc}"></span>
     <span class="taw" style="${face};font-size:${Math.round((t.fs || 28) * Math.max(.8, k))}px">${esc(t.word)}</span></span></span>`;
@@ -105,11 +130,11 @@ function card(it, h) {
   </div>`;
 }
 
-const find = (id) => DITEMS.find(x => x.id === id);
+const find = (id) => activeItems().find(x => x.id === id);
 let tab = localStorage.getItem('daily.tab') || 'today';
 let showSources = false;
 const off = new Set(JSON.parse(localStorage.getItem('daily.off') || '[]'));
-const visible = (it) => !off.has(it.src);
+const visible = (it) => !off.has(it.src) && !(off.has('aura') && it.cat === 'pal');
 
 const getPins = (k) => { try { return JSON.parse(localStorage.getItem('daily.pins.' + k) || '[]'); } catch { return []; } };
 const setPins = (k, arr) => localStorage.setItem('daily.pins.' + k, JSON.stringify(arr));
@@ -117,11 +142,16 @@ const setPins = (k, arr) => localStorage.setItem('daily.pins.' + k, JSON.stringi
 function render() {
   const now = new Date();
   const dateLine = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-  const items = DITEMS.filter(visible);
+  const items = activeItems().filter(visible);
   const counts = { today: items.length, type: 0, sites: 0, brand: 0, dribbble: 0, pal: 0 };
   items.forEach(i => { counts[i.cat] = (counts[i.cat] || 0) + 1; });
+  if (tab !== 'today' && !DDIRECTORY[tab] && !(counts[tab] > 0)) {
+    tab = 'today';
+    localStorage.setItem('daily.tab', 'today');
+  }
   const tabs = DTABS.map(([id, name, m]) => {
     const n = DDIRECTORY[id] ? (DDIRECTORY[id].items.length + getPins(id).length) : (counts[id] || 0);
+    if (!DDIRECTORY[id] && id !== 'today' && n === 0) return '';
     return `<button class="dtab ${tab === id ? 'on' : ''}" data-tab="${id}">${m ? mark(m === 'dribbble' ? 'dribbble' : m) : ''}${esc(name)}<em>${n}</em></button>`;
   }).join('');
 
@@ -157,6 +187,9 @@ function render() {
   }
 
   const srcs = ['googlefonts', 'awwwards', 'brandnew', 'dribbble', 'aura'];
+  const stamp = (liveData && liveData.updatedAt)
+    ? 'Updated ' + new Date(liveData.updatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+    : DLIVE.stamp;
   $('#dy').innerHTML = `
     <section class="nt-hero" aria-label="New Tab">
       <div class="nt-brand">
@@ -166,7 +199,10 @@ function render() {
           <p class="nt-sub">${esc(dateLine)}</p>
         </div>
       </div>
-      <label class="dyq nt-search">${icon('search', 18)}<input id="q" placeholder="Search the web or enter an address" autocomplete="off" spellcheck="false" autofocus><kbd>⏎</kbd></label>
+      <div class="nt-search-wrap">
+        <label class="dyq nt-search">${icon('search', 18)}<input id="q" placeholder="Search the web or enter an address" autocomplete="off" spellcheck="false" autofocus><kbd>⏎</kbd></label>
+        <div class="nt-sug" id="ntSug" hidden></div>
+      </div>
       <div class="nt-links">
         <button type="button" class="nt-pill" data-open="aura://library/">${icon('library', 13)}Library</button>
         <button type="button" class="nt-pill" data-open="aura://history/">${icon('clock', 13)}History</button>
@@ -178,14 +214,15 @@ function render() {
       <div class="dyh">
         <div class="dyt"><h2>Daily Inspiration</h2><p class="dysub">${items.length} picks from Google Fonts, Awwwards, Brand New and Dribbble. Heart any pick to save it to your Library.</p></div>
       </div>
-      <nav class="dyn" aria-label="Daily sections">${tabs}<span class="dyr"><span class="dyupd">${esc(DLIVE.stamp)}</span>
-        <button class="dsrcb ${showSources ? 'on' : ''}" id="srcBtn">${icon('sliders', 14)}Sources</button></span></nav>
+      <nav class="dyn" aria-label="Daily sections">${tabs}<span class="dyr"><span class="dyupd">${esc(stamp)}</span>
+        <button class="dref" id="dailyRefresh" title="Refresh picks now" aria-label="Refresh picks now">${icon('reload', 14)}</button>
+        <button class="dsrcb ${showSources ? 'on' : ''}" id="srcBtn">${icon('sliders', 14)}Sources</button>
+        ${showSources ? `<div class="dpop" role="dialog" aria-label="Sources"><div class="hdr"><b>Sources</b><span>${srcs.filter(s => !off.has(s)).length} on</span></div>
+          ${srcs.map(s => `<button class="dsr ${off.has(s) ? '' : 'on'}" data-src="${s}">${mark(s)}<span><b>${esc(DSRC[s].name)}</b><small>${esc(DSRC[s].what)}</small></span><span class="tog"><i></i></span></button>`).join('')}
+          <p>Turn a source off and its picks leave Daily.</p></div>` : ''}</span></nav>
       ${body}
-      <p class="dyf">Every pick links to where it came from; Aura keeps only a preview. Daily refreshes each morning in a later version; for now it shows the 26 November snapshot.</p>
-    </div>
-    ${showSources ? `<div class="dpop" role="dialog" aria-label="Sources"><div class="hdr"><b>Sources</b><span>${srcs.filter(s => !off.has(s)).length} on</span></div>
-      ${srcs.map(s => `<button class="dsr ${off.has(s) ? '' : 'on'}" data-src="${s}">${mark(s)}<span><b>${esc(DSRC[s].name)}</b><small>${esc(DSRC[s].what)}</small></span><span class="tog"><i></i></span></button>`).join('')}
-      <p>Turn a source off and its picks leave Daily.</p></div>` : ''}`;
+      <p class="dyf">Every pick links to where it came from; Aura keeps only a preview. Refreshes daily at 06:00 local time.</p>
+    </div>`;
   const q = $('#q');
   if (q && document.hasFocus()) q.focus();
 }
@@ -246,6 +283,15 @@ document.addEventListener('click', async (e) => {
     if (feed) feed.scrollIntoView({ behavior: 'smooth', block: 'start' });
     return;
   }
+  if (e.target.closest('#dailyRefresh')) {
+    A.call('daily:refresh').then(d => { if (d) { liveData = d; render(); } }).catch(() => {});
+    return;
+  }
+  const sug = e.target.closest('.nt-sug-item');
+  if (sug) {
+    A.call('open', { url: sug.dataset.url, newTab: e.metaKey });
+    return;
+  }
   if (e.target.closest('#srcBtn')) { showSources = !showSources; render(); return; }
   const s = e.target.closest('[data-src]');
   if (s) { const k = s.dataset.src; off.has(k) ? off.delete(k) : off.add(k); localStorage.setItem('daily.off', JSON.stringify([...off])); render(); return; }
@@ -264,16 +310,47 @@ document.addEventListener('submit', (e) => {
     render();
   }
 });
+let sugItems = [], sugIdx = -1, sugTimer = null;
+function renderSug() {
+  const box = $('#ntSug');
+  if (!box) return;
+  if (!sugItems.length) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  box.innerHTML = sugItems.map((it, i) => `<button type="button" class="nt-sug-item ${i === sugIdx ? 'on' : ''}" data-url="${esc(it.url)}">${icon(it.kind === 'history' ? 'clock' : it.kind === 'library' ? 'library' : 'globe', 14)}<span class="trunc">${esc(it.title)}</span><small class="trunc">${esc(it.host || '')}</small><span class="tag">${esc(it.sub || '')}</span></button>`).join('');
+}
+document.addEventListener('input', (e) => {
+  if (e.target.id !== 'q') return;
+  const val = e.target.value.trim();
+  clearTimeout(sugTimer);
+  if (!val) { sugItems = []; sugIdx = -1; renderSug(); return; }
+  sugTimer = setTimeout(async () => {
+    try { sugItems = (await A.call('daily:suggest', { q: val })) || []; } catch (_) { sugItems = []; }
+    sugIdx = -1;
+    renderSug();
+  }, 80);
+});
 document.addEventListener('keydown', (e) => {
-  if (e.target.id === 'q' && e.key === 'Enter' && e.target.value.trim()) {
-    A.call('open', { url: e.target.value.trim(), newTab: e.metaKey });
+  if (e.target.id === 'q') {
+    if (e.key === 'ArrowDown' && sugItems.length) { e.preventDefault(); sugIdx = (sugIdx + 1) % sugItems.length; renderSug(); return; }
+    if (e.key === 'ArrowUp' && sugItems.length) { e.preventDefault(); sugIdx = (sugIdx - 1 + sugItems.length) % sugItems.length; renderSug(); return; }
+    if (e.key === 'Escape') { sugItems = []; sugIdx = -1; renderSug(); return; }
+    if (e.key === 'Enter' && e.target.value.trim()) {
+      const pick = sugIdx >= 0 && sugItems[sugIdx] ? sugItems[sugIdx].url : e.target.value.trim();
+      A.call('open', { url: pick, newTab: e.metaKey });
+    }
   }
   if (e.key === 'Escape' && showSources) { showSources = false; render(); }
 });
+async function loadDaily() {
+  try { liveData = await A.call('daily:data'); } catch (_) {}
+  await syncSaved();
+  render();
+}
 A.on(w => {
   if (w === 'theme') setTimeout(render, 50);
-  if (w === 'daily' || w === 'library') syncSaved().then(render);
+  if (w === 'daily') loadDaily();
+  if (w === 'library') syncSaved().then(render);
 });
-syncSaved().then(render);
+loadDaily();
 render();
 window.addEventListener('focus', () => { const q = $('#q'); if (q && !q.value) q.focus(); });

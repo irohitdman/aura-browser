@@ -10,6 +10,8 @@ async function applyTheme() {
   const r = document.documentElement.style;
   ['body', 'plate', 'key', 'keylit', 'keyhov', 'well', 'alu', 'ink', 'mute', 'line', 'accent', 'accent30', 'onaccent', 'pop', 'savebg', 'savefg', 'savehi'].forEach(k => t[k] && r.setProperty('--' + k, t[k]));
   document.documentElement.classList.toggle('lightmode', !!t.light);
+  document.documentElement.classList.toggle('ts-normal', t.textSize === 'normal');
+  document.documentElement.classList.toggle('ts-large', t.textSize === 'large');
 }
 applyTheme();
 A.on(w => { if (w === 'theme') applyTheme(); });

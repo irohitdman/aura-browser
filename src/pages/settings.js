@@ -1,14 +1,20 @@
 // Settings: general, Spaces, passwords, extensions, privacy and shortcuts.
 /* global A, esc, icon, $, isMac, ago */
-const SECTIONS = [['general', 'General'], ['spaces', 'Spaces'], ['history', 'History'], ['passwords', 'Passwords'], ['extensions', 'Extensions'], ['privacy', 'Privacy'], ['shortcuts', 'Shortcuts'], ['about', 'About Aura']];
+const SECTIONS = [['general', 'General'], ['ai', 'Aura AI'], ['spaces', 'Spaces'], ['history', 'History'], ['passwords', 'Passwords'], ['extensions', 'Extensions'], ['privacy', 'Privacy'], ['shortcuts', 'Shortcuts'], ['feedback', 'Help & Feedback'], ['about', 'About Aura']];
+const AI_DEFAULTS = {
+  gemini: { model: 'gemini-2.5-flash', keyUrl: 'https://aistudio.google.com/apikey', label: 'Google AI Studio' },
+  openai: { model: 'gpt-4o-mini', keyUrl: 'https://platform.openai.com/api-keys', label: 'OpenAI Platform' },
+  anthropic: { model: 'claude-3-5-haiku-latest', keyUrl: 'https://console.anthropic.com/settings/keys', label: 'Anthropic Console' }
+};
 const SPACE_PATHS = {
   home: 'M4.5 11L12 4.5l7.5 6.5M6.5 9.5v10h11v-10', briefcase: 'M4 8h16v11H4zM9 8V5.5h6V8M4 13h16',
   compass: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17zM15.5 8.5l-2 5-5 2 2-5z', star: 'M12 4l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.6-4.8 2.6 1-5.4-4-3.8 5.4-.7z'
 };
-let S = null, pw = [], exts = [], hist = [], histQ = '', revealed = {}, extDraft = '', extBusy = false, extMsg = null;
+let S = null, pw = [], exts = [], hist = [], histQ = '', revealed = {}, pwTimers = {}, extDraft = '', extBusy = false, extMsg = null, aiDraft = null, aiShowKey = false, aiBusy = false, aiMsg = null;
 
 async function load() {
   S = await A.call('settings:get');
+  if (!aiDraft && S && S.settings && S.settings.ai) aiDraft = Object.assign({ provider: 'gemini', model: '', apiKey: '', translateTo: 'English' }, S.settings.ai);
   pw = await A.call('pw:list') || [];
   exts = await A.call('ext:list') || [];
   hist = await A.call('hist:query', { q: histQ, limit: 80 }) || [];
@@ -26,7 +32,19 @@ function draw() {
     <div class="set"><span><b>Default browser</b><small>${S.isDefault ? 'Links you open from other apps open in Aura.' : S.packaged ? 'macOS asks you to confirm.' : 'Works from the installed Aura.app, not a development run.'}</small></span>${S.isDefault ? `<span class="ok">${icon('check', 14)}Aura is your default</span>` : `<button class="btn pri" data-act="default">Make Aura the default</button>`}</div>
     <div class="set"><span><b>Search engine</b><small>Used by the command bar, Daily and the address.</small></span><select data-sel="search">${S.engines.map(e => `<option value="${e.id}" ${s.search === e.id ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</select></div>
     <div class="set"><span><b>Chrome</b><small>Websites keep their own colours.</small></span>${seg('theme', ui.theme, [['dark', 'Dark'], ['light', 'Light'], ['system', 'Match macOS']])}</div>
+    <div class="set"><span><b>Text size</b><small>Scale the browser interface and Aura pages for easier reading.</small></span>${seg('textSize', ui.textSize || 'sleek', [['sleek', 'Sleek'], ['normal', 'Normal'], ['large', 'Bumped Up']])}</div>
     <div class="set"><span><b>Sidebar</b><small>${isMac ? 'Click the sidebar icon to cycle Hidden → Collapsed → Sticky, or use ⌘⇧1–3.' : 'Click the sidebar icon to cycle Hidden → Collapsed → Sticky.'}</small></span>${seg('sidebar', ui.sidebar, [['hidden', 'Hidden'], ['icons', 'Collapsed'], ['full', 'Sticky']])}</div>
+  </section>`;
+
+  const ai = aiDraft || s.ai || { provider: 'gemini', model: '', apiKey: '', translateTo: 'English' };
+  const aiMeta = AI_DEFAULTS[ai.provider] || AI_DEFAULTS.gemini;
+  h += `<section id="ai"><h2>Aura AI</h2><p>Powers Aura Farming (⌘J): page summaries, design &amp; style lessons, illustration prompts, and selection translation. Keys stay on this Mac.</p>
+    <div class="set"><span><b>Provider</b><small>Choose which AI service Aura Farming calls.</small></span><select id="aiProv"><option value="gemini" ${ai.provider === 'gemini' ? 'selected' : ''}>Google Gemini</option><option value="openai" ${ai.provider === 'openai' ? 'selected' : ''}>OpenAI</option><option value="anthropic" ${ai.provider === 'anthropic' ? 'selected' : ''}>Anthropic Claude</option></select></div>
+    <div class="set"><span><b>Model</b><small>Leave blank to use ${esc(aiMeta.model)}.</small></span><input id="aiModel" class="q" style="width:220px;height:34px;padding:0 10px" value="${esc(ai.model || '')}" placeholder="${esc(aiMeta.model)}" spellcheck="false"></div>
+    <div class="set"><span><b>API Key</b><small>Get a key from <a href="${esc(aiMeta.keyUrl)}" data-open="${esc(aiMeta.keyUrl)}">${esc(aiMeta.label)}</a>.</small></span><span class="a"><input id="aiKey" class="q" type="${aiShowKey ? 'text' : 'password'}" style="width:220px;height:34px;padding:0 10px" value="${esc(ai.apiKey || '')}" placeholder="Paste API key…" spellcheck="false"><button class="btn sm" data-act="aiToggleKey">${aiShowKey ? 'Hide' : 'Show'}</button></span></div>
+    <div class="set"><span><b>Translate to</b><small>Target language when right-clicking text → Translate.</small></span><input id="aiLang" class="q" style="width:160px;height:34px;padding:0 10px" value="${esc(ai.translateTo || 'English')}" placeholder="English" spellcheck="false"></div>
+    <div class="row"><button class="btn pri" data-act="aiSave" ${aiBusy ? 'disabled' : ''}>Save AI Settings</button><button class="btn" data-act="aiTest" ${aiBusy ? 'disabled' : ''}>${aiBusy ? 'Testing…' : 'Test Key'}</button></div>
+    ${aiMsg ? `<div class="ext-msg ${aiMsg.err ? 'err' : 'ok'}" style="margin-top:10px">${esc(aiMsg.text)}</div>` : ''}
   </section>`;
 
   h += `<section id="spaces"><h2>Spaces</h2><p>Each Space keeps its own tabs, logins and theme, like a separate account. ⌃1 to ⌃4 switch between the first four. Right-click a Space in the sidebar to delete it.</p>
@@ -74,6 +92,13 @@ function draw() {
     ${K('⌘S', 'Save the whole view')}${K('⌘⇧S', 'Save this look')}${K('⌥⌘T', 'Save a typeface')}${K('⌥⌘C', 'Save a colour')}${K('⌘⇧A', 'Save an area')}${K('⌘I', 'This page panel')}${K('⌘⇧O', 'Library')}
     ${K('⌘D', 'Pin or unpin the tab')}${K('⌘⇧1 / 2 / 3', 'Sidebar: sticky, collapsed, hidden')}${K('⌘\\', 'Show or hide the sidebar')}${K('⌘⇧N', 'New Space')}
     ${K('⌘Y', 'History')}${K('⌥⌘L', 'Downloads')}${K('⌥⌘I', 'Developer tools')}${K('⌘,', 'Settings')}</div></section>`;
+
+  h += `<section id="feedback"><h2>Help &amp; Feedback</h2><p>Request a new feature, suggest an improvement, or report a bug in Aura Version 2.</p>
+    <div class="set"><span><b>Type</b><small>Choose whether you are asking for a new feature or reporting a bug.</small></span><select id="fbType"><option value="Feature Request">Feature Request</option><option value="Bug Report">Bug Report</option><option value="Design / UX Feedback">Design / UX Feedback</option></select></div>
+    <div class="set"><span><b>Summary</b><small>Short title for your request or issue.</small></span><input id="fbTitle" class="q" style="width:260px;height:34px;padding:0 10px" placeholder="e.g. Add tab groups or custom zoom…" spellcheck="true"></div>
+    <div style="margin-top:10px"><textarea id="fbBody" class="q" style="width:100%;min-height:86px;padding:10px 12px;resize:vertical" placeholder="Describe what you’d like to see or what happened…"></textarea></div>
+    <div class="row"><button class="btn pri" data-act="fbGithub">Submit on GitHub Issues</button><button class="btn" data-act="fbCopy">Copy Diagnostics</button></div>
+  </section>`;
 
   h += `<section id="about"><h2>About Aura</h2><p>Why we made Aura, and the design behind it.</p>
     <div class="about-hero">
@@ -141,6 +166,8 @@ async function setv(path, v) {
   await load();
 }
 document.addEventListener('click', async (e) => {
+  const op = e.target.closest('[data-open]');
+  if (op) { e.preventDefault(); return A.call('open', { url: op.dataset.open, newTab: true }); }
   const t = e.target.closest('[data-tog]');
   if (t) { const [g, k] = t.dataset.tog.split('.'); return setv(t.dataset.tog, !S[g][k]); }
   const sg = e.target.closest('[data-seg]');
@@ -150,8 +177,28 @@ document.addEventListener('click', async (e) => {
   const p = e.target.closest('[data-pw]');
   if (p) {
     const id = p.dataset.id;
-    if (p.dataset.pw === 'reveal') { revealed[id] = revealed[id] ? null : await A.call('pw:reveal', { id }); draw(); }
-    if (p.dataset.pw === 'copy') { A.call('copy', { text: await A.call('pw:reveal', { id }) }); p.innerHTML = icon('check', 13); }
+    if (p.dataset.pw === 'reveal') {
+      if (revealed[id]) {
+        clearTimeout(pwTimers[id]);
+        revealed[id] = null;
+        draw();
+      } else {
+        const res = await A.call('pw:reveal', { id });
+        if (res && res.ok && res.password != null) {
+          revealed[id] = res.password;
+          clearTimeout(pwTimers[id]);
+          pwTimers[id] = setTimeout(() => { revealed[id] = null; draw(); }, 30000);
+          draw();
+        }
+      }
+    }
+    if (p.dataset.pw === 'copy') {
+      const res = await A.call('pw:reveal', { id });
+      if (res && res.ok && res.password != null) {
+        A.call('copy', { text: res.password });
+        p.innerHTML = icon('check', 13);
+      }
+    }
     if (p.dataset.pw === 'remove') { if (confirm('Delete this saved password?')) { await A.call('pw:remove', { id }); load(); } }
     return;
   }
@@ -174,8 +221,40 @@ document.addEventListener('click', async (e) => {
   if (a.dataset.act === 'histHour') { await A.call('hist:clear', { since: 3600e3 }); load(); }
   if (a.dataset.act === 'clearHist') { await A.call('hist:clear', { cache: true }); load(); }
   if (a.dataset.act === 'clearSites') { if (confirm('Clear cookies and site data in every Space? You’ll be signed out of every site.')) { await A.call('clear-site-data'); a.textContent = 'Cleared'; } }
+  if (a.dataset.act === 'aiToggleKey') { aiShowKey = !aiShowKey; draw(); }
+  if (a.dataset.act === 'aiSave') {
+    await A.call('settings:set', { settings: { ai: aiDraft } });
+    aiMsg = { err: false, text: 'AI settings saved.' };
+    await load();
+  }
+  if (a.dataset.act === 'aiTest') {
+    aiBusy = true; aiMsg = null; draw();
+    await A.call('settings:set', { settings: { ai: aiDraft } });
+    const r = await A.call('ai:test', { ai: aiDraft });
+    aiBusy = false;
+    aiMsg = r && r.ok ? { err: false, text: `Connected (${r.model || aiDraft.model || 'ok'}): ${r.reply || 'OK'}` } : { err: true, text: (r && r.error) || 'Connection test failed.' };
+    draw();
+  }
+  if (a.dataset.act === 'fbGithub') {
+    const kind = ($('#fbType') && $('#fbType').value) || 'Feature Request';
+    const title = (($('#fbTitle') && $('#fbTitle').value) || '').trim() || `[${kind}] `;
+    const details = (($('#fbBody') && $('#fbBody').value) || '').trim();
+    const diag = `Aura Version: ${S.version}\nElectron: ${S.electron}\nChromium: ${S.chrome}\nPlatform: ${navigator.platform}`;
+    const body = `${details}\n\n---\n${diag}`;
+    const url = `https://github.com/irohitdman/aura-browser-2/issues/new?title=${encodeURIComponent('[' + kind + '] ' + title)}&body=${encodeURIComponent(body)}`;
+    A.call('open', { url, newTab: true });
+  }
+  if (a.dataset.act === 'fbCopy') {
+    const diag = `Aura Version: ${S.version}\nElectron: ${S.electron}\nChromium: ${S.chrome}\nPlatform: ${navigator.platform}`;
+    A.call('copy', { text: diag });
+    a.textContent = 'Copied';
+    setTimeout(() => { if (a.isConnected) a.textContent = 'Copy Diagnostics'; }, 1500);
+  }
 });
 document.addEventListener('input', async (e) => {
+  if (e.target.id === 'aiModel' && aiDraft) { aiDraft.model = e.target.value; return; }
+  if (e.target.id === 'aiKey' && aiDraft) { aiDraft.apiKey = e.target.value; return; }
+  if (e.target.id === 'aiLang' && aiDraft) { aiDraft.translateTo = e.target.value; return; }
   if (e.target.id === 'extIn') { extDraft = e.target.value; return; }
   if (e.target.id === 'histQ') {
     histQ = e.target.value;
@@ -186,7 +265,10 @@ document.addEventListener('input', async (e) => {
     if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
   }
 });
-document.addEventListener('change', (e) => { if (e.target.dataset.sel) setv('settings.' + e.target.dataset.sel, e.target.value); });
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'aiProv' && aiDraft) { aiDraft.provider = e.target.value; aiMsg = null; draw(); return; }
+  if (e.target.dataset.sel) setv('settings.' + e.target.dataset.sel, e.target.value);
+});
 document.addEventListener('focusout', async (e) => { if (e.target.dataset.spname) { await A.call('space:update', { id: e.target.dataset.spname, name: e.target.value.trim() || 'Space' }); } });
 document.addEventListener('keydown', (e) => {
   if (e.target.id === 'extIn' && e.key === 'Enter') {

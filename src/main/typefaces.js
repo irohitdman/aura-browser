@@ -209,7 +209,110 @@ const TYPEFACE_DB = {
     whereToFind: 'System Standard / Monotype',
     url: 'https://fontsinuse.com/typefaces/4507/georgia',
     usage: 'Generous x-height serif optimized for long-form editorial articles and pull quotes on any screen.',
-    pairings: ['Helvetica Neue', 'Inter', 'SF Pro']
+    pairings: ['Helvetica Neue', 'Inter', 'SF Pro'],
+    freeAlternatives: [
+      { name: 'Newsreader', url: 'https://fonts.google.com/specimen/Newsreader' },
+      { name: 'Libre Baskerville', url: 'https://fonts.google.com/specimen/Libre+Baskerville' }
+    ]
+  },
+  'nb architect': {
+    classification: 'Technical Geometric Grotesk',
+    tags: ['Sans-serif', 'Technical', 'Architectural', 'Commercial'],
+    creator: 'Stefan Gandl (Neubau Berlin)',
+    year: '2016',
+    whereToFind: 'Neubau Laden (neubauladen.com)',
+    url: 'https://neubauladen.com/product/nb-architect-pro/',
+    usage: 'Crisp architectural grotesk with engineered proportions for editorial grids, studio sites, and technical captions.',
+    pairings: ['IBM Plex Mono', 'Geist Mono', 'Inter'],
+    freeAlternatives: [
+      { name: 'Space Grotesk', url: 'https://fonts.google.com/specimen/Space+Grotesk' },
+      { name: 'Archivo', url: 'https://fonts.google.com/specimen/Archivo' },
+      { name: 'IBM Plex Sans', url: 'https://fonts.google.com/specimen/IBM+Plex+Sans' }
+    ]
+  },
+  'nb international': {
+    classification: 'Neo-grotesk Sans-serif',
+    tags: ['Sans-serif', 'Swiss', 'Commercial'],
+    creator: 'Stefan Gandl (Neubau Berlin)',
+    year: '2011',
+    whereToFind: 'Neubau Laden (neubauladen.com)',
+    url: 'https://neubauladen.com/product/nb-international-pro/',
+    usage: 'Disciplined Swiss grotesk with mono companion, built for design portfolios, art books, and stark UI.',
+    pairings: ['Geist Mono', 'Newsreader', 'Inter'],
+    freeAlternatives: [
+      { name: 'Inter', url: 'https://fonts.google.com/specimen/Inter' },
+      { name: 'Plus Jakarta Sans', url: 'https://fonts.google.com/specimen/Plus+Jakarta+Sans' }
+    ]
+  },
+  'suisse intl': {
+    classification: 'Neo-grotesk Sans-serif',
+    tags: ['Sans-serif', 'Swiss', 'Commercial'],
+    creator: 'Ian Party (Swiss Typefaces)',
+    year: '2011',
+    whereToFind: 'Swiss Typefaces',
+    url: 'https://www.swisstypefaces.com/fonts/suisse/',
+    usage: 'Utilitarian Swiss neo-grotesk prized by design studios and luxury editorial sites.',
+    pairings: ['Suisse Works', 'IBM Plex Mono', 'Instrument Serif'],
+    freeAlternatives: [
+      { name: 'Inter', url: 'https://fonts.google.com/specimen/Inter' },
+      { name: 'DM Sans', url: 'https://fonts.google.com/specimen/DM+Sans' }
+    ]
+  },
+  'gt america': {
+    classification: 'American Gothic / Swiss Grotesk',
+    tags: ['Sans-serif', 'Editorial', 'Commercial'],
+    creator: 'Noël Leu (Grilli Type)',
+    year: '2016',
+    whereToFind: 'Grilli Type (grillitype.com)',
+    url: 'https://www.grillitype.com/typeface/gt-america',
+    usage: 'Bridges 19th-century American Gothic and Swiss Neo-Grotesk; strong for bold headlines and tight captions.',
+    pairings: ['GT Super', 'IBM Plex Mono', 'Newsreader'],
+    freeAlternatives: [
+      { name: 'Archivo', url: 'https://fonts.google.com/specimen/Archivo' },
+      { name: 'Work Sans', url: 'https://fonts.google.com/specimen/Work+Sans' }
+    ]
+  },
+  'abc diatype': {
+    classification: 'Neo-grotesk Sans-serif',
+    tags: ['Sans-serif', 'UI', 'Commercial'],
+    creator: 'Oskar Kaufmann & Dinamo',
+    year: '2020',
+    whereToFind: 'ABC Dinamo (abcdinamo.com)',
+    url: 'https://abcdinamo.com/typefaces/diatype',
+    usage: 'Warm, subtly quirky grotesk for modern product UI, creative studios, and brand systems.',
+    pairings: ['ABC Arizona', 'Geist Mono', 'Instrument Serif'],
+    freeAlternatives: [
+      { name: 'Geist', url: 'https://fonts.google.com/specimen/Geist' },
+      { name: 'DM Sans', url: 'https://fonts.google.com/specimen/DM+Sans' }
+    ]
+  },
+  'pp neue montreal': {
+    classification: 'Neue Grotesk Sans-serif',
+    tags: ['Sans-serif', 'Display', 'Commercial'],
+    creator: 'Mathieu Desjardins (Pangram Pangram)',
+    year: '2018',
+    whereToFind: 'Pangram Pangram Foundry',
+    url: 'https://pangrampangram.com/products/neue-montreal',
+    usage: 'Tight-tracked contemporary grotesk widely used on Awwwards studios and editorial hero headers.',
+    pairings: ['Editorial New', 'Geist Mono', 'Instrument Serif'],
+    freeAlternatives: [
+      { name: 'Manrope', url: 'https://fonts.google.com/specimen/Manrope' },
+      { name: 'Plus Jakarta Sans', url: 'https://fonts.google.com/specimen/Plus+Jakarta+Sans' }
+    ]
+  },
+  'editorial new': {
+    classification: 'Narrow Editorial Serif',
+    tags: ['Serif', 'Editorial', 'Condensed', 'Commercial'],
+    creator: 'Mathieu Desjardins (Pangram Pangram)',
+    year: '2019',
+    whereToFind: 'Pangram Pangram Foundry',
+    url: 'https://pangrampangram.com/products/editorial-new',
+    usage: '90s-inspired narrow editorial serif for dramatic headlines paired with tight grotesk body text.',
+    pairings: ['PP Neue Montreal', 'Geist', 'Inter'],
+    freeAlternatives: [
+      { name: 'Instrument Serif', url: 'https://fonts.google.com/specimen/Instrument+Serif' },
+      { name: 'Cormorant Garamond', url: 'https://fonts.google.com/specimen/Cormorant+Garamond' }
+    ]
   }
 };
 
@@ -258,13 +361,46 @@ function complementaryHex(hex) {
   return { hex: compHex, label: 'Complementary (180° opposite)', achromatic: false };
 }
 
+function normalizeFamily(name) {
+  return String(name || '')
+    .trim()
+    .replace(/\b(thin|extralight|extra light|ultralight|ultra light|light|regular|book|roman|normal|medium|semibold|semi bold|demibold|demi bold|bold|extrabold|extra bold|ultrabold|ultra bold|black|heavy|italic|oblique|variable|var|pro|std|web|webfont)\b/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function defaultFreeAlternatives(classification) {
+  if (/mono/i.test(classification)) {
+    return [
+      { name: 'Geist Mono', url: 'https://fonts.google.com/specimen/Geist+Mono' },
+      { name: 'IBM Plex Mono', url: 'https://fonts.google.com/specimen/IBM+Plex+Mono' },
+      { name: 'JetBrains Mono', url: 'https://fonts.google.com/specimen/JetBrains+Mono' }
+    ];
+  }
+  if (/serif/i.test(classification)) {
+    return [
+      { name: 'Instrument Serif', url: 'https://fonts.google.com/specimen/Instrument+Serif' },
+      { name: 'Newsreader', url: 'https://fonts.google.com/specimen/Newsreader' },
+      { name: 'Fraunces', url: 'https://fonts.google.com/specimen/Fraunces' }
+    ];
+  }
+  return [
+    { name: 'Geist', url: 'https://fonts.google.com/specimen/Geist' },
+    { name: 'Inter', url: 'https://fonts.google.com/specimen/Inter' },
+    { name: 'Space Grotesk', url: 'https://fonts.google.com/specimen/Space+Grotesk' }
+  ];
+}
+
 function typefaceProfile(face = {}) {
   const famRaw = String(face.family || 'Sans-serif').trim();
+  const baseFam = normalizeFamily(famRaw) || famRaw;
   const key = famRaw.toLowerCase();
-  const hit = TYPEFACE_DB[key] || TYPEFACE_DB[key.replace(/\s+\d+$/, '')] || null;
+  const baseKey = baseFam.toLowerCase();
+  const hit = TYPEFACE_DB[key] || TYPEFACE_DB[baseKey] || TYPEFACE_DB[key.replace(/\s+\d+$/, '')] || TYPEFACE_DB[baseKey.replace(/\s+\d+$/, '')] || null;
   if (hit) {
-    return Object.assign({ family: famRaw }, hit, {
-      url: hit.url || face.url || 'https://fonts.google.com/?query=' + encodeURIComponent(famRaw)
+    return Object.assign({ family: famRaw, baseFamily: baseFam }, hit, {
+      url: hit.url || face.url || 'https://fonts.google.com/?query=' + encodeURIComponent(baseFam),
+      freeAlternatives: hit.freeAlternatives || defaultFreeAlternatives(hit.classification || '')
     });
   }
   const haystack = (famRaw + ' ' + (face.stack || '')).toLowerCase();
@@ -278,12 +414,13 @@ function typefaceProfile(face = {}) {
   const isSys = /system/i.test(lic);
   return {
     family: famRaw,
+    baseFamily: baseFam,
     classification,
     tags,
     creator: isSys ? 'System Standard Foundry' : isGoogle ? 'Google Fonts Partner Foundry' : 'Independent Foundry / Web Font',
     year: isSys ? 'System built-in' : 'Web release',
-    whereToFind: isSys ? 'Built into macOS / Web' : isGoogle ? 'Google Fonts' : (face.sourceUrl ? 'Self-hosted WOFF2 / Fonts In Use' : 'Fonts In Use / Web Specimen'),
-    url: face.url || (isGoogle ? 'https://fonts.google.com/specimen/' + encodeURIComponent(famRaw).replace(/%20/g, '+') : 'https://fontsinuse.com/search?terms=' + encodeURIComponent(famRaw)),
+    whereToFind: isSys ? 'Built into macOS / Web' : isGoogle ? 'Google Fonts' : (face.sourceUrl ? 'Self-hosted WOFF2 / Foundry' : 'Google Fonts / Foundry Search'),
+    url: face.url || (isGoogle ? 'https://fonts.google.com/specimen/' + encodeURIComponent(baseFam).replace(/%20/g, '+') : 'https://fonts.google.com/?query=' + encodeURIComponent(baseFam)),
     usage: isMono
       ? 'Works cleanly for code blocks, tabular figures, keyboard hints, and crisp uppercase metadata labels.'
       : isSerif
@@ -293,7 +430,8 @@ function typefaceProfile(face = {}) {
       ? ['Geist', 'Inter', 'Instrument Serif']
       : isSerif
         ? ['Geist', 'Inter', 'IBM Plex Mono']
-        : ['Geist Mono', 'Newsreader', 'Instrument Serif']
+        : ['Geist Mono', 'Newsreader', 'Instrument Serif'],
+    freeAlternatives: defaultFreeAlternatives(classification)
   };
 }
 
@@ -320,4 +458,4 @@ function classifyWebsite({ url = '', host = '', title = '', description = '', lo
   return { category, styleName, aiSummary, madeBy: madeBy || lk.madeBy || '' };
 }
 
-module.exports = { TYPEFACE_DB, complementaryHex, typefaceProfile, classifyWebsite };
+module.exports = { TYPEFACE_DB, complementaryHex, normalizeFamily, typefaceProfile, classifyWebsite };
