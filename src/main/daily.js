@@ -1,7 +1,6 @@
 // Daily Inspiration 3-Layer Curation Pipeline (Ingestion -> Processing/Scoring -> Cached Delivery).
 const fs = require('fs');
 const path = require('path');
-const { dir } = require('./store');
 
 function todayKey(d = new Date()) {
   const y = d.getFullYear();
@@ -331,9 +330,23 @@ function curateItems(rawItems) {
   return out;
 }
 
+async function fetchCuratedDaily() {
+  const [gf, bdx, opl, htp, aw, cd, abz, bn] = await Promise.all([
+    fetchGoogleFonts().catch(() => []),
+    fetchBestDesignsOnX().catch(() => []),
+    fetchOnePageLove().catch(() => []),
+    fetchHttpster().catch(() => []),
+    fetchAwwwards().catch(() => []),
+    fetchCodrops().catch(() => []),
+    fetchAbduzeedo().catch(() => []),
+    fetchBrandNew().catch(() => [])
+  ]);
+  return curateItems([...gf, ...bdx, ...opl, ...htp, ...aw, ...cd, ...abz, ...bn]);
+}
+
 class DailyService {
-  constructor(onUpdated) {
-    this.file = path.join(dir(), 'daily-cache.json');
+  constructor(onUpdated, cacheFile) {
+    this.file = cacheFile || path.join(require('./store').dir(), 'daily-cache.json');
     this.onUpdated = onUpdated;
     this.timer = null;
     this.cache = this.load();
@@ -364,17 +377,7 @@ class DailyService {
     if (!force && this.cache.dateKey === key && Array.isArray(this.cache.items) && this.cache.items.length) {
       return this.cache;
     }
-    const [gf, bdx, opl, htp, aw, cd, abz, bn] = await Promise.all([
-      fetchGoogleFonts().catch(() => []),
-      fetchBestDesignsOnX().catch(() => []),
-      fetchOnePageLove().catch(() => []),
-      fetchHttpster().catch(() => []),
-      fetchAwwwards().catch(() => []),
-      fetchCodrops().catch(() => []),
-      fetchAbduzeedo().catch(() => []),
-      fetchBrandNew().catch(() => [])
-    ]);
-    const items = curateItems([...gf, ...bdx, ...opl, ...htp, ...aw, ...cd, ...abz, ...bn]);
+    const items = await fetchCuratedDaily();
     if (items.length) {
       const now = new Date();
       this.cache = {
@@ -415,4 +418,4 @@ class DailyService {
   }
 }
 
-module.exports = { DailyService, todayKey, mshotUrl, curateItems };
+module.exports = { DailyService, todayKey, mshotUrl, curateItems, fetchCuratedDaily };

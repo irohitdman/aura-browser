@@ -7,8 +7,11 @@ const { tokens, SPACE_COLOURS, SPACE_ICONS } = require('../src/main/theme');
 const { computeSplitFrames } = require('../src/main/split');
 const { askAi, buildSelectionPrompt, buildPageSummaryPrompt } = require('../src/main/ai');
 const { TYPEFACE_DB } = require('../src/main/typefaces');
+const { DailyService } = require('../src/main/daily');
 
 const ROOT = path.join(__dirname, '..');
+const previewDaily = new DailyService(null, path.join(ROOT, '.preview-daily-cache.json'));
+previewDaily.refresh(false).catch(() => {});
 const SRC = path.join(ROOT, 'src');
 const PORT = Number(process.env.PORT || 4173);
 
@@ -1010,7 +1013,8 @@ const PAGE_SHIM = `
         }
         return null;
       }
-      if (type === 'daily:data' || type === 'daily:refresh') return null;
+      if (type === 'daily:data') return (await fetch('/api/daily')).json();
+      if (type === 'daily:refresh') return (await fetch('/api/daily?refresh=1')).json();
       if (type === 'daily:suggest') {
         const q = String((arg && arg.q) || '').toLowerCase();
         if (!q) return [];
@@ -1271,7 +1275,7 @@ function localPreviewAiResponse(payload) {
 }
 
 const NO_STORE = { 'cache-control': 'no-store, must-revalidate' };
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://127.0.0.1');
   const p = decodeURIComponent(u.pathname);
 
@@ -1302,6 +1306,12 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  if (p === '/api/daily') {
+    const force = u.searchParams.get('refresh') === '1';
+    const data = await previewDaily.refresh(force);
+    res.writeHead(200, { ...NO_STORE, 'content-type': 'application/json' });
+    return res.end(JSON.stringify(data));
+  }
   if (p === '/api/theme') {
     let sp = { id: 'work', color: 'graphite', tint: 0 };
     try { sp = JSON.parse(u.searchParams.get('space') || '{}'); } catch {}
