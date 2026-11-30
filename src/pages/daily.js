@@ -66,9 +66,7 @@ function thumb(it, h) {
     return `<span class="th" style="height:${H}px"><span class="tpl">${sw}</span></span>`;
   }
   const hero = it.imageUrl || '';
-  const fallback = t.kind === 'site'
-    ? `<span class="tsi"><span class="tsn"><i></i><i></i><i></i><b style="background:${t.acc || '#9EB8D9'}"></b></span>${t.shape ? `<span class="tss ${t.shape}" style="background:${t.acc || '#9EB8D9'}"></span>` : ''}<span class="tsw" style="${face};font-size:${Math.round((t.fs || 28) * Math.max(.8, k))}px">${esc(t.word || it.title)}</span><span class="tsl"><i></i><i></i></span></span>`
-    : `<span class="tar a-${t.art || 'circle'}"><span class="tas" style="background:${t.acc || '#9EB8D9'}"></span><span class="taw" style="${face};font-size:${Math.round((t.fs || 26) * Math.max(.8, k))}px">${esc(t.word || it.title)}</span></span>`;
+  const fallback = `<span class="tf"><span class="tfl"><em>${esc(DCATS[it.cat] || 'Pick')}</em><em>${esc(it.host || '')}</em></span><span class="tfw" style="${face};font-size:${Math.round((t.fs || 22) * Math.max(.85, k))}px;line-height:1.15">${esc(t.word || it.title)}</span><span class="tfl"><em>${esc(it.by || '')}</em><em></em></span></span>`;
   if (hero) {
     return `<span class="th" style="${st}"><img class="th-img" src="${esc(hero)}" alt="${esc(it.title)}" loading="lazy" onload="if(this.nextElementSibling)this.nextElementSibling.style.display='none'" onerror="this.remove()">${fallback}</span>`;
   }
