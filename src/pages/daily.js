@@ -161,7 +161,8 @@ function render() {
     body += `<section class="dsec"><div class="dsh"><h2>Of the day</h2><span>A typeface, a site, a palette and an identity</span></div>
       <div class="drow4">${otd.map(it => card(it, 210)).join('')}</div></section>`;
     for (const [name, cat, ids] of DROWS) {
-      const list = ids.map(find).filter(it => it && visible(it));
+      const liveCat = items.filter(i => i.cat === cat);
+      const list = liveCat.length >= 4 ? liveCat.slice(0, 4) : ids.map(find).filter(it => it && visible(it));
       if (!list.length) continue;
       body += `<section class="dsec"><div class="dsh"><h2>${esc(name)}</h2><a data-tab="${cat}">See all ${counts[cat] || list.length}</a></div>
         <div class="drow4">${list.map(it => card(it, 150)).join('')}</div></section>`;
