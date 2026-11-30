@@ -5,7 +5,7 @@ const os = require('os');
 const path = require('path');
 
 const { normalizeFamily, typefaceProfile } = require('../src/main/typefaces');
-const { todayKey } = require('../src/main/daily');
+const { todayKey, curateItems } = require('../src/main/daily');
 
 test('normalizeFamily strips weight and style suffixes and resolves commercial foundries', () => {
   assert.equal(normalizeFamily('NB Architect Light'), 'NB Architect');
@@ -20,6 +20,20 @@ test('normalizeFamily strips weight and style suffixes and resolves commercial f
 test('todayKey returns YYYY-MM-DD for local date', () => {
   const k = todayKey(new Date(2026, 10, 27, 6, 0, 0));
   assert.equal(k, '2026-11-27');
+});
+
+test('curateItems deduplicates, filters noise, auto-categorizes, and interleaves sources', () => {
+  const out = curateItems([
+    { id: '1', cat: 'sites', title: '404', url: 'https://bad.com', src: 'awwwards' },
+    { id: '2', cat: 'sites', title: 'Linear', url: 'https://linear.app/?utm_source=x', src: 'godly', imageUrl: 'https://cdn.example.com/1.webp' },
+    { id: '3', cat: 'sites', title: 'Linear', url: 'https://linear.app/', src: 'onepagelove', imageUrl: 'https://cdn.example.com/2.webp' },
+    { id: '4', cat: 'sites', title: 'Scroll Animation Micro-interaction', url: 'https://codrops.com/a', src: 'codrops', imageUrl: 'https://cdn.example.com/3.webp' },
+    { id: '5', cat: 'sites', title: 'Raycast', url: 'https://raycast.com', src: 'onepagelove', imageUrl: 'https://cdn.example.com/4.webp' }
+  ]);
+  assert.equal(out.length, 3);
+  assert.ok(!out.some(x => x.title === '404'));
+  const comp = out.find(x => x.url === 'https://codrops.com/a');
+  assert.equal(comp.cat, 'components');
 });
 
 test('Library.remove stashes deleted item and Library.restore brings it back', () => {

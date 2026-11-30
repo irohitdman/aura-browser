@@ -1,4 +1,4 @@
-// Daily Inspiration live fetcher & 6:00 AM local scheduler.
+// Daily Inspiration 3-Layer Curation Pipeline (Ingestion -> Processing/Scoring -> Cached Delivery).
 const fs = require('fs');
 const path = require('path');
 const { dir } = require('./store');
@@ -261,6 +261,76 @@ async function fetchGoogleFonts() {
   }
 }
 
+function normalizeUrlKey(raw) {
+  try {
+    const u = new URL(raw);
+    ['utm_source', 'utm_medium', 'utm_campaign', 'ref'].forEach(p => u.searchParams.delete(p));
+    return (u.hostname.replace(/^www\./, '') + u.pathname.replace(/\/+$/, '') + u.search).toLowerCase();
+  } catch (_) {
+    return String(raw || '').toLowerCase().trim();
+  }
+}
+
+function autoCategorize(item) {
+  if (item.cat && ['type', 'pal'].includes(item.cat)) return item.cat;
+  const hay = `${item.title || ''} ${item.by || ''} ${item.url || ''}`.toLowerCase();
+  if (/\b(interaction|micro-interaction|animation|motion|scroll|shader|webgl|3d|component|slider|carousel|transition|cursor)\b/.test(hay)) return 'components';
+  if (/\b(brand|identity|logo|packaging|rebrand|wordmark|visual system)\b/.test(hay)) return 'brand';
+  if (/\b(typeface|font|typography|serif|grotesk|foundry)\b/.test(hay) && item.src !== 'onepagelove') return 'type';
+  return item.cat || 'sites';
+}
+
+function scoreItem(item) {
+  let s = 0;
+  if (item.imageUrl && !item.imageUrl.includes('s0.wp.com/mshots')) s += 4;
+  else if (item.imageUrl || (item.th && item.th.kind)) s += 2;
+  if (['bestdesigns', 'onepagelove', 'codrops', 'googlefonts', 'abduzeedo'].includes(item.src)) s += 2;
+  if (item.title && item.title.length >= 6 && item.title.length <= 64) s += 1;
+  return s;
+}
+
+function curateItems(rawItems) {
+  const seenUrls = new Set();
+  const seenTitles = new Set();
+  const buckets = { type: [], sites: [], components: [], brand: [], dribbble: [], pal: [] };
+
+  for (const raw of rawItems || []) {
+    if (!raw || !raw.url || !raw.title) continue;
+    const title = String(raw.title).trim();
+    if (title.length < 3 || /^(404|error|not found|view|visit|vote)$/i.test(title)) continue;
+    const uKey = normalizeUrlKey(raw.url);
+    const tKey = title.toLowerCase().replace(/[^a-z0-9]+/g, '');
+    if (seenUrls.has(uKey) || (tKey && seenTitles.has(tKey))) continue;
+    seenUrls.add(uKey);
+    if (tKey) seenTitles.add(tKey);
+
+    const cat = autoCategorize(raw);
+    const item = Object.assign({}, raw, { cat, score: scoreItem(raw) });
+    if (!buckets[cat]) buckets[cat] = [];
+    buckets[cat].push(item);
+  }
+
+  // Sort each category by quality score, then interleave by source so no single site dominates.
+  const out = [];
+  for (const cat of Object.keys(buckets)) {
+    const sorted = buckets[cat].sort((a, b) => b.score - a.score);
+    const bySrc = new Map();
+    for (const it of sorted) {
+      if (!bySrc.has(it.src)) bySrc.set(it.src, []);
+      bySrc.get(it.src).push(it);
+    }
+    const queues = [...bySrc.values()];
+    let added = true;
+    while (added) {
+      added = false;
+      for (const q of queues) {
+        if (q.length) { out.push(q.shift()); added = true; }
+      }
+    }
+  }
+  return out;
+}
+
 class DailyService {
   constructor(onUpdated) {
     this.file = path.join(dir(), 'daily-cache.json');
@@ -304,21 +374,7 @@ class DailyService {
       fetchAbduzeedo().catch(() => []),
       fetchBrandNew().catch(() => [])
     ]);
-    // Interleave website sources so Websites shows diverse inspiration, not a single site.
-    const sites = [];
-    const maxS = Math.max(bdx.length, opl.length, htp.length, aw.length);
-    for (let i = 0; i < maxS; i++) {
-      if (bdx[i]) sites.push(bdx[i]);
-      if (opl[i]) sites.push(opl[i]);
-      if (htp[i]) sites.push(htp[i]);
-      if (aw[i]) sites.push(aw[i]);
-    }
-    const seen = new Set();
-    const items = [...gf, ...sites, ...cd, ...abz, ...bn].filter(it => {
-      if (!it || !it.url || seen.has(it.url)) return false;
-      seen.add(it.url);
-      return true;
-    });
+    const items = curateItems([...gf, ...bdx, ...opl, ...htp, ...aw, ...cd, ...abz, ...bn]);
     if (items.length) {
       const now = new Date();
       this.cache = {
@@ -359,4 +415,4 @@ class DailyService {
   }
 }
 
-module.exports = { DailyService, todayKey, mshotUrl };
+module.exports = { DailyService, todayKey, mshotUrl, curateItems };
