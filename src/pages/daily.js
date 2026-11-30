@@ -183,10 +183,6 @@ function render() {
     </section>`;
   } else {
     const list = items.filter(i => i.cat === tab);
-    const curated = (typeof DCURATED_SOURCES !== 'undefined' && DCURATED_SOURCES[tab]) || [];
-    if (curated.length) {
-      body += `<div class="dcur"><span class="dcur-lab">Top 5 reference sites:</span>${curated.map(s => `<button type="button" class="dcur-pill" data-open="${esc(s.url)}" title="${esc(s.note)}"><b>${esc(s.name)}</b><small>${esc(s.note)}</small>${icon('ext', 11)}</button>`).join('')}</div>`;
-    }
     body += `<div class="dwall">${list.map(it => card(it, it.h)).join('')}</div>`;
   }
 
