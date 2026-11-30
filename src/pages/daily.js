@@ -65,13 +65,12 @@ function thumb(it, h) {
     const sw = (it.pal || []).map(p => `<i style="background:${p[0]};color:${contrastOn(p[0])}"><em>${p[0].slice(1)}</em></i>`).join('');
     return `<span class="th" style="height:${H}px"><span class="tpl">${sw}</span></span>`;
   }
-  const hero = it.imageUrl || it.mshotUrl || (it.cat === 'sites' && it.host && !/dribbble\.com|underconsideration\.com/i.test(it.host)
-    ? `https://s0.wp.com/mshots/v1/${encodeURIComponent('https://' + it.host)}?w=640` : '');
+  const hero = it.imageUrl || '';
   const fallback = t.kind === 'site'
     ? `<span class="tsi"><span class="tsn"><i></i><i></i><i></i><b style="background:${t.acc || '#9EB8D9'}"></b></span>${t.shape ? `<span class="tss ${t.shape}" style="background:${t.acc || '#9EB8D9'}"></span>` : ''}<span class="tsw" style="${face};font-size:${Math.round((t.fs || 28) * Math.max(.8, k))}px">${esc(t.word || it.title)}</span><span class="tsl"><i></i><i></i></span></span>`
     : `<span class="tar a-${t.art || 'circle'}"><span class="tas" style="background:${t.acc || '#9EB8D9'}"></span><span class="taw" style="${face};font-size:${Math.round((t.fs || 26) * Math.max(.8, k))}px">${esc(t.word || it.title)}</span></span>`;
   if (hero) {
-    return `<span class="th" style="${st}"><img class="th-img" src="${esc(hero)}" alt="${esc(it.title)}" loading="lazy" onerror="this.remove()">${fallback}</span>`;
+    return `<span class="th" style="${st}"><img class="th-img" src="${esc(hero)}" alt="${esc(it.title)}" loading="lazy" onload="if(this.nextElementSibling)this.nextElementSibling.style.display='none'" onerror="this.remove()">${fallback}</span>`;
   }
   return `<span class="th" style="${st}">${fallback}</span>`;
 }

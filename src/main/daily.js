@@ -34,6 +34,15 @@ async function fetchText(url, ms = 7000) {
   }
 }
 
+async function fetchOgImage(url) {
+  const html = await fetchText(url, 3500);
+  if (!html) return '';
+  const m = /<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["']/i.exec(html)
+    || /<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:image|twitter:image)["']/i.exec(html);
+  if (!m || !m[1]) return '';
+  return m[1].replace(/&amp;/g, '&').trim();
+}
+
 async function fetchBestDesignsOnX() {
   const txt = await fetchText('https://bestdesignsonx.com/api/og-images?limit=12');
   if (!txt) return [];
@@ -47,7 +56,7 @@ async function fetchBestDesignsOnX() {
       by: 'Best Designs on X · Fresh',
       url: it.siteUrl || 'https://bestdesignsonx.com/',
       host: (() => { try { return new URL(it.siteUrl).hostname.replace(/^www\./, ''); } catch (_) { return 'bestdesignsonx.com'; } })(),
-      imageUrl: it.image || mshotUrl(it.siteUrl),
+      imageUrl: it.image || '',
       h: 185
     }));
   } catch (_) {
@@ -76,7 +85,7 @@ async function fetchOnePageLove() {
       by: 'One Page Love · Fresh',
       url: link,
       host: 'onepagelove.com',
-      imageUrl: imgMatch ? imgMatch[1] : mshotUrl(link),
+      imageUrl: imgMatch ? imgMatch[1] : '',
       h: 185
     });
   }
@@ -105,7 +114,7 @@ async function fetchHttpster() {
       by: 'Httpster · Fresh',
       url,
       host: 'httpster.net',
-      imageUrl: mshotUrl(url),
+      imageUrl: '',
       h: 185
     });
   }
@@ -132,7 +141,7 @@ async function fetchAbduzeedo() {
       by: 'Abduzeedo · Fresh',
       url: link,
       host: 'abduzeedo.com',
-      imageUrl: imgMatch ? imgMatch[1] : mshotUrl(link),
+      imageUrl: imgMatch ? imgMatch[1] : '',
       h: 190
     });
   }
@@ -159,7 +168,7 @@ async function fetchCodrops() {
       by: 'Codrops · Interactions',
       url: link,
       host: 'tympanus.net',
-      imageUrl: imgMatch ? imgMatch[1] : mshotUrl(link),
+      imageUrl: imgMatch ? imgMatch[1] : '',
       h: 185
     });
   }
@@ -186,7 +195,7 @@ async function fetchBrandNew() {
       by: 'Brand New · Fresh',
       url: link,
       host: 'underconsideration.com',
-      imageUrl: imgMatch ? imgMatch[1] : mshotUrl(link),
+      imageUrl: imgMatch ? imgMatch[1] : '',
       h: 190
     });
   }
@@ -215,7 +224,7 @@ async function fetchAwwwards() {
       by: 'Awwwards SOTD · Fresh',
       url,
       host: 'awwwards.com',
-      imageUrl: mshotUrl(url),
+      imageUrl: '',
       h: 185
     });
   }
@@ -341,7 +350,13 @@ async function fetchCuratedDaily() {
     fetchAbduzeedo().catch(() => []),
     fetchBrandNew().catch(() => [])
   ]);
-  return curateItems([...gf, ...bdx, ...opl, ...htp, ...aw, ...cd, ...abz, ...bn]);
+  const curated = curateItems([...gf, ...bdx, ...opl, ...htp, ...aw, ...cd, ...abz, ...bn]);
+  await Promise.all(curated.map(async (it) => {
+    if (!it.imageUrl && it.cat !== 'type' && it.url) {
+      it.imageUrl = await fetchOgImage(it.url).catch(() => '');
+    }
+  }));
+  return curated;
 }
 
 class DailyService {
