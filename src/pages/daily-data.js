@@ -5,6 +5,7 @@ const DSRC = {
   onepagelove: { name: 'One Page Love', host: 'onepagelove.com', what: 'Landing pages & sites, live', mono: 'OP' },
   httpster: { name: 'Httpster', host: 'httpster.net', what: 'Curated web design, live', mono: 'Ht' },
   awwwards: { name: 'Awwwards', host: 'awwwards.com', what: 'Sites of the Day, live', mono: 'Aw' },
+  codrops: { name: 'Codrops', host: 'tympanus.net', what: 'Interactions & components, live', mono: 'Cd' },
   abduzeedo: { name: 'Abduzeedo', host: 'abduzeedo.com', what: 'Branding & visual design, live', mono: 'Ab' },
   brandnew: { name: 'Brand New', host: 'underconsideration.com', what: 'Identity reviews, live', mono: 'BN' },
   dribbble: { name: 'Dribbble', host: 'dribbble.com', what: 'Popular shots, live', icon: 'dribbble' },
@@ -15,8 +16,45 @@ const DSRC = {
   instagram: { name: 'Instagram', host: 'instagram.com', what: 'Add accounts you choose', icon: 'instagram' },
   aura: { name: 'Aura', host: 'Read by Aura', what: 'Colours read from today’s picks', aura: true }
 };
-const DCATS = { type: 'Typeface', sites: 'Site of the Day', dribbble: 'Dribbble shot', pal: 'Palette', brand: 'Identity' };
-const DTABS = [['today', 'Today'], ['type', 'Typefaces'], ['sites', 'Websites'], ['brand', 'Identity'], ['dribbble', 'Dribbble', 'dribbble'], ['x', 'X', 'x'], ['ig', 'Instagram', 'instagram'], ['pal', 'Palettes']];
+const DCATS = { type: 'Typeface', sites: 'Site of the Day', components: 'Interaction', dribbble: 'Dribbble shot', pal: 'Palette', brand: 'Identity' };
+const DTABS = [['today', 'Today'], ['sites', 'Websites'], ['components', 'Interactions'], ['type', 'Typefaces'], ['brand', 'Identity'], ['dribbble', 'Dribbble', 'dribbble'], ['x', 'X', 'x'], ['ig', 'Instagram', 'instagram'], ['pal', 'Palettes']];
+const DCURATED_SOURCES = {
+  sites: [
+    { name: 'Recent.design', url: 'https://recent.design/', note: 'Fresh design picks' },
+    { name: 'Godly', url: 'https://godly.website/', note: 'Astronomically good web design' },
+    { name: 'Awwwards', url: 'https://www.awwwards.com/websites/sites_of_the_day/', note: 'Sites of the Day' },
+    { name: 'The FWA', url: 'https://thefwa.com/awards/page/1/', note: 'Cutting-edge digital' },
+    { name: 'One Page Love', url: 'https://onepagelove.com/', note: 'Single-page sites' }
+  ],
+  components: [
+    { name: '60fps.design', url: 'https://60fps.design/', note: 'Delightful micro-interactions' },
+    { name: 'Codrops', url: 'https://tympanus.net/codrops/', note: 'Experimental UI & motion' },
+    { name: 'Uiverse', url: 'https://uiverse.io/', note: 'Open-source UI components' },
+    { name: 'Animations.dev', url: 'https://animations.dev/', note: 'Interactive motion craft' },
+    { name: 'Best Designs on X', url: 'https://bestdesignsonx.com/', note: 'Live component demos' }
+  ],
+  type: [
+    { name: 'Google Fonts', url: 'https://fonts.google.com/', note: 'Open-source typefaces' },
+    { name: 'Fonts In Use', url: 'https://fontsinuse.com/', note: 'Type in real projects' },
+    { name: 'Typewolf', url: 'https://www.typewolf.com/', note: 'Typography pairings' },
+    { name: 'Pangram Pangram', url: 'https://pangrampangram.com/', note: 'Modern display & grotesk' },
+    { name: 'ABC Dinamo', url: 'https://abcdinamo.com/', note: 'Swiss contemporary type' }
+  ],
+  brand: [
+    { name: 'Brand New', url: 'https://www.underconsideration.com/brandnew/', note: 'Identity reviews' },
+    { name: 'Abduzeedo', url: 'https://abduzeedo.com/', note: 'Branding & visual systems' },
+    { name: 'BP&O', url: 'https://bpando.org/', note: 'Packaging & identity' },
+    { name: 'Mindsparkle Mag', url: 'https://www.mindsparklemag.com/', note: 'Art direction & brand' },
+    { name: 'Behance Branding', url: 'https://www.behance.net/galleries/graphic-design/branding', note: 'Case studies' }
+  ],
+  dribbble: [
+    { name: 'Dribbble', url: 'https://dribbble.com/shots/popular', note: 'Popular UI shots' },
+    { name: 'Mobbin', url: 'https://mobbin.com/', note: 'Real app UI flows' },
+    { name: 'Refero', url: 'https://refero.design/', note: 'Product screen library' },
+    { name: 'Savee', url: 'https://savee.it/', note: 'Visual moodboards' },
+    { name: 'Layers', url: 'https://layers.to/', note: 'Designers sharing WIP' }
+  ]
+};
 const DDIRECTORY = {
   x: {
     name: 'X', key: 'x', base: 'https://x.com/',

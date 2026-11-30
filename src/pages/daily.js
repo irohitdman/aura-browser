@@ -1,5 +1,5 @@
 // Daily: the new tab. Today's picks of typefaces, sites, identities and palettes.
-/* global DSRC, DITEMS, DOTD, DROWS, DTABS, DDIRECTORY, DLIVE, GLYPHS, A, esc, icon, $ */
+/* global DSRC, DITEMS, DOTD, DROWS, DTABS, DDIRECTORY, DCURATED_SOURCES, DLIVE, GLYPHS, A, esc, icon, $ */
 const SITE_BY_TITLE = {};
 DITEMS.forEach(it => { if (it.cat === 'sites') SITE_BY_TITLE[it.title] = it; });
 
@@ -141,15 +141,16 @@ function render() {
   const now = new Date();
   const dateLine = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   const items = activeItems().filter(visible);
-  const counts = { today: items.length, type: 0, sites: 0, brand: 0, dribbble: 0, pal: 0 };
+  const counts = { today: items.length, type: 0, sites: 0, components: 0, brand: 0, dribbble: 0, pal: 0 };
   items.forEach(i => { counts[i.cat] = (counts[i.cat] || 0) + 1; });
-  if (tab !== 'today' && !DDIRECTORY[tab] && !(counts[tab] > 0)) {
+  if (tab !== 'today' && !DDIRECTORY[tab] && !(counts[tab] > 0) && !(typeof DCURATED_SOURCES !== 'undefined' && DCURATED_SOURCES[tab])) {
     tab = 'today';
     localStorage.setItem('daily.tab', 'today');
   }
   const tabs = DTABS.map(([id, name, m]) => {
+    const hasCurated = typeof DCURATED_SOURCES !== 'undefined' && DCURATED_SOURCES[id];
     const n = DDIRECTORY[id] ? (DDIRECTORY[id].items.length + getPins(id).length) : (counts[id] || 0);
-    if (!DDIRECTORY[id] && id !== 'today' && n === 0) return '';
+    if (!DDIRECTORY[id] && !hasCurated && id !== 'today' && n === 0) return '';
     return `<button class="dtab ${tab === id ? 'on' : ''}" data-tab="${id}">${m ? mark(m === 'dribbble' ? 'dribbble' : m) : ''}${esc(name)}<em>${n}</em></button>`;
   }).join('');
 
@@ -158,9 +159,9 @@ function render() {
     const otd = DOTD.map(([id]) => find(id)).filter(it => it && visible(it));
     body += `<section class="dsec"><div class="dsh"><h2>Of the day</h2><span>A typeface, a site, a palette and an identity</span></div>
       <div class="drow4">${otd.map(it => card(it, 210)).join('')}</div></section>`;
-    for (const [name, cat, ids] of DROWS) {
+    for (const [name, cat, ids] of [...DROWS, ['Interactions & components', 'components', []]]) {
       const liveCat = items.filter(i => i.cat === cat);
-      const list = liveCat.length >= 4 ? liveCat.slice(0, 4) : ids.map(find).filter(it => it && visible(it));
+      const list = liveCat.length >= 4 ? liveCat.slice(0, 4) : (liveCat.length ? liveCat : ids.map(find).filter(it => it && visible(it)));
       if (!list.length) continue;
       body += `<section class="dsec"><div class="dsh"><h2>${esc(name)}</h2><a data-tab="${cat}">See all ${counts[cat] || list.length}</a></div>
         <div class="drow4">${list.map(it => card(it, 150)).join('')}</div></section>`;
@@ -182,10 +183,14 @@ function render() {
     </section>`;
   } else {
     const list = items.filter(i => i.cat === tab);
+    const curated = (typeof DCURATED_SOURCES !== 'undefined' && DCURATED_SOURCES[tab]) || [];
+    if (curated.length) {
+      body += `<div class="dcur"><span class="dcur-lab">Top 5 reference sites:</span>${curated.map(s => `<button type="button" class="dcur-pill" data-open="${esc(s.url)}" title="${esc(s.note)}"><b>${esc(s.name)}</b><small>${esc(s.note)}</small>${icon('ext', 11)}</button>`).join('')}</div>`;
+    }
     body += `<div class="dwall">${list.map(it => card(it, it.h)).join('')}</div>`;
   }
 
-  const srcs = ['googlefonts', 'bestdesigns', 'onepagelove', 'httpster', 'awwwards', 'abduzeedo', 'brandnew', 'dribbble', 'aura'];
+  const srcs = ['googlefonts', 'bestdesigns', 'onepagelove', 'httpster', 'awwwards', 'codrops', 'abduzeedo', 'brandnew', 'dribbble', 'aura'];
   const stamp = (liveData && liveData.updatedAt)
     ? 'Updated ' + new Date(liveData.updatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
     : DLIVE.stamp;

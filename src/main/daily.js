@@ -140,6 +140,33 @@ async function fetchAbduzeedo() {
   return items;
 }
 
+async function fetchCodrops() {
+  const xml = await fetchText('https://tympanus.net/codrops/feed/');
+  if (!xml) return [];
+  const items = [];
+  const re = /<item>([\s\S]*?)<\/item>/gi;
+  let m;
+  while ((m = re.exec(xml)) && items.length < 6) {
+    const block = m[1];
+    const title = stripTags((/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/i.exec(block) || [])[1] || '');
+    const link = stripTags((/<link>([\s\S]*?)<\/link>/i.exec(block) || [])[1] || '');
+    const imgMatch = /<(?:img|media:content|enclosure)[^>]+(?:src|url)=["']([^"']+)["']/i.exec(block);
+    if (!title || !link) continue;
+    items.push({
+      id: 'cd_' + items.length,
+      cat: 'components',
+      title: title.slice(0, 72),
+      src: 'codrops',
+      by: 'Codrops · Interactions',
+      url: link,
+      host: 'tympanus.net',
+      imageUrl: imgMatch ? imgMatch[1] : mshotUrl(link),
+      h: 185
+    });
+  }
+  return items;
+}
+
 async function fetchBrandNew() {
   const xml = await fetchText('https://www.underconsideration.com/brandnew/feed');
   if (!xml) return [];
@@ -267,12 +294,13 @@ class DailyService {
     if (!force && this.cache.dateKey === key && Array.isArray(this.cache.items) && this.cache.items.length) {
       return this.cache;
     }
-    const [gf, bdx, opl, htp, aw, abz, bn] = await Promise.all([
+    const [gf, bdx, opl, htp, aw, cd, abz, bn] = await Promise.all([
       fetchGoogleFonts().catch(() => []),
       fetchBestDesignsOnX().catch(() => []),
       fetchOnePageLove().catch(() => []),
       fetchHttpster().catch(() => []),
       fetchAwwwards().catch(() => []),
+      fetchCodrops().catch(() => []),
       fetchAbduzeedo().catch(() => []),
       fetchBrandNew().catch(() => [])
     ]);
@@ -286,7 +314,7 @@ class DailyService {
       if (aw[i]) sites.push(aw[i]);
     }
     const seen = new Set();
-    const items = [...gf, ...sites, ...abz, ...bn].filter(it => {
+    const items = [...gf, ...sites, ...cd, ...abz, ...bn].filter(it => {
       if (!it || !it.url || seen.has(it.url)) return false;
       seen.add(it.url);
       return true;
