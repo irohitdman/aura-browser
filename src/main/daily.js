@@ -36,16 +36,16 @@ async function fetchText(url, ms = 7000) {
 }
 
 async function fetchBestDesignsOnX() {
-  const txt = await fetchText('https://bestdesignsonx.com/api/og-images?limit=8');
+  const txt = await fetchText('https://bestdesignsonx.com/api/og-images?limit=12');
   if (!txt) return [];
   try {
     const json = JSON.parse(txt);
-    return (json.items || []).slice(0, 8).map((it, idx) => ({
+    return (json.items || []).slice(0, 12).map((it, idx) => ({
       id: 'bdx_' + (it.id || idx),
       cat: 'sites',
       title: String(it.title || 'Featured Site').slice(0, 60),
       src: 'bestdesigns',
-      by: 'Designer Daily · Fresh',
+      by: 'Best Designs on X · Fresh',
       url: it.siteUrl || 'https://bestdesignsonx.com/',
       host: (() => { try { return new URL(it.siteUrl).hostname.replace(/^www\./, ''); } catch (_) { return 'bestdesignsonx.com'; } })(),
       imageUrl: it.image || mshotUrl(it.siteUrl),
