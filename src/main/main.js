@@ -492,7 +492,7 @@ function wireIpc() {
           Object.assign(B.d.settings, a.settings);
         }
         if (a.ui) Object.assign(B.d.ui, a.ui);
-        B.state.save(); B.layout(); if (a.ui && a.ui.theme) B.broadcastInternal('theme');
+        B.state.save(); B.layout(); if (a.ui && (a.ui.theme || a.ui.textSize)) B.broadcastInternal('theme');
         return true;
       }
       case 'ai:test': {

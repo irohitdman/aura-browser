@@ -121,7 +121,7 @@ const SHELL_SHIM = `
         splitRatio: 0.5
       }
     },
-    ui: { sidebar: 'full', toolbar: true, theme: 'dark', panel: false, panelMode: 'look' },
+    ui: { sidebar: 'full', toolbar: true, theme: 'dark', textSize: 'sleek', panel: false, panelMode: 'look' },
     rt: { overlay: false, revealSide: false, revealBar: false, revealLights: false, flash: null, downloads: 0, aura: null }
   };
 
@@ -428,7 +428,7 @@ const SHELL_SHIM = `
       full: false,
       saves: (window.__PREVIEW_DATA__ && window.__PREVIEW_DATA__.saves ? window.__PREVIEW_DATA__.saves.length : 4),
       frame,
-      theme,
+      theme: Object.assign({}, theme, { textSize: ui.textSize || 'sleek' }),
       page: cur ? {
         id: cur.id,
         url: cur.url,
@@ -937,10 +937,13 @@ const PAGE_SHIM = `
   window.aura = {
     call: async (type, arg = {}) => {
       if (type === 'theme') {
-        if (window.__PREVIEW_THEME__) return window.__PREVIEW_THEME__;
+        const pd = window.parent.__PREVIEW_DATA__;
+        const ts = (pd && pd.state && pd.state.ui && pd.state.ui.textSize) || 'sleek';
+        if (window.__PREVIEW_THEME__) return Object.assign({}, window.__PREVIEW_THEME__, { textSize: ts });
         const sp = { id: spaceId, color: spaceId === 'personal' ? 'red' : spaceId === 'research' ? 'blue' : 'graphite', tint: 24 };
         const res = await fetch('/api/theme?space=' + encodeURIComponent(JSON.stringify(sp)) + '&mode=' + encodeURIComponent(mode));
-        return res.json();
+        const th = await res.json();
+        return Object.assign(th, { textSize: ts });
       }
       if (type === 'lib:list') {
         const pd = window.parent.__PREVIEW_DATA__;
