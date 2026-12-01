@@ -674,7 +674,17 @@ const SHELL_SHIM = `
         const f = d.folders.find(x => x.id === arg.id);
         if (f) Object.assign(f, arg);
       }
-      else if (type === 'ui') { Object.assign(state.ui, arg, { toolbar: true }); if (state.ui.sidebar !== 'hidden') state.rt.revealSide = false; }
+      else if (type === 'ui') {
+        Object.assign(state.ui, arg, { toolbar: true });
+        if (state.ui.sidebar !== 'hidden') state.rt.revealSide = false;
+        if (arg.panel === false) {
+          if (window.__auraPickCleanup) window.__auraPickCleanup();
+          state.rt.picking = false;
+          clearFlash();
+        } else if (arg.panel && state.ui.panelMode !== 'aura') {
+          setTimeout(() => window.aura.act('pickElement', { mode: state.ui.panelMode || 'look' }), 60);
+        }
+      }
       else if (type === 'overlay') { state.rt.overlay = !!arg.on; }
       else if (type === 'internal') {
         const url = 'aura://' + arg.page + '/';
