@@ -115,6 +115,13 @@
 .dcur-pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;background:var(--well);border:1px solid var(--line);color:var(--ink);font-size:12px;text-decoration:none;cursor:pointer}
 .dcur-pill:hover{background:var(--key);border-color:var(--alu)}
 .dcur-pill small{color:var(--mute);font-size:11px}
+.darts{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.dart-row{display:flex;align-items:center;gap:14px;padding:13px 10px;border-bottom:1px solid var(--line);transition:background-color .14s ease;border-radius:8px}
+.dart-row:hover{background:var(--plate)}
+.dart-link{flex:1;min-width:0;display:flex;align-items:baseline;justify-content:space-between;gap:16px;text-decoration:none;color:var(--ink)}
+.dart-link b{font-weight:500;font-size:14.5px;line-height:1.4}
+.dart-meta{display:inline-flex;align-items:center;gap:6px;color:var(--mute);font-size:12px;flex:none;white-space:nowrap}
+.dart-fav{position:static;opacity:1;flex:none}
 .dpop .hdr{display:flex;justify-content:space-between;align-items:baseline;padding:8px 10px 6px}
 .dpop .hdr b{font-weight:var(--wb);font-size:14px}
 .dpop .hdr span{font:500 11px var(--mono);color:var(--mute)}

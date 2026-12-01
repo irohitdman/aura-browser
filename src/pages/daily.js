@@ -125,7 +125,8 @@ function card(it, h) {
 }
 
 const find = (id) => activeItems().find(x => x.id === id);
-let tab = localStorage.getItem('daily.tab') || 'today';
+let tab = localStorage.getItem('daily.tab') || 'sites';
+if (tab === 'today') tab = 'sites';
 let dailyView = localStorage.getItem('daily.view') || 'aura';
 let showSources = false;
 const off = new Set(JSON.parse(localStorage.getItem('daily.off') || '[]'));
@@ -138,32 +139,20 @@ function render() {
   const now = new Date();
   const dateLine = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   const items = activeItems().filter(visible);
-  const counts = { today: items.length, type: 0, sites: 0, components: 0, articles: 0, brand: 0, dribbble: 0, pal: 0 };
+  const counts = { type: 0, sites: 0, components: 0, articles: 0, brand: 0, dribbble: 0, pal: 0 };
   items.forEach(i => { counts[i.cat] = (counts[i.cat] || 0) + 1; });
-  if (tab !== 'today' && !DDIRECTORY[tab] && !(counts[tab] > 0) && !(typeof DCURATED_SOURCES !== 'undefined' && DCURATED_SOURCES[tab])) {
-    tab = 'today';
-    localStorage.setItem('daily.tab', 'today');
+  const visibleTabs = DTABS.filter(([id]) => DDIRECTORY[id] || counts[id] > 0);
+  if (!DDIRECTORY[tab] && !(counts[tab] > 0)) {
+    tab = (visibleTabs[0] && visibleTabs[0][0]) || 'sites';
+    localStorage.setItem('daily.tab', tab);
   }
-  const tabs = DTABS.map(([id, name, m]) => {
-    const hasCurated = typeof DCURATED_SOURCES !== 'undefined' && DCURATED_SOURCES[id];
+  const tabs = visibleTabs.map(([id, name, m]) => {
     const n = DDIRECTORY[id] ? (DDIRECTORY[id].items.length + getPins(id).length) : (counts[id] || 0);
-    if (!DDIRECTORY[id] && !hasCurated && id !== 'today' && n === 0) return '';
     return `<button class="dtab ${tab === id ? 'on' : ''}" data-tab="${id}">${m ? mark(m === 'dribbble' ? 'dribbble' : m) : ''}${esc(name)}<em>${n}</em></button>`;
   }).join('');
 
   let body = '';
-  if (tab === 'today') {
-    const otd = DOTD.map(([id]) => find(id)).filter(it => it && visible(it));
-    body += `<section class="dsec"><div class="dsh"><h2>Of the day</h2><span>A typeface, a site, a palette and an identity</span></div>
-      <div class="drow4">${otd.map(it => card(it, 210)).join('')}</div></section>`;
-    for (const [name, cat, ids] of [...DROWS, ['Interactions & components', 'components', []], ['Design & UI articles', 'articles', []]]) {
-      const liveCat = items.filter(i => i.cat === cat);
-      const list = liveCat.length >= 4 ? liveCat.slice(0, 4) : (liveCat.length ? liveCat : ids.map(find).filter(it => it && visible(it)));
-      if (!list.length) continue;
-      body += `<section class="dsec"><div class="dsh"><h2>${esc(name)}</h2><a data-tab="${cat}">See all ${counts[cat] || list.length}</a></div>
-        <div class="drow4">${list.map(it => card(it, 150)).join('')}</div></section>`;
-    }
-  } else if (DDIRECTORY[tab]) {
+  if (DDIRECTORY[tab]) {
     const dir = DDIRECTORY[tab];
     const pinned = getPins(tab).map(h => ({ handle: h, name: '@' + h, role: 'Pinned studio / creator', pinned: true }));
     const all = [...pinned, ...dir.items.filter(x => !pinned.some(p => p.handle.toLowerCase() === x.handle.toLowerCase()))];
@@ -178,6 +167,19 @@ function render() {
         ${item.pinned ? `<button type="button" class="dh-unpin" data-unpin="${esc(item.handle)}" title="Unpin">${icon('x', 13)}</button>` : icon('ext', 14)}
       </a>`).join('')}</div>
     </section>`;
+  } else if (tab === 'articles') {
+    const list = items.filter(i => i.cat === 'articles');
+    body += `<div class="darts">${list.map(it => {
+      const isSaved = !!savedMap[it.id];
+      const href = linkFor(it);
+      return `<div class="dart-row">
+        <a class="dart-link" href="${esc(href)}" data-url="${esc(href)}">
+          <b>${esc(it.title)}</b>
+          <span class="dart-meta">${mark(it.src)}<span>${esc(it.host || it.by || '')}</span>${icon('ext', 12)}</span>
+        </a>
+        <button type="button" class="dfav dart-fav ${isSaved ? 'on' : ''}" data-fav="${esc(it.id)}" aria-pressed="${isSaved}" title="${isSaved ? 'Saved in Library' : 'Save to Library'}">${icon('heart', 13)}${isSaved ? '<span>Saved</span>' : ''}</button>
+      </div>`;
+    }).join('')}</div>`;
   } else {
     const list = items.filter(i => i.cat === tab);
     body += `<div class="dwall">${list.map(it => card(it, it.h)).join('')}</div>`;

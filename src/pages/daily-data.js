@@ -19,7 +19,7 @@ const DSRC = {
   aura: { name: 'Aura', host: 'Read by Aura', what: 'Colours read from today’s picks', aura: true }
 };
 const DCATS = { type: 'Typeface', sites: 'Site of the Day', components: 'Interaction', articles: 'Article', dribbble: 'Dribbble shot', pal: 'Palette', brand: 'Identity' };
-const DTABS = [['today', 'Today'], ['sites', 'Websites'], ['components', 'Interactions'], ['articles', 'Articles'], ['type', 'Typefaces'], ['brand', 'Identity'], ['dribbble', 'Dribbble', 'dribbble'], ['x', 'X', 'x'], ['ig', 'Instagram', 'instagram'], ['pal', 'Palettes']];
+const DTABS = [['sites', 'Websites'], ['components', 'Interactions'], ['articles', 'Articles'], ['type', 'Typefaces'], ['brand', 'Identity'], ['dribbble', 'Dribbble', 'dribbble'], ['x', 'X', 'x'], ['ig', 'Instagram', 'instagram'], ['pal', 'Palettes']];
 const DCURATED_SOURCES = {
   sites: [
     { name: 'Recent.design', url: 'https://recent.design/', note: 'Fresh design picks' },
