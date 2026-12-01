@@ -19,7 +19,7 @@ const { Library, lookToCss } = require('./library');
 const { History, Downloads, Passwords } = require('./records');
 const { Browser, NEWTAB } = require('./browser');
 const { tokens, SPACE_COLOURS, SPACE_ICONS } = require('./theme');
-const { askAi } = require('./ai');
+const { askAi, listModels } = require('./ai');
 const { installExtension } = require('./extensions');
 const { DailyService } = require('./daily');
 
@@ -499,6 +499,10 @@ function wireIpc() {
       case 'ai:test': {
         const ai = Object.assign({}, B.d.settings.ai, a.ai || {});
         return askAi({ provider: ai.provider, model: ai.model, apiKey: ai.apiKey, prompt: 'Reply with OK in two words.' });
+      }
+      case 'ai:models': {
+        const ai = Object.assign({}, B.d.settings.ai, a.ai || {});
+        return listModels({ provider: ai.provider, apiKey: ai.apiKey });
       }
       case 'space:update': {
         const s = B.space(a.id); if (!s) return;

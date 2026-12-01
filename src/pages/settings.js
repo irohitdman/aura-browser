@@ -2,15 +2,30 @@
 /* global A, esc, icon, $, isMac, ago */
 const SECTIONS = [['general', 'General'], ['ai', 'Aura AI'], ['spaces', 'Spaces'], ['history', 'History'], ['passwords', 'Passwords'], ['extensions', 'Extensions'], ['privacy', 'Privacy'], ['shortcuts', 'Shortcuts'], ['feedback', 'Help & Feedback'], ['about', 'About Aura']];
 const AI_DEFAULTS = {
-  gemini: { model: 'gemini-2.5-flash', keyUrl: 'https://aistudio.google.com/apikey', label: 'Google AI Studio' },
-  openai: { model: 'gpt-4o-mini', keyUrl: 'https://platform.openai.com/api-keys', label: 'OpenAI Platform' },
-  anthropic: { model: 'claude-3-5-haiku-latest', keyUrl: 'https://console.anthropic.com/settings/keys', label: 'Anthropic Console' }
+  gemini: { model: 'gemini-2.5-flash', models: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'], keyUrl: 'https://aistudio.google.com/apikey', label: 'Google AI Studio' },
+  openai: { model: 'gpt-4o-mini', models: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini', 'gpt-4.1', 'o4-mini'], keyUrl: 'https://platform.openai.com/api-keys', label: 'OpenAI Platform' },
+  anthropic: { model: 'claude-sonnet-4-20250514', models: ['claude-sonnet-4-20250514', 'claude-opus-4-20250514', 'claude-3-7-sonnet-20250219', 'claude-3-5-haiku-20241022'], keyUrl: 'https://console.anthropic.com/settings/keys', label: 'Anthropic Console' }
 };
 const SPACE_PATHS = {
   home: 'M4.5 11L12 4.5l7.5 6.5M6.5 9.5v10h11v-10', briefcase: 'M4 8h16v11H4zM9 8V5.5h6V8M4 13h16',
   compass: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17zM15.5 8.5l-2 5-5 2 2-5z', star: 'M12 4l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.6-4.8 2.6 1-5.4-4-3.8 5.4-.7z'
 };
-let S = null, pw = [], exts = [], hist = [], histQ = '', revealed = {}, pwTimers = {}, extDraft = '', extBusy = false, extMsg = null, aiDraft = null, aiShowKey = false, aiBusy = false, aiMsg = null;
+let S = null, pw = [], exts = [], hist = [], histQ = '', revealed = {}, pwTimers = {}, extDraft = '', extBusy = false, extMsg = null, aiDraft = null, aiShowKey = false, aiBusy = false, aiMsg = null, aiModelsByProv = {}, aiModelsBusy = false;
+
+async function fetchAiModels() {
+  const ai = aiDraft || (S && S.settings && S.settings.ai) || { provider: 'gemini', apiKey: '' };
+  const prov = ai.provider || 'gemini';
+  aiModelsBusy = true;
+  draw();
+  try {
+    const res = await A.call('ai:models', { ai: { provider: prov, apiKey: ai.apiKey } });
+    if (res && Array.isArray(res.models) && res.models.length) {
+      aiModelsByProv[prov] = res.models;
+    }
+  } catch (_) {}
+  aiModelsBusy = false;
+  draw();
+}
 
 async function load() {
   S = await A.call('settings:get');
@@ -19,6 +34,7 @@ async function load() {
   exts = await A.call('ext:list') || [];
   hist = await A.call('hist:query', { q: histQ, limit: 80 }) || [];
   draw();
+  if (aiDraft && aiDraft.apiKey && !aiModelsByProv[aiDraft.provider]) fetchAiModels();
 }
 const tog = (on, key) => `<button class="tog ${on ? 'on' : ''}" data-tog="${key}" role="switch" aria-checked="${on}"><i></i></button>`;
 const seg = (key, val, opts) => `<div class="seg">${opts.map(([v, n]) => `<button class="${val === v ? 'on' : ''}" data-seg="${key}" data-v="${v}">${n}</button>`).join('')}</div>`;
@@ -38,9 +54,12 @@ function draw() {
 
   const ai = aiDraft || s.ai || { provider: 'gemini', model: '', apiKey: '', translateTo: 'English' };
   const aiMeta = AI_DEFAULTS[ai.provider] || AI_DEFAULTS.gemini;
+  const baseModels = aiModelsByProv[ai.provider] || aiMeta.models;
+  const activeModel = ai.model || aiMeta.model;
+  const modelOpts = baseModels.includes(activeModel) ? baseModels : [activeModel, ...baseModels];
   h += `<section id="ai"><h2>Aura AI</h2><p>Powers Aura Farming (⌘J): page summaries, design &amp; style lessons, illustration prompts, and selection translation. Keys stay on this Mac.</p>
     <div class="set"><span><b>Provider</b><small>Choose which AI service Aura Farming calls.</small></span><select id="aiProv"><option value="gemini" ${ai.provider === 'gemini' ? 'selected' : ''}>Google Gemini</option><option value="openai" ${ai.provider === 'openai' ? 'selected' : ''}>OpenAI</option><option value="anthropic" ${ai.provider === 'anthropic' ? 'selected' : ''}>Anthropic Claude</option></select></div>
-    <div class="set"><span><b>Model</b><small>Leave blank to use ${esc(aiMeta.model)}.</small></span><input id="aiModel" class="q" style="width:220px;height:34px;padding:0 10px" value="${esc(ai.model || '')}" placeholder="${esc(aiMeta.model)}" spellcheck="false"></div>
+    <div class="set"><span><b>Model</b><small>Available models for ${esc(aiMeta.label)}.</small></span><span class="a"><select id="aiModel" style="width:220px" aria-label="AI Model">${modelOpts.map(m => `<option value="${esc(m)}" ${activeModel === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select><button class="btn sm" data-act="aiRefreshModels" ${aiModelsBusy ? 'disabled' : ''}>${aiModelsBusy ? 'Loading…' : 'Refresh'}</button></span></div>
     <div class="set"><span><b>API Key</b><small>Get a key from <a href="${esc(aiMeta.keyUrl)}" data-open="${esc(aiMeta.keyUrl)}">${esc(aiMeta.label)}</a>.</small></span><span class="a"><input id="aiKey" class="q" type="${aiShowKey ? 'text' : 'password'}" style="width:220px;height:34px;padding:0 10px" value="${esc(ai.apiKey || '')}" placeholder="Paste API key…" spellcheck="false"><button class="btn sm" data-act="aiToggleKey">${aiShowKey ? 'Hide' : 'Show'}</button></span></div>
     <div class="set"><span><b>Translate to</b><small>Target language when right-clicking text → Translate.</small></span><input id="aiLang" class="q" style="width:160px;height:34px;padding:0 10px" value="${esc(ai.translateTo || 'English')}" placeholder="English" spellcheck="false"></div>
     <div class="row"><button class="btn pri" data-act="aiSave" ${aiBusy ? 'disabled' : ''}>Save AI Settings</button><button class="btn" data-act="aiTest" ${aiBusy ? 'disabled' : ''}>${aiBusy ? 'Testing…' : 'Test Key'}</button></div>
@@ -223,6 +242,7 @@ document.addEventListener('click', async (e) => {
   if (a.dataset.act === 'clearHist') { await A.call('hist:clear', { cache: true }); load(); }
   if (a.dataset.act === 'clearSites') { if (confirm('Clear cookies and site data in every Space? You’ll be signed out of every site.')) { await A.call('clear-site-data'); a.textContent = 'Cleared'; } }
   if (a.dataset.act === 'aiToggleKey') { aiShowKey = !aiShowKey; draw(); }
+  if (a.dataset.act === 'aiRefreshModels') { fetchAiModels(); return; }
   if (a.dataset.act === 'aiSave') {
     await A.call('settings:set', { settings: { ai: aiDraft } });
     aiMsg = { err: false, text: 'AI settings saved.' };
@@ -254,7 +274,6 @@ document.addEventListener('click', async (e) => {
   if (a.dataset.act === 'replayWelcome') { A.call('open', { url: 'aura://welcome/', newTab: false }); }
 });
 document.addEventListener('input', async (e) => {
-  if (e.target.id === 'aiModel' && aiDraft) { aiDraft.model = e.target.value; return; }
   if (e.target.id === 'aiKey' && aiDraft) { aiDraft.apiKey = e.target.value; return; }
   if (e.target.id === 'aiLang' && aiDraft) { aiDraft.translateTo = e.target.value; return; }
   if (e.target.id === 'extIn') { extDraft = e.target.value; return; }
@@ -268,7 +287,8 @@ document.addEventListener('input', async (e) => {
   }
 });
 document.addEventListener('change', (e) => {
-  if (e.target.id === 'aiProv' && aiDraft) { aiDraft.provider = e.target.value; aiMsg = null; draw(); return; }
+  if (e.target.id === 'aiProv' && aiDraft) { aiDraft.provider = e.target.value; aiDraft.model = ''; aiMsg = null; draw(); if (aiDraft.apiKey) fetchAiModels(); return; }
+  if (e.target.id === 'aiModel' && aiDraft) { aiDraft.model = e.target.value; return; }
   if (e.target.dataset.sel) setv('settings.' + e.target.dataset.sel, e.target.value);
 });
 document.addEventListener('focusout', async (e) => { if (e.target.dataset.spname) { await A.call('space:update', { id: e.target.dataset.spname, name: e.target.value.trim() || 'Space' }); } });

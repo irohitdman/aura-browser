@@ -6,6 +6,58 @@ const DEFAULT_MODELS = {
   anthropic: 'claude-sonnet-4-20250514'
 };
 
+const PROVIDER_MODELS = {
+  gemini: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'],
+  openai: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini', 'gpt-4.1', 'o4-mini'],
+  anthropic: ['claude-sonnet-4-20250514', 'claude-opus-4-20250514', 'claude-3-7-sonnet-20250219', 'claude-3-5-haiku-20241022']
+};
+
+/**
+ * Fetch available model IDs from the selected provider, falling back to curated defaults.
+ */
+async function listModels({ provider = 'gemini', apiKey, fetchImpl = globalThis.fetch } = {}) {
+  const prov = String(provider || 'gemini').toLowerCase();
+  const fallback = PROVIDER_MODELS[prov] || PROVIDER_MODELS.gemini;
+  const key = String(apiKey || '').trim();
+  if (!key || typeof fetchImpl !== 'function') return { models: fallback, live: false };
+
+  try {
+    let ids = [];
+    if (prov === 'gemini') {
+      const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+      const data = await res.json();
+      if (res.ok && Array.isArray(data.models)) {
+        ids = data.models
+          .filter(m => !m.supportedGenerationMethods || m.supportedGenerationMethods.includes('generateContent'))
+          .map(m => String(m.name || '').replace(/^models\//, ''))
+          .filter(Boolean);
+      }
+    } else if (prov === 'openai') {
+      const res = await fetchImpl('https://api.openai.com/v1/models', { headers: { Authorization: `Bearer ${key}` } });
+      const data = await res.json();
+      if (res.ok && Array.isArray(data.data)) {
+        ids = data.data
+          .map(m => m.id)
+          .filter(id => /^(gpt-|o[134]-|chatgpt-)/i.test(id) && !/audio|realtime|transcribe|tts|image/i.test(id))
+          .sort();
+      }
+    } else if (prov === 'anthropic') {
+      const res = await fetchImpl('https://api.anthropic.com/v1/models', {
+        headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' }
+      });
+      const data = await res.json();
+      if (res.ok && Array.isArray(data.data)) {
+        ids = data.data.map(m => m.id).filter(Boolean);
+      }
+    }
+    if (!ids.length) return { models: fallback, live: false };
+    const merged = [...new Set([...fallback.filter(m => ids.includes(m)), ...ids])];
+    return { models: merged, live: true };
+  } catch (_) {
+    return { models: fallback, live: false };
+  }
+}
+
 /**
  * Send a prompt to the configured LLM provider (gemini, openai, or anthropic).
  */
@@ -103,4 +155,4 @@ function buildPageSummaryPrompt(title, url, text, question = '') {
   };
 }
 
-module.exports = { askAi, buildSelectionPrompt, buildPageSummaryPrompt, DEFAULT_MODELS };
+module.exports = { askAi, buildSelectionPrompt, buildPageSummaryPrompt, DEFAULT_MODELS, PROVIDER_MODELS, listModels };
