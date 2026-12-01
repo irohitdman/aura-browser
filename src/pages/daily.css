@@ -122,6 +122,32 @@
 .dart-link b{font-weight:500;font-size:14.5px;line-height:1.4}
 .dart-meta{display:inline-flex;align-items:center;gap:6px;color:var(--mute);font-size:12px;flex:none;white-space:nowrap}
 .dart-fav{position:static;opacity:1;flex:none}
+/* Live micro-interaction thumbnails */
+.ix{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 0%,rgba(158,184,217,.12),transparent 70%),#0E1014;overflow:hidden}
+.ix-tag{position:absolute;left:10px;top:9px;font:500 10px var(--mono);color:var(--mute);letter-spacing:.02em;opacity:.85}
+.ix-pill{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#F2F2F2;font:500 12px var(--ui);transition:transform .38s cubic-bezier(.34,1.56,.64,1),background-color .25s ease,box-shadow .3s ease}
+.ix-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent);animation:ixPulse 2.2s ease-in-out infinite}
+.dcard:hover .ix-pill{transform:translateY(-3px) scale(1.06);background:rgba(158,184,217,.16);box-shadow:0 12px 26px rgba(0,0,0,.45)}
+.ix-stack{position:relative;width:136px;height:78px}
+.ix-stack i{position:absolute;inset:0;border-radius:11px;background:#1A1D24;border:1px solid rgba(255,255,255,.12);transition:transform .42s cubic-bezier(.22,1,.36,1),opacity .3s ease;display:block}
+.ix-stack i:nth-child(1){transform:translateY(10px) scale(.88);opacity:.45}
+.ix-stack i:nth-child(2){transform:translateY(5px) scale(.94);opacity:.72}
+.ix-stack i:nth-child(3){background:linear-gradient(135deg,#232834,#161920);display:flex;align-items:center;justify-content:center;color:#F2F2F2;font:500 11px var(--mono)}
+.dcard:hover .ix-stack i:nth-child(1){transform:translate(-16px,-6px) rotate(-6deg) scale(.92);opacity:.85}
+.dcard:hover .ix-stack i:nth-child(2){transform:translate(16px,-4px) rotate(6deg) scale(.96);opacity:.95}
+.dcard:hover .ix-stack i:nth-child(3){transform:translateY(-4px) scale(1.03)}
+.ix-switch{width:62px;height:34px;border-radius:999px;background:#232730;border:1px solid rgba(255,255,255,.14);padding:4px;display:flex;align-items:center;transition:background-color .3s ease}
+.ix-switch i{width:24px;height:24px;border-radius:50%;background:#F2F2F2;display:block;transition:transform .42s cubic-bezier(.34,1.56,.64,1);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.dcard:hover .ix-switch{background:var(--accent)}
+.dcard:hover .ix-switch i{transform:translateX(28px);background:var(--onaccent)}
+.ix-dock{display:flex;align-items:flex-end;gap:7px;padding:8px 10px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+.ix-dock i{width:20px;height:20px;border-radius:6px;background:#2A2F3A;display:block;transition:transform .32s cubic-bezier(.34,1.56,.64,1),background-color .25s ease}
+.dcard:hover .ix-dock i:nth-child(1){transform:translateY(-3px) scale(1.1)}
+.dcard:hover .ix-dock i:nth-child(2){transform:translateY(-7px) scale(1.25);background:var(--accent)}
+.dcard:hover .ix-dock i:nth-child(3){transform:translateY(-10px) scale(1.38);background:#F2F2F2}
+.dcard:hover .ix-dock i:nth-child(4){transform:translateY(-7px) scale(1.25);background:var(--accent)}
+.dcard:hover .ix-dock i:nth-child(5){transform:translateY(-3px) scale(1.1)}
+@keyframes ixPulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.35);opacity:1}}
 .dpop .hdr{display:flex;justify-content:space-between;align-items:baseline;padding:8px 10px 6px}
 .dpop .hdr b{font-weight:var(--wb);font-size:14px}
 .dpop .hdr span{font:500 11px var(--mono);color:var(--mute)}
