@@ -33,7 +33,9 @@ body.ts-large #side, body.ts-large #bar, body.ts-large #panel { font-size: 16px;
 .zval:hover { background: var(--key); }
 #inspoMenu { width: 340px; padding: 8px; }
 .inspo-rand { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--accent); color: var(--onaccent); font-size: 13px; transition: filter .15s ease; }
+.inspo-rand svg.i { width: 16px; height: 16px; transition: transform .24s cubic-bezier(.22,.8,.24,1); }
 .inspo-rand:hover { filter: brightness(1.06); }
+.inspo-rand:hover svg.i { transform: rotate(-12deg); }
 .inspo-rand b { display: block; font-weight: 600; }
 .inspo-rand small { display: block; font-size: 11px; opacity: .82; }
 .inspo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; }

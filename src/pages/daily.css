@@ -132,8 +132,10 @@
 .orbit-stage:has(.orbit-bub:hover) .orbit-ring-wrap,.orbit-stage:has(.orbit-bub:focus-visible) .orbit-ring-wrap{animation-play-state:paused}
 .orbit-center-copy{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;max-width:250px;pointer-events:none}
 .orbit-center-copy h2{margin:0;font-size:24px;font-weight:var(--wb);letter-spacing:-.03em;line-height:1.12;color:var(--ink)}
-.orbit-rand-btn{pointer-events:auto;height:38px;padding:0 18px;border-radius:999px;background:var(--ink);color:var(--body);font:500 13px var(--ui);display:inline-flex;align-items:center;gap:7px;box-shadow:0 8px 20px rgba(0,0,0,.28);transition:transform .2s cubic-bezier(.22,.8,.24,1),opacity .15s ease;cursor:pointer}
+.orbit-rand-btn{pointer-events:auto;height:38px;padding:0 18px;border-radius:999px;background:var(--ink);color:var(--body);font:500 13px var(--ui);display:inline-flex;align-items:center;gap:8px;box-shadow:0 8px 20px rgba(0,0,0,.28);transition:transform .2s cubic-bezier(.22,.8,.24,1),opacity .15s ease;cursor:pointer}
+.orbit-rand-btn svg.i{width:15px;height:15px;transition:transform .24s cubic-bezier(.22,.8,.24,1)}
 .orbit-rand-btn:hover{transform:scale(1.04)}
+.orbit-rand-btn:hover svg.i{transform:rotate(-12deg)}
 .orbit-cap{font-size:12px;color:var(--mute);min-height:18px;transition:opacity .15s ease}
 .orbit-bub{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;transform:translate(var(--tx),var(--ty));z-index:2;border-radius:15px;background:var(--plate);border:1px solid var(--line);display:grid;place-items:center;color:var(--ink);box-shadow:0 10px 24px rgba(0,0,0,.24);transition:border-color .18s ease,box-shadow .2s ease,transform .22s cubic-bezier(.22,.8,.24,1);cursor:pointer}
 .orbit-bub-in{display:grid;place-items:center;animation:orbitCounterSpin 90s linear infinite}

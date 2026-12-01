@@ -193,7 +193,7 @@ function render() {
       <div class="orbit-stage">
         <div class="orbit-center-copy">
           <h2>Design inspiration, one click away</h2>
-          <button type="button" class="orbit-rand-btn" id="orbitRand">${icon('sparkles', 14)}Pick randomly</button>
+          <button type="button" class="orbit-rand-btn" id="orbitRand">${icon('dice', 15)}Pick randomly</button>
           <span class="orbit-cap" id="orbitCap">Opens in a new tab</span>
         </div>
         <div class="orbit-ring-wrap">${ringTiles}</div>
