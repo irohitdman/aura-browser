@@ -397,6 +397,7 @@ const PICK_ELEMENT = `new Promise((resolve) => {
     const m = c && c.match(/rgba?\(([^)]+)\)/);
     if (!m) return null;
     const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
+    if (p.length < 3 || p.slice(0, 3).some(v => !Number.isFinite(v))) return null;
     if (p.length > 3 && p[3] < 0.15) return null;
     return '#' + p.slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
   };
@@ -410,22 +411,39 @@ const PICK_ELEMENT = `new Promise((resolve) => {
     if (typeof el.className === 'string' && el.className.trim()) s += '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.');
     return s;
   };
-  const swatch = (hex, lbl) => '<span style="display:inline-flex;align-items:center;gap:4px"><i style="width:9px;height:9px;border-radius:50%;background:' + hex + ';border:1px solid rgba(255,255,255,.25);display:inline-block"></i>' + (lbl ? lbl + ' ' : '') + hex + '</span>';
+  const swatch = (hex, lbl) => {
+    const wrap = document.createElement('span');
+    wrap.style.cssText = 'display:inline-flex;align-items:center;gap:4px';
+    const dot = document.createElement('i');
+    dot.style.cssText = 'width:9px;height:9px;border-radius:50%;background:' + hex + ';border:1px solid rgba(255,255,255,.25);display:inline-block';
+    wrap.append(dot, document.createTextNode((lbl ? lbl + ' ' : '') + hex));
+    return wrap;
+  };
   const move = (e) => {
-    const el = document.elementFromPoint(e.clientX, e.clientY);
-    if (!el || el === box || el === tip || tip.contains(el)) return;
-    cur = el;
-    const r = el.getBoundingClientRect();
-    const cs = getComputedStyle(el);
-    const fam = (cs.fontFamily || '').split(',')[0].replace(/["']/g, '').trim();
-    const sz = Math.round(parseFloat(cs.fontSize)) + 'px';
-    const fg = toHex(cs.color);
-    const bg = toHex(cs.backgroundColor);
-    Object.assign(box.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
-    tip.innerHTML = '<span style="color:#9EB8D9">' + labelOf(el) + '</span><span>' + fam + ' ' + cs.fontWeight + ' ' + sz + '</span>' + (fg ? swatch(fg, '') : '') + (bg ? swatch(bg, 'bg') : '');
-    const tipW = tip.offsetWidth || 360;
-    tip.style.left = Math.min(Math.max(8, r.left), Math.max(8, innerWidth - tipW - 8)) + 'px';
-    tip.style.top = (r.top > 40 ? r.top - 34 : r.bottom + 8) + 'px';
+    try {
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      if (!el || el === box || el === tip || tip.contains(el)) return;
+      cur = el;
+      const r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      const fam = (cs.fontFamily || '').split(',')[0].replace(/["']/g, '').trim();
+      const sz = Math.round(parseFloat(cs.fontSize)) + 'px';
+      const fg = toHex(cs.color);
+      const bg = toHex(cs.backgroundColor);
+      Object.assign(box.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+      const lbl = document.createElement('span');
+      lbl.style.color = '#9EB8D9';
+      lbl.textContent = labelOf(el);
+      const meta = document.createElement('span');
+      meta.textContent = fam + ' ' + cs.fontWeight + ' ' + sz;
+      const parts = [lbl, meta];
+      if (fg) parts.push(swatch(fg, ''));
+      if (bg) parts.push(swatch(bg, 'bg'));
+      tip.replaceChildren(...parts);
+      const tipW = tip.offsetWidth || 360;
+      tip.style.left = Math.min(Math.max(8, r.left), Math.max(8, innerWidth - tipW - 8)) + 'px';
+      tip.style.top = (r.top > 40 ? r.top - 34 : r.bottom + 8) + 'px';
+    } catch (_) {}
   };
   const done = (val) => { delete window.__auraCancelPick; removeEventListener('mousemove', move, true); removeEventListener('click', click, true); removeEventListener('keydown', key, true); box.remove(); tip.remove(); resolve(val); };
   window.__auraCancelPick = () => done(null);

@@ -394,6 +394,15 @@ class Browser {
           setTimeout(() => { if (!t.look) this.readLook(t).catch(() => {}); }, 1500);
         }
       }
+      if (this.currentTab() === t && this.d.ui.panel && this.d.ui.panelMode !== 'aura') {
+        this.rt.picking = false;
+        this.rt.pickedCode = null;
+        setTimeout(() => {
+          if (this.currentTab() === t && this.d.ui.panel && this.d.ui.panelMode !== 'aura') {
+            this.pickElement(this.d.ui.panelMode || 'look').catch(() => {});
+          }
+        }, 400);
+      }
     });
     wc.on('did-fail-load', (_e, code, desc, url, isMain) => {
       if (!isMain || code === -3 || code === -27) return;
@@ -455,6 +464,10 @@ class Browser {
       sp.activeId = cur.id;
       this.state.save();
       this.layout();
+      if (this.rt.picking) this.cancelPick();
+      if (this.d.ui.panel && this.d.ui.panelMode !== 'aura') {
+        setTimeout(() => this.pickElement(this.d.ui.panelMode || 'look').catch(() => {}), 120);
+      }
     }
   }
 
@@ -621,7 +634,8 @@ class Browser {
 
   async pickElement(targetMode) {
     const t = this.currentTab();
-    if (!t || t.view.webContents.isDestroyed() || this.rt.picking) return;
+    if (!t || t.view.webContents.isDestroyed()) return;
+    if (this.rt.picking) this.cancelPick();
     const wc = t.view.webContents;
     this.rt.picking = true;
     this.push(true);
@@ -633,9 +647,14 @@ class Browser {
     if (!picked) { this.push(true); return; }
     this.rt.pickedCode = picked;
     this.d.ui.panel = true;
-    this.d.ui.panelMode = targetMode === 'look' ? 'look' : 'code';
+    this.d.ui.panelMode = targetMode === 'code' ? 'code' : 'look';
     this.state.save();
     this.layout();
+    setTimeout(() => {
+      if (this.d.ui.panel && this.d.ui.panelMode !== 'aura' && this.currentTab() === t && !this.rt.picking) {
+        this.pickElement(this.d.ui.panelMode).catch(() => {});
+      }
+    }, 80);
   }
 
   async save(kind) {
