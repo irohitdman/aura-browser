@@ -637,7 +637,14 @@ class Browser {
     this.unflash();
     const t = this.currentTab();
     if (t && !t.view.webContents.isDestroyed()) {
-      await t.view.webContents.executeJavaScript('window.__auraCancelPick && window.__auraCancelPick()', false).catch(() => {});
+      const wc = t.view.webContents;
+      const dbg = wc.debugger;
+      if (dbg && dbg.isAttached()) {
+        await dbg.sendCommand('Overlay.setInspectMode', { mode: 'none', highlightConfig: {} }).catch(() => {});
+        if (t._inspectHandler) { dbg.removeListener('message', t._inspectHandler); t._inspectHandler = null; }
+        try { dbg.detach(); } catch (_) {}
+      }
+      await wc.executeJavaScript('window.__auraCancelPick && window.__auraCancelPick()', false).catch(() => {});
     }
     this.push(true);
   }
@@ -652,6 +659,118 @@ class Browser {
     this.push(true);
     this.flash({ icon: 'area', title: 'Point and click any section to inspect', text: 'Esc to cancel' }, 0);
     wc.focus();
+
+    const inspectHighlight = {
+      showInfo: true,
+      showStyles: true,
+      contentColor: { r: 111, g: 168, b: 220, a: 0.66 },
+      paddingColor: { r: 147, g: 196, b: 125, a: 0.55 },
+      borderColor: { r: 255, g: 229, b: 153, a: 0.66 },
+      marginColor: { r: 246, g: 178, b: 107, a: 0.66 }
+    };
+
+    try {
+      const dbg = wc.debugger;
+      if (!dbg.isAttached()) dbg.attach('1.3');
+      await dbg.sendCommand('DOM.enable');
+      await dbg.sendCommand('Overlay.enable');
+      if (t._inspectHandler) dbg.removeListener('message', t._inspectHandler);
+      t._inspectHandler = async (_event, method, params) => {
+        if (seq !== this.pickSeq) return;
+        if (method === 'Overlay.inspectModeCanceled') {
+          await this.cancelPick();
+          return;
+        }
+        if (method === 'Overlay.inspectNodeRequested' && params && params.backendNodeId) {
+          try {
+            const { object } = await dbg.sendCommand('DOM.resolveNode', { backendNodeId: params.backendNodeId });
+            if (object && object.objectId) {
+              const res = await dbg.sendCommand('Runtime.callFunctionOn', {
+                objectId: object.objectId,
+                returnByValue: true,
+                functionDeclaration: `function () {
+                  const el = this;
+                  if (!el || el.nodeType !== 1) return null;
+                  const r = el.getBoundingClientRect();
+                  const cs = getComputedStyle(el);
+                  const toHex = (c) => {
+                    const m = c && c.match(/rgba?\\(([^)]+)\\)/);
+                    if (!m) return null;
+                    const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
+                    if (p.length < 3 || p.slice(0, 3).some(v => !Number.isFinite(v))) return null;
+                    if (p.length > 3 && p[3] < 0.15) return null;
+                    return '#' + p.slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
+                  };
+                  const labelOf = (n) => {
+                    let s = n.tagName.toLowerCase();
+                    if (n.id) s += '#' + n.id;
+                    if (typeof n.className === 'string' && n.className.trim()) s += '.' + n.className.trim().split(/\\s+/).slice(0, 2).join('.');
+                    return s;
+                  };
+                  const areaColors = [], seenC = new Set();
+                  const addC = (hex, role) => { if (hex && !seenC.has(hex)) { seenC.add(hex); areaColors.push({ hex, role }); } };
+                  const areaFonts = [], seenF = new Set();
+                  const nodes = [el, ...el.querySelectorAll('*')].slice(0, 60);
+                  for (const nd of nodes) {
+                    const ncs = getComputedStyle(nd);
+                    addC(toHex(ncs.backgroundColor), nd === el ? 'Area background' : 'Surface');
+                    addC(toHex(ncs.color), 'Text');
+                    if (parseFloat(ncs.borderTopWidth) > 0) addC(toHex(ncs.borderTopColor), 'Border');
+                    const fam = (ncs.fontFamily || '').split(',')[0].replace(/["']/g, '').trim();
+                    const fk = fam + '|' + ncs.fontWeight + '|' + Math.round(parseFloat(ncs.fontSize));
+                    if (fam && !seenF.has(fk) && areaFonts.length < 4) {
+                      seenF.add(fk);
+                      areaFonts.push({
+                        family: fam, stack: ncs.fontFamily, weight: ncs.fontWeight,
+                        size: Math.round(parseFloat(ncs.fontSize)) + 'px',
+                        lineHeight: ncs.lineHeight, letterSpacing: ncs.letterSpacing,
+                        role: nd === el ? 'Element' : (/^H[1-3]$/.test(nd.tagName) ? 'Heading' : 'Text'),
+                        licence: 'Pointed area'
+                      });
+                    }
+                  }
+                  return {
+                    selector: labelOf(el),
+                    tag: el.tagName.toLowerCase(),
+                    width: Math.round(r.width),
+                    height: Math.round(r.height),
+                    html: (el.outerHTML || '').replace(/\\s+/g, ' ').slice(0, 1200),
+                    areaColors: areaColors.slice(0, 6),
+                    areaFonts,
+                    styles: {
+                      display: cs.display,
+                      fontFamily: cs.fontFamily.split(',')[0].replace(/["']/g, ''),
+                      fontSize: cs.fontSize,
+                      color: cs.color,
+                      background: cs.backgroundColor,
+                      padding: cs.padding,
+                      borderRadius: cs.borderRadius
+                    }
+                  };
+                }`
+              });
+              const picked = res && res.result && res.result.value;
+              if (picked && seq === this.pickSeq) {
+                this.rt.pickedCode = picked;
+                this.d.ui.panel = true;
+                this.d.ui.panelMode = targetMode === 'code' ? 'code' : 'look';
+                this.state.save();
+                this.layout();
+              }
+            }
+          } catch (_) {}
+          if (seq === this.pickSeq && this.d.ui.panel && this.d.ui.panelMode !== 'aura' && dbg.isAttached()) {
+            await dbg.sendCommand('Overlay.setInspectMode', { mode: 'searchForNode', highlightConfig: inspectHighlight }).catch(() => {});
+          }
+        }
+      };
+      dbg.on('message', t._inspectHandler);
+      await dbg.sendCommand('Overlay.setInspectMode', { mode: 'searchForNode', highlightConfig: inspectHighlight });
+      return;
+    } catch (_) {
+      // Fallback to JS overlay if debugger attach is unavailable.
+    }
+
     const picked = await wc.executeJavaScript(PICK_ELEMENT, true).catch(err => { console.error('[pickElement]', err && err.message); return null; });
     if (seq !== this.pickSeq) return;
     this.rt.picking = false;
