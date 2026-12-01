@@ -175,6 +175,34 @@ async function fetchCodrops() {
   return items;
 }
 
+async function fetchSidebar() {
+  const xml = await fetchText('https://sidebar.io/feed.xml');
+  if (!xml) return [];
+  const items = [];
+  const re = /<item>([\s\S]*?)<\/item>/gi;
+  let m;
+  while ((m = re.exec(xml)) && items.length < 8) {
+    const block = m[1];
+    const title = stripTags((/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/i.exec(block) || [])[1] || '');
+    const link = stripTags((/<link>([\s\S]*?)<\/link>/i.exec(block) || [])[1] || '');
+    if (!title || !link) continue;
+    let host = 'sidebar.io';
+    try { host = new URL(link).hostname.replace(/^www\./, ''); } catch (_) {}
+    items.push({
+      id: 'sb_' + items.length,
+      cat: 'articles',
+      title: title.slice(0, 80),
+      src: 'sidebar',
+      by: 'Sidebar · ' + host,
+      url: link,
+      host,
+      imageUrl: '',
+      h: 175
+    });
+  }
+  return items;
+}
+
 async function fetchBrandNew() {
   const xml = await fetchText('https://www.underconsideration.com/brandnew/feed');
   if (!xml) return [];
@@ -280,7 +308,7 @@ function normalizeUrlKey(raw) {
 }
 
 function autoCategorize(item) {
-  if (item.cat && ['type', 'pal'].includes(item.cat)) return item.cat;
+  if (item.cat && ['type', 'pal', 'articles'].includes(item.cat)) return item.cat;
   const hay = `${item.title || ''} ${item.by || ''} ${item.url || ''}`.toLowerCase();
   if (/\b(interaction|micro-interaction|animation|motion|scroll|shader|webgl|3d|component|slider|carousel|transition|cursor)\b/.test(hay)) return 'components';
   if (/\b(brand|identity|logo|packaging|rebrand|wordmark|visual system)\b/.test(hay)) return 'brand';
@@ -300,7 +328,7 @@ function scoreItem(item) {
 function curateItems(rawItems) {
   const seenUrls = new Set();
   const seenTitles = new Set();
-  const buckets = { type: [], sites: [], components: [], brand: [], dribbble: [], pal: [] };
+  const buckets = { type: [], sites: [], components: [], articles: [], brand: [], dribbble: [], pal: [] };
 
   for (const raw of rawItems || []) {
     if (!raw || !raw.url || !raw.title) continue;
@@ -340,17 +368,18 @@ function curateItems(rawItems) {
 }
 
 async function fetchCuratedDaily() {
-  const [gf, bdx, opl, htp, aw, cd, abz, bn] = await Promise.all([
+  const [gf, bdx, opl, htp, aw, cd, sb, abz, bn] = await Promise.all([
     fetchGoogleFonts().catch(() => []),
     fetchBestDesignsOnX().catch(() => []),
     fetchOnePageLove().catch(() => []),
     fetchHttpster().catch(() => []),
     fetchAwwwards().catch(() => []),
     fetchCodrops().catch(() => []),
+    fetchSidebar().catch(() => []),
     fetchAbduzeedo().catch(() => []),
     fetchBrandNew().catch(() => [])
   ]);
-  const curated = curateItems([...gf, ...bdx, ...opl, ...htp, ...aw, ...cd, ...abz, ...bn]);
+  const curated = curateItems([...gf, ...bdx, ...opl, ...htp, ...aw, ...cd, ...sb, ...abz, ...bn]);
   await Promise.all(curated.map(async (it) => {
     if (!it.imageUrl && it.cat !== 'type' && it.url) {
       it.imageUrl = await fetchOgImage(it.url).catch(() => '');

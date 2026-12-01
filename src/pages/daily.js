@@ -138,7 +138,7 @@ function render() {
   const now = new Date();
   const dateLine = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   const items = activeItems().filter(visible);
-  const counts = { today: items.length, type: 0, sites: 0, components: 0, brand: 0, dribbble: 0, pal: 0 };
+  const counts = { today: items.length, type: 0, sites: 0, components: 0, articles: 0, brand: 0, dribbble: 0, pal: 0 };
   items.forEach(i => { counts[i.cat] = (counts[i.cat] || 0) + 1; });
   if (tab !== 'today' && !DDIRECTORY[tab] && !(counts[tab] > 0) && !(typeof DCURATED_SOURCES !== 'undefined' && DCURATED_SOURCES[tab])) {
     tab = 'today';
@@ -156,7 +156,7 @@ function render() {
     const otd = DOTD.map(([id]) => find(id)).filter(it => it && visible(it));
     body += `<section class="dsec"><div class="dsh"><h2>Of the day</h2><span>A typeface, a site, a palette and an identity</span></div>
       <div class="drow4">${otd.map(it => card(it, 210)).join('')}</div></section>`;
-    for (const [name, cat, ids] of [...DROWS, ['Interactions & components', 'components', []]]) {
+    for (const [name, cat, ids] of [...DROWS, ['Interactions & components', 'components', []], ['Design & UI articles', 'articles', []]]) {
       const liveCat = items.filter(i => i.cat === cat);
       const list = liveCat.length >= 4 ? liveCat.slice(0, 4) : (liveCat.length ? liveCat : ids.map(find).filter(it => it && visible(it)));
       if (!list.length) continue;
@@ -183,7 +183,7 @@ function render() {
     body += `<div class="dwall">${list.map(it => card(it, it.h)).join('')}</div>`;
   }
 
-  const srcs = ['googlefonts', 'bestdesigns', 'onepagelove', 'httpster', 'awwwards', 'codrops', 'abduzeedo', 'brandnew', 'dribbble', 'aura'];
+  const srcs = ['googlefonts', 'bestdesigns', 'onepagelove', 'httpster', 'awwwards', 'saved', 'codrops', 'sidebar', 'abduzeedo', 'brandnew', 'dribbble', 'aura'];
   const stamp = (liveData && liveData.updatedAt)
     ? 'Updated ' + new Date(liveData.updatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
     : DLIVE.stamp;
