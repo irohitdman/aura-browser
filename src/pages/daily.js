@@ -205,6 +205,7 @@ function render() {
     fwa: { name: 'The FWA', url: 'https://thefwa.com/' },
     seesaw: { name: 'Seesaw', url: 'https://www.seesaw.website/' },
     recent: { name: 'Recent.design', url: 'https://recent.design/' },
+    abduzeedo: { name: 'Abduzeedo', url: 'https://abduzeedo.com/tags/branding', frameUrl: location.protocol === 'aura:' ? 'https://abduzeedo.com/tags/branding' : '/api/embed-abduzeedo' },
     onepagelove: { name: 'One Page Love', url: 'https://onepagelove.com/' }
   };
   const activeEmbed = EMBEDS[dailyView];
@@ -240,13 +241,13 @@ function render() {
           <button class="dtab ${dailyView === 'fwa' ? 'on' : ''}" data-dview="fwa">The FWA</button>
           <button class="dtab ${dailyView === 'seesaw' ? 'on' : ''}" data-dview="seesaw">Seesaw</button>
           <button class="dtab ${dailyView === 'recent' ? 'on' : ''}" data-dview="recent">Recent.design</button>
-          <button class="dtab" data-open="https://abduzeedo.com/tags/branding">Abduzeedo ${icon('ext', 11)}</button>
+          <button class="dtab ${dailyView === 'abduzeedo' ? 'on' : ''}" data-dview="abduzeedo">Abduzeedo</button>
           <button class="dtab ${dailyView === 'onepagelove' ? 'on' : ''}" data-dview="onepagelove">One Page Love</button>
           ${activeEmbed ? `<button class="dref" data-open="${activeEmbed.url}" title="Open ${esc(activeEmbed.name)} in full tab" aria-label="Open in full tab">${icon('ext', 14)}</button>` : ''}
         </div>
       </div>
       ${activeEmbed
-        ? `<iframe class="ddr-frame" src="${activeEmbed.url}" title="${esc(activeEmbed.name)}" allow="clipboard-write"></iframe>`
+        ? `<iframe class="ddr-frame" src="${activeEmbed.frameUrl || activeEmbed.url}" title="${esc(activeEmbed.name)}" allow="clipboard-write"></iframe>`
         : `<nav class="dyn" aria-label="Daily sections">${tabs}<span class="dyr"><span class="dyupd">${esc(stamp)}</span>
             <button class="dref" id="dailyRefresh" title="Refresh picks now" aria-label="Refresh picks now">${icon('reload', 14)}</button>
             <button class="dsrcb ${showSources ? 'on' : ''}" id="srcBtn">${icon('sliders', 14)}Sources</button>

@@ -49,6 +49,20 @@ class Browser {
       cb(['media', 'mediaKeySystem', 'fullscreen', 'clipboard-read', 'clipboard-sanitized-write'].includes(perm));
     });
     this.protocolHandler(ses);
+    ses.webRequest.onHeadersReceived({ urls: ['https://abduzeedo.com/*', 'https://*.abduzeedo.com/*'] }, (details, cb) => {
+      const topUrl = (details.webContents && details.webContents.getURL()) || '';
+      if (!/^aura:\/\//i.test(topUrl)) return cb({ responseHeaders: details.responseHeaders });
+      const headers = Object.assign({}, details.responseHeaders);
+      for (const k of Object.keys(headers)) {
+        const lk = k.toLowerCase();
+        if (lk === 'x-frame-options') delete headers[k];
+        if (lk === 'content-security-policy') {
+          headers[k] = headers[k].map(v => String(v).replace(/frame-ancestors[^;]*(;|$)/gi, '')).filter(Boolean);
+          if (!headers[k].length) delete headers[k];
+        }
+      }
+      cb({ responseHeaders: headers });
+    });
     ses.on('will-download', (_e, item) => {
       const dir = app.getPath('downloads');
       let name = item.getFilename();

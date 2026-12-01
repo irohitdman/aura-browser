@@ -1306,6 +1306,18 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (p === '/api/embed-abduzeedo') {
+    try {
+      const r = await fetch('https://abduzeedo.com/tags/branding', { headers: { 'user-agent': 'Mozilla/5.0' } });
+      let html = await r.text();
+      html = html.replace(/<head[^>]*>/i, '$&<base href="https://abduzeedo.com/">');
+      res.writeHead(200, { ...NO_STORE, 'content-type': 'text/html; charset=utf-8' });
+      return res.end(html);
+    } catch (e) {
+      res.writeHead(502, NO_STORE);
+      return res.end('Unable to load Abduzeedo');
+    }
+  }
   if (p === '/api/daily') {
     const force = u.searchParams.get('refresh') === '1';
     const data = await previewDaily.refresh(force);
