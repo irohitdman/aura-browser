@@ -232,7 +232,6 @@ function render() {
       <div class="ddr-bar">
         <div class="ddr-left">
           <div class="dyt"><h2>Daily Inspiration</h2></div>
-          <span class="ddr-hint">${activeEmbed ? `Powered by ${activeEmbed.name} · Right-click or press ⌘S to save any item to Library${dailyView === 'abduzeedo' ? ' (click ↗ if blocked by browser)' : ''}` : `${items.filter(i => i.cat === 'sites' || i.cat === 'articles').length} picks · Heart any pick to save it to Library`}</span>
         </div>
         <div class="ddr-actions" style="flex-wrap:wrap">
           <button class="dtab ${dailyView === 'aura' ? 'on' : ''}" data-dview="aura">Aura Picks</button>
