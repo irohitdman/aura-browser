@@ -227,6 +227,7 @@ function renderBar() {
     <div class="bar-drag drag" aria-hidden="true"></div>
     <div class="bar-right nodrag">
       <div class="bar-group" aria-label="Page workspace">
+        <button class="barbtn ${pop === 'inspoMenu' ? 'on' : ''}" data-act="inspoMenu" data-tip="Inspiration Zone" title="Inspiration Zone · Pick a site or open randomly">${icon('sparkles', 17)}</button>
         <button class="barbtn ${S.split ? 'on' : ''}" data-act="splitToggle" data-tip="${S.split ? 'Close Split View' : 'Split View'}" data-kbd="${isMac ? '⌘⇧\\' : ''}" title="${S.split ? 'Close Split View' : 'Split View'}">${icon('split', 18)}</button>
         <button class="pal ${S.ui.panel ? 'on' : ''}" data-act="panel" data-tip="Inspect & Aura Farming" data-kbd="${isMac ? '⌘I' : 'Ctrl+I'}" title="Inspect page & Aura Farming  ${isMac ? '⌘I' : ''}">${hasInspect ? `${sw ? `<span class="pal-cols">${sw.map(c => `<i style="background:${esc(c.hex)}"></i>`).join('')}</span>` : ''}${sw && topFace ? '<span class="pal-sep"></span>' : ''}${topFace ? `<span class="pal-type"><b>Aa</b>${esc(topFace.family)}</span>` : ''}` : `${icon('area', 16)}`}<em>${isMac ? '⌘I' : 'Inspect'}</em></button>
       </div>
@@ -436,6 +437,7 @@ async function openPop(id) {
   pop = id;
   if (id === 'saveMenu') renderSaveMenu();
   if (id === 'nmenu') renderNMenu();
+  if (id === 'inspoMenu') renderInspoMenu();
   if (id === 'moreMenu') renderMoreMenu();
   if (id === 'spaceEd') renderSpaceEd();
   const el = document.getElementById(id);
@@ -445,12 +447,15 @@ async function openPop(id) {
   if (id === 'moreMenu') {
     Object.assign(el.style, { right: '12px', top: ((S && S.frame && S.frame.barH) || 46) + 'px', left: 'auto', bottom: 'auto' });
   }
+  if (id === 'inspoMenu') {
+    Object.assign(el.style, { right: '110px', top: ((S && S.frame && S.frame.barH) || 46) + 'px', left: 'auto', bottom: 'auto' });
+  }
   await act('overlay', { on: true });
   el.classList.add('on');
   layout();
   if (id === 'cmd') { const i = $('#cmdIn'); i.focus(); i.select(); }
   if (id === 'spaceEd') { const i = $('#spName'); if (i) { i.focus(); i.select(); } }
-  if (['saveMenu', 'nmenu', 'moreMenu'].includes(id)) el.querySelector('button').focus();
+  if (['saveMenu', 'nmenu', 'moreMenu', 'inspoMenu'].includes(id)) el.querySelector('button').focus();
 }
 function hidePop() { if (pop) document.getElementById(pop).classList.remove('on'); }
 function closePop(keepOverlay) {
@@ -478,6 +483,24 @@ function renderNMenu() {
   const r = (a, ic, b, k) => `<button class="mrow simple" data-act="run" data-action="${a}"><span class="ic">${icon(ic, 16)}</span><span><b>${b}</b></span>${k ? `<kbd>${k}</kbd>` : ''}</button>`;
   $('#nmenu').innerHTML = r('cmd:newtab', 'plus', 'New tab', '⌘T') + r('cmd:newfolder', 'folder', 'New folder', '') + r('newspace', 'star', 'New Space', '⌘⇧N') + '<hr>' +
     r('open:aura://library/', 'library', 'Library', '⌘⇧O') + r('open:aura://history/', 'clock', 'History', '⌘Y') + r('open:aura://downloads/', 'download', 'Downloads', '⌥⌘L') + r('open:aura://settings/', 'gear', 'Settings', '⌘,');
+}
+const INSPO_SITES = [
+  { name: 'Muzli', tag: 'Visuals & Feed', url: 'https://me.muz.li/', mono: 'Mz' },
+  { name: 'Designer Daily', tag: 'Daily Briefing', url: 'https://app.designerdailyreport.com/', mono: 'DD' },
+  { name: 'Sidebar', tag: 'Design Articles', url: 'https://sidebar.io/', mono: 'Sb' },
+  { name: 'The FWA', tag: 'Cutting-Edge Web', url: 'https://thefwa.com/', mono: 'FW' },
+  { name: 'Seesaw', tag: 'Curated Sites', url: 'https://www.seesaw.website/', mono: 'Sw' },
+  { name: 'Recent.design', tag: 'Fresh Web Picks', url: 'https://recent.design/', mono: 'Rc' },
+  { name: 'Abduzeedo', tag: 'Branding & Craft', url: 'https://abduzeedo.com/tags/branding', mono: 'Ab' },
+  { name: 'One Page Love', tag: 'Landing Pages', url: 'https://onepagelove.com/inspiration', mono: 'OP' },
+  { name: 'SiteSee', tag: 'Clean Web Gallery', url: 'https://sitesee.co/', mono: 'SS' },
+  { name: 'Godly', tag: 'Web & Motion', url: 'https://godly.website/', mono: 'Go' },
+  { name: '60fps.design', tag: 'Micro-interactions', url: 'https://60fps.design/', mono: '60' },
+  { name: 'Fontshare', tag: 'Free Typefaces', url: 'https://www.fontshare.com/', mono: 'FS' }
+];
+function renderInspoMenu() {
+  $('#inspoMenu').innerHTML = `<button class="inspo-rand" data-act="inspoRandom">${icon('sparkles', 15)}<span><b>Pick randomly</b><small>Open a surprise inspiration site</small></span></button><hr>` +
+    `<div class="inspo-grid">${INSPO_SITES.map(s => `<button class="inspo-item" data-act="openUrl" data-url="${esc(s.url)}"><span class="inspo-m">${esc(s.mono)}</span><span><b>${esc(s.name)}</b><small>${esc(s.tag)}</small></span></button>`).join('')}</div>`;
 }
 function renderMoreMenu() {
   const z = (S && S.page && S.page.zoom) || 100;
@@ -587,7 +610,7 @@ function stopFind() { findOn = false; act('findStop'); renderBar(); }
 // ---------- events ----------
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
-  if (pop && !e.target.closest('.pop') && !(b && ['saveMenu', 'nmenu', 'moreMenu'].includes(b.dataset.act))) { closePop(); if (!b) return; }
+  if (pop && !e.target.closest('.pop') && !(b && ['saveMenu', 'nmenu', 'moreMenu', 'inspoMenu'].includes(b.dataset.act))) { closePop(); if (!b) return; }
   if (!b) return;
   const a = b.dataset.act, id = b.dataset.id;
   switch (a) {
@@ -599,7 +622,7 @@ document.addEventListener('click', (e) => {
     case 'folder': if (!e.target.closest('input')) { const f = S.folders.find(x => x.id === id); if (f) act('folderUpdate', { id, open: !f.open }); } break;
     case 'library': act('internal', { page: 'library' }); break;
     case 'history': act('internal', { page: 'history' }); break;
-    case 'openUrl': if (b.dataset.url) act('navigate', { url: b.dataset.url, newTab: true }); break;
+    case 'openUrl': if (b.dataset.url) { act('navigate', { url: b.dataset.url, newTab: true }); closePop(); } break;
     case 'downloads': act('internal', { page: 'downloads' }); break;
     case 'settings': act('internal', { page: 'settings' }); closePop(); break;
     case 'aiSettings': act('internal', { page: 'settings', hash: '#ai' }); closePop(); break;
@@ -608,6 +631,13 @@ document.addEventListener('click', (e) => {
     case 'about': act('internal', { page: 'settings', hash: '#about' }); closePop(); break;
     case 'feedback': act('internal', { page: 'settings', hash: '#feedback' }); closePop(); break;
     case 'moreMenu': openPop('moreMenu'); break;
+    case 'inspoMenu': openPop('inspoMenu'); break;
+    case 'inspoRandom': {
+      const pick = INSPO_SITES[Math.floor(Math.random() * INSPO_SITES.length)];
+      if (pick) act('navigate', { url: pick.url, newTab: true });
+      closePop();
+      break;
+    }
     case 'zoomIn': act('zoom', { delta: 0.5 }); break;
     case 'zoomOut': act('zoom', { delta: -0.5 }); break;
     case 'zoomReset': act('zoom', { delta: 0 }); break;

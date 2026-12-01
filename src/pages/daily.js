@@ -144,71 +144,24 @@ const visible = (it) => !off.has(it.src) && !(off.has('aura') && it.cat === 'pal
 const getPins = (k) => { try { return JSON.parse(localStorage.getItem('daily.pins.' + k) || '[]'); } catch { return []; } };
 const setPins = (k, arr) => localStorage.setItem('daily.pins.' + k, JSON.stringify(arr));
 
+const ORBIT_SITES = [
+  { name: 'Muzli', mono: 'Mz', tag: 'Visuals & Feed', url: 'https://me.muz.li/', x: '16%', y: '24%', dur: '8.2s', del: '0s' },
+  { name: 'Designer Daily', mono: 'DD', tag: 'Daily Briefing', url: 'https://app.designerdailyreport.com/', x: '32%', y: '16%', dur: '9.4s', del: '-2s' },
+  { name: 'Sidebar', mono: 'Sb', tag: 'Design Articles', url: 'https://sidebar.io/', x: '68%', y: '16%', dur: '8.8s', del: '-4s' },
+  { name: 'The FWA', mono: 'FW', tag: 'Cutting-Edge Web', url: 'https://thefwa.com/', x: '84%', y: '25%', dur: '10.1s', del: '-1.5s' },
+  { name: 'Seesaw', mono: 'Sw', tag: 'Curated Sites', url: 'https://www.seesaw.website/', x: '10%', y: '52%', dur: '9.0s', del: '-3.2s' },
+  { name: 'Recent', mono: 'Rc', tag: 'Fresh Web Picks', url: 'https://recent.design/', x: '26%', y: '72%', dur: '8.5s', del: '-5s' },
+  { name: 'Abduzeedo', mono: 'Ab', tag: 'Branding & Craft', url: 'https://abduzeedo.com/tags/branding', x: '74%', y: '72%', dur: '9.6s', del: '-2.6s' },
+  { name: 'One Page', mono: 'OP', tag: 'Landing Pages', url: 'https://onepagelove.com/inspiration', x: '90%', y: '52%', dur: '8.1s', del: '-4.4s' },
+  { name: 'SiteSee', mono: 'SS', tag: 'Clean Web Gallery', url: 'https://sitesee.co/', x: '17%', y: '84%', dur: '9.8s', del: '-1.1s' },
+  { name: 'Godly', mono: 'Go', tag: 'Web & Motion', url: 'https://godly.website/', x: '41%', y: '86%', dur: '8.6s', del: '-3.7s' },
+  { name: '60fps', mono: '60', tag: 'Micro-interactions', url: 'https://60fps.design/', x: '59%', y: '86%', dur: '9.2s', del: '-0.8s' },
+  { name: 'Fontshare', mono: 'FS', tag: 'Free Typefaces', url: 'https://www.fontshare.com/', x: '83%', y: '84%', dur: '8.4s', del: '-2.9s' }
+];
+
 function render() {
   const now = new Date();
   const dateLine = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-  const items = activeItems().filter(visible);
-  const counts = { type: 0, sites: 0, components: 0, articles: 0, brand: 0, dribbble: 0, pal: 0 };
-  items.forEach(i => { counts[i.cat] = (counts[i.cat] || 0) + 1; });
-  const visibleTabs = DTABS.filter(([id]) => DDIRECTORY[id] || counts[id] > 0);
-  if (!DDIRECTORY[tab] && !(counts[tab] > 0)) {
-    tab = (visibleTabs[0] && visibleTabs[0][0]) || 'sites';
-    localStorage.setItem('daily.tab', tab);
-  }
-  const tabs = visibleTabs.map(([id, name, m]) => {
-    const n = DDIRECTORY[id] ? (DDIRECTORY[id].items.length + getPins(id).length) : (counts[id] || 0);
-    return `<button class="dtab ${tab === id ? 'on' : ''}" data-tab="${id}">${m ? mark(m === 'dribbble' ? 'dribbble' : m) : ''}${esc(name)}<em>${n}</em></button>`;
-  }).join('');
-
-  let body = '';
-  if (DDIRECTORY[tab]) {
-    const dir = DDIRECTORY[tab];
-    const pinned = getPins(tab).map(h => ({ handle: h, name: '@' + h, role: 'Pinned studio / creator', pinned: true }));
-    const all = [...pinned, ...dir.items.filter(x => !pinned.some(p => p.handle.toLowerCase() === x.handle.toLowerCase()))];
-    body += `<section class="ddir">
-      <div class="ddir-hd">
-        <div><h2>${esc(dir.title)}</h2><p>${esc(dir.sub)}</p></div>
-        <form class="dpin-form" id="pinForm"><input id="pinIn" placeholder="Pin @handle you follow…" autocomplete="off" spellcheck="false"><button type="submit">Pin</button></form>
-      </div>
-      <div class="dgrid">${all.map(item => `<a class="dhandle" href="${esc(dir.base + item.handle)}" data-url="${esc(dir.base + item.handle)}">
-        <span class="dh-av">${esc(item.name.slice(0, 2).toUpperCase())}</span>
-        <span class="dh-meta"><b class="trunc">${esc(item.name)}${item.pinned ? '<span class="dh-pin">Pinned</span>' : ''}</b><small class="trunc">@${esc(item.handle)}</small><span class="trunc">${esc(item.role)}</span></span>
-        ${item.pinned ? `<button type="button" class="dh-unpin" data-unpin="${esc(item.handle)}" title="Unpin">${icon('x', 13)}</button>` : icon('ext', 14)}
-      </a>`).join('')}</div>
-    </section>`;
-  } else if (tab === 'articles') {
-    const list = items.filter(i => i.cat === 'articles');
-    body += `<div class="darts">${list.map((it, idx) => {
-      const isSaved = !!savedMap[it.id];
-      const href = linkFor(it);
-      return `<div class="dart-row">
-        <span class="dart-num">${String(idx + 1).padStart(2, '0')}</span>
-        <a class="dart-link" href="${esc(href)}" data-url="${esc(href)}">
-          <b>${esc(it.title)}</b>
-          <span class="dart-meta">${mark(it.src)}<span>${esc(it.host || it.by || '')}</span>${icon('ext', 11)}</span>
-        </a>
-        <button type="button" class="dfav dart-fav ${isSaved ? 'on' : ''}" data-fav="${esc(it.id)}" aria-pressed="${isSaved}" title="${isSaved ? 'Saved in Library' : 'Save to Library'}">${icon('heart', 13)}${isSaved ? '<span>Saved</span>' : ''}</button>
-      </div>`;
-    }).join('')}</div>`;
-  } else {
-    const list = items.filter(i => i.cat === tab);
-    body += `<div class="dwall">${list.map(it => card(it, it.h)).join('')}</div>`;
-  }
-
-  const srcs = ['muzli', 'bestdesigns', 'sidebar', 'fontshare', 'googlefonts', 'onepagelove', 'httpster', 'awwwards', 'saved', 'codrops', 'abduzeedo', 'brandnew', 'dribbble', 'aura'];
-  const stamp = (liveData && liveData.updatedAt)
-    ? 'Updated ' + new Date(liveData.updatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
-    : DLIVE.stamp;
-  const EMBEDS = {
-    ddr: { name: 'Designer Daily Report', url: 'https://app.designerdailyreport.com/' },
-    muzli: { name: 'Muzli', url: 'https://me.muz.li/' },
-    fwa: { name: 'The FWA', url: 'https://thefwa.com/' },
-    seesaw: { name: 'Seesaw', url: 'https://www.seesaw.website/' },
-    recent: { name: 'Recent.design', url: 'https://recent.design/' },
-    abduzeedo: { name: 'Abduzeedo', url: 'https://abduzeedo.com/tags/branding', frameUrl: location.protocol === 'aura:' ? 'https://abduzeedo.com/tags/branding' : '/api/embed-abduzeedo' },
-    onepagelove: { name: 'One Page Love', url: 'https://onepagelove.com/inspiration' }
-  };
-  const activeEmbed = EMBEDS[dailyView];
   $('#dy').innerHTML = `
     <section class="nt-hero" aria-label="New Tab">
       <div class="nt-brand">
@@ -229,39 +182,48 @@ function render() {
         <button type="button" class="nt-pill" data-open="aura://settings/">${icon('sliders', 13)}Settings</button>
       </div>
     </section>
-    <div class="dy-feed" id="dailyFeed">
-      <div class="ddr-bar">
-        <div class="ddr-left">
-          <div class="dyt"><h2>Daily Inspiration</h2></div>
-        </div>
-        <div class="ddr-actions" style="flex-wrap:wrap">
-          <button class="dtab ${dailyView === 'aura' ? 'on' : ''}" data-dview="aura">Aura Picks</button>
-          <button class="dtab ${dailyView === 'ddr' ? 'on' : ''}" data-dview="ddr">Designer Daily Report</button>
-          <button class="dtab ${dailyView === 'muzli' ? 'on' : ''}" data-dview="muzli">Muzli</button>
-          <button class="dtab ${dailyView === 'fwa' ? 'on' : ''}" data-dview="fwa">The FWA</button>
-          <button class="dtab ${dailyView === 'seesaw' ? 'on' : ''}" data-dview="seesaw">Seesaw</button>
-          <button class="dtab ${dailyView === 'recent' ? 'on' : ''}" data-dview="recent">Recent.design</button>
-          <button class="dtab ${dailyView === 'abduzeedo' ? 'on' : ''}" data-dview="abduzeedo">Abduzeedo</button>
-          <button class="dtab ${dailyView === 'onepagelove' ? 'on' : ''}" data-dview="onepagelove">One Page Love</button>
-          ${activeEmbed ? `<button class="dref" data-open="${activeEmbed.url}" title="Open ${esc(activeEmbed.name)} in full tab" aria-label="Open in full tab">${icon('ext', 14)}</button>` : ''}
-        </div>
+    <section class="orbit-sec" aria-label="Inspiration Orbit">
+      <div class="orbit-hd">
+        <h2>Inspiration Orbit</h2>
+        <span class="orbit-cap" id="orbitCap">Click any bubble to open in a new tab, or pick randomly</span>
       </div>
-      ${activeEmbed
-        ? `<iframe class="ddr-frame" src="${activeEmbed.frameUrl || activeEmbed.url}" title="${esc(activeEmbed.name)}" allow="clipboard-write"></iframe>`
-        : `<nav class="dyn" aria-label="Daily sections">${tabs}<span class="dyr"><span class="dyupd">${esc(stamp)}</span>
-            <button class="dref" id="dailyRefresh" title="Refresh picks now" aria-label="Refresh picks now">${icon('reload', 14)}</button>
-            <button class="dsrcb ${showSources ? 'on' : ''}" id="srcBtn">${icon('sliders', 14)}Sources</button>
-            ${showSources ? `<div class="dpop" role="dialog" aria-label="Sources"><div class="hdr"><b>Sources</b><span>${srcs.filter(s => !off.has(s)).length} on</span></div>
-              ${srcs.map(s => `<button class="dsr ${off.has(s) ? '' : 'on'}" data-src="${s}">${mark(s)}<span><b>${esc(DSRC[s].name)}</b><small>${esc(DSRC[s].what)}</small></span><span class="tog"><i></i></span></button>`).join('')}
-              <p>Turn a source off and its picks leave Daily.</p></div>` : ''}</span></nav>
-          ${body}
-          <p class="dyf">Every pick links to where it came from; Aura keeps only a preview. Refreshes daily at 06:00 local time.</p>`}
-    </div>`;
+      <div class="orbit-stage">
+        <span class="orbit-ring r1" aria-hidden="true"></span>
+        <span class="orbit-ring r2" aria-hidden="true"></span>
+        <span class="orbit-ring r3" aria-hidden="true"></span>
+        <button type="button" class="orbit-center" id="orbitRand" title="Open a random inspiration site in a new tab">
+          ${icon('sparkles', 18)}
+          <b>Pick randomly</b>
+          <small>12 curated sites</small>
+        </button>
+        ${ORBIT_SITES.map(s => `<button type="button" class="orbit-bub" data-orbit-url="${esc(s.url)}" data-orbit-cap="${esc(s.name)} · ${esc(s.tag)} — opens in new tab" style="--x:${s.x};--y:${s.y};--dur:${s.dur};--del:${s.del}" title="${esc(s.name)} — ${esc(s.tag)}">
+          <span class="ob-m">${esc(s.mono)}</span>
+          <span class="ob-n">${esc(s.name)}</span>
+        </button>`).join('')}
+      </div>
+    </section>`;
   const q = $('#q');
   if (q && document.hasFocus()) q.focus();
 }
 
+document.addEventListener('mouseover', (e) => {
+  const b = e.target.closest('[data-orbit-cap]');
+  const cap = $('#orbitCap');
+  if (b && cap) cap.textContent = b.dataset.orbitCap;
+});
 document.addEventListener('click', async (e) => {
+  const ob = e.target.closest('[data-orbit-url]');
+  if (ob) {
+    e.preventDefault();
+    A.call('open', { url: ob.dataset.orbitUrl, newTab: true });
+    return;
+  }
+  if (e.target.closest('#orbitRand')) {
+    e.preventDefault();
+    const pick = ORBIT_SITES[Math.floor(Math.random() * ORBIT_SITES.length)];
+    if (pick) A.call('open', { url: pick.url, newTab: true });
+    return;
+  }
   const favBtn = e.target.closest('[data-fav]');
   if (favBtn) {
     e.preventDefault(); e.stopPropagation();
