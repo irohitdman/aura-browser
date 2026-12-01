@@ -278,6 +278,7 @@ body.split-dragging #frame, body.split-dragging #frame2 { pointer-events: none; 
 .auracard .ak { font: 500 10.5px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); display: flex; justify-content: space-between; align-items: center; }
 .ak-brand { display: inline-flex; align-items: center; gap: 8px; }
 .aura-planet { width: 28px; height: 28px; border-radius: 9px; background: #07080A; display: inline-grid; place-items: center; border: 1px solid rgba(158,184,217,.26); box-shadow: 0 0 14px rgba(158,184,217,.16); overflow: hidden; flex: none; }
+.aura-planet svg { animation: inspoOrbitSpin 28s linear infinite; }
 .aura-thinking-card { background: #07080A; border-color: var(--line); }
 .aura-think-row { display: flex; align-items: center; gap: 12px; }
 .aura-think-row b { display: block; font-size: 14px; font-weight: 600; color: var(--ink); }
@@ -288,7 +289,7 @@ body.split-dragging #frame, body.split-dragging #frame2 { pointer-events: none; 
 .aura-think .td3 { animation: auraDotPulse 1.2s ease-in-out .4s infinite; }
 .aura-think .td4 { animation: auraDotPulse 1.2s ease-in-out .6s infinite; }
 @keyframes auraDotPulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .aura-think .td1, .aura-think .td2, .aura-think .td3, .aura-think .td4 { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .aura-planet svg, .aura-think .td1, .aura-think .td2, .aura-think .td3, .aura-think .td4 { animation: none; } }
 .aura-planet-head { display: flex; align-items: center; gap: 10px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
 .aura-planet-head b { display: block; font-size: 13px; font-weight: 600; color: var(--ink); }
 .aura-planet-head small { display: block; font-size: 11px; color: var(--mute); }
