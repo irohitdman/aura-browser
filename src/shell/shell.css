@@ -76,7 +76,7 @@ body.mac:not(.full) .stop { padding-left: 72px; }
 .sbrand .brand-name { font-weight: 700; font-size: 14.5px; color: var(--ink); letter-spacing: -.025em; flex: none; }
 .sbrand .brand-sep { color: var(--mute); opacity: .45; font-weight: 400; flex: none; }
 .sbrand .brand-space { font-weight: 500; color: var(--alu); font-size: 12.5px; max-width: 78px; }
-.sbk { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: var(--mute); flex: none; transition: background-color .15s ease, color .15s ease; }
+.sbk { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: var(--alu); flex: none; transition: background-color .15s ease, color .15s ease; }
 .sbk:hover, .sbk.open { background: var(--keyhov); color: var(--ink); }
 
 .pins { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; flex: none; }
@@ -86,7 +86,7 @@ body.mac:not(.full) .stop { padding-left: 72px; }
 .pin.on { background: var(--key); box-shadow: inset 0 0 0 1.5px var(--accent); border-color: transparent; }
 .pin:active, .tkey:active, .sbk:active { transform: scale(.96); }
 .row:active { background: var(--keylit); }
-.pin.asleep .fav { opacity: .55; }
+.pin.asleep .fav { opacity: .92; }
 .pin .fav, .pin .fav img, .pin .fav svg { width: 19px; height: 19px; }
 .pinhint { height: 44px; border-radius: 12px; border: 1px dashed var(--line); color: var(--mute); display: flex; align-items: center; justify-content: center; font-size: 12px; }
 .pins.drop, .pinhint.drop { outline: 1.5px dashed var(--accent); outline-offset: 3px; border-radius: 12px; }
@@ -100,8 +100,8 @@ body.mac:not(.full) .stop { padding-left: 72px; }
 .row { height: 36px; border-radius: 10px; display: flex; align-items: center; gap: 6px; padding: 0 4px 0 10px; width: 100%; font-size: 13.5px; position: relative; transition: background-color .14s ease, color .14s ease; }
 .row:hover { background: var(--keyhov); }
 .row.on { background: var(--key); font-weight: 600; }
-.row.asleep { color: var(--alu); }
-.row.asleep .fav { opacity: .68; }
+.row.asleep { color: color-mix(in srgb, var(--ink) 88%, transparent); }
+.row.asleep .fav { opacity: .92; }
 .row .rmain { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; height: 100%; }
 .row .tk { margin-left: auto; font: 500 11px var(--ui); font-variant-numeric: tabular-nums; color: var(--mute); opacity: 0; transition: opacity .2s; padding-right: 6px; }
 #side:hover .row .tk { opacity: 1; }
@@ -148,7 +148,7 @@ body:not(.lightmode) .fav img { filter: drop-shadow(0 0 .8px rgba(255,255,255,.8
 
 .sbar { display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 6px 2px 4px; border-top: 1px solid var(--line); flex: none; }
 .sps { display: flex; align-items: center; gap: 8px; }
-.spi { width: 30px; height: 30px; display: grid; place-items: center; color: var(--mute); opacity: .82; position: relative; border-radius: 9px; transition: color .2s ease, background-color .15s ease, opacity .15s ease; }
+.spi { width: 30px; height: 30px; display: grid; place-items: center; color: var(--alu); opacity: .92; position: relative; border-radius: 9px; transition: color .2s ease, background-color .15s ease, opacity .15s ease; }
 .spi:hover { background: var(--keyhov); opacity: 1; color: var(--ink); }
 .spi.on { background: var(--key); color: var(--accent); opacity: 1; }
 .spi.on::after { content: ''; position: absolute; bottom: -3px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--accent); }
@@ -167,7 +167,7 @@ body.mac:not(.full) #strip .sttop { height: 34px; margin-bottom: 2px; }
 .tkey:hover { background: var(--keyhov); }
 .tkey.on { background: var(--key); }
 .tkey.pinned.on { box-shadow: inset 0 0 0 1.5px var(--accent); }
-.tkey.asleep .fav { opacity: .65; }
+.tkey.asleep .fav { opacity: .92; }
 .tkey .num { position: absolute; right: 2px; bottom: 1px; font: 500 9.5px var(--mono); color: var(--mute); line-height: 1; }
 .tkey.on .num { color: var(--ink); }
 .sfold { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 0; border-radius: 12px; border: 1px solid var(--line); width: 44px; flex: none; }
