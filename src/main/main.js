@@ -67,14 +67,14 @@ function buildMenu() {
   const spaceKeys = [1, 2, 3, 4].map(n => ({ label: 'Space ' + n, accelerator: 'Ctrl+' + n, click: go(() => { const s = B.d.spaces[n - 1]; if (s) B.switchSpace(s.id); }) }));
   const tabKeys = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => ({ label: 'Tab ' + n, accelerator: 'CmdOrCtrl+' + n, visible: false, click: go(() => { const list = B.orderedItems(); const it = n === 9 ? list[list.length - 1] : list[n - 1]; if (it) B.activate(it.id); }) }));
   const tmpl = [
-    { label: 'Aura Version 2', submenu: [
-      { role: 'about', label: 'About Aura Version 2' },
+    { label: 'Aura', submenu: [
+      { role: 'about', label: 'About Aura' },
       { type: 'separator' },
       { label: 'Settings…', accelerator: 'CmdOrCtrl+,', click: go(() => openInternal('settings')) },
-      { label: 'Make Aura Version 2 the default browser', click: go(() => makeDefault()) },
+      { label: 'Make Aura the default browser', click: go(() => makeDefault()) },
       { type: 'separator' }, { role: 'services' }, { type: 'separator' },
-      { role: 'hide', label: 'Hide Aura Version 2' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' },
-      { role: 'quit', label: 'Quit Aura Version 2' }
+      { role: 'hide', label: 'Hide Aura' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' },
+      { role: 'quit', label: 'Quit Aura' }
     ] },
     { label: 'File', submenu: [
       { label: 'New Tab', accelerator: 'CmdOrCtrl+T', click: go(() => B.newTab()) },
