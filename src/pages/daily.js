@@ -204,6 +204,7 @@ function render() {
     muzli: { name: 'Muzli', url: 'https://me.muz.li/' },
     fwa: { name: 'The FWA', url: 'https://thefwa.com/' },
     seesaw: { name: 'Seesaw', url: 'https://www.seesaw.website/' },
+    recent: { name: 'Recent.design', url: 'https://recent.design/' },
     onepagelove: { name: 'One Page Love', url: 'https://onepagelove.com/' }
   };
   const activeEmbed = EMBEDS[dailyView];
@@ -238,6 +239,7 @@ function render() {
           <button class="dtab ${dailyView === 'muzli' ? 'on' : ''}" data-dview="muzli">Muzli</button>
           <button class="dtab ${dailyView === 'fwa' ? 'on' : ''}" data-dview="fwa">The FWA</button>
           <button class="dtab ${dailyView === 'seesaw' ? 'on' : ''}" data-dview="seesaw">Seesaw</button>
+          <button class="dtab ${dailyView === 'recent' ? 'on' : ''}" data-dview="recent">Recent.design</button>
           <button class="dtab" data-open="https://abduzeedo.com/tags/branding">Abduzeedo ${icon('ext', 11)}</button>
           <button class="dtab ${dailyView === 'onepagelove' ? 'on' : ''}" data-dview="onepagelove">One Page Love</button>
           ${activeEmbed ? `<button class="dref" data-open="${activeEmbed.url}" title="Open ${esc(activeEmbed.name)} in full tab" aria-label="Open in full tab">${icon('ext', 14)}</button>` : ''}
