@@ -500,20 +500,17 @@ const INSPO_SITES = [
   { name: 'Fontshare', tag: 'Free Typefaces', url: 'https://www.fontshare.com/', logo: 'https://www.fontshare.com/static/favicon.png' }
 ];
 function renderInspoMenu() {
-  const radius = 204;
+  const radius = 208;
   const ringTiles = INSPO_SITES.map((s, i) => {
     const angle = (i / INSPO_SITES.length) * Math.PI * 2 - Math.PI / 2;
     const tx = Math.round(Math.cos(angle) * radius) + 'px';
     const ty = Math.round(Math.sin(angle) * radius) + 'px';
-    return `<button type="button" class="orbit-bub" data-act="openUrl" data-url="${esc(s.url)}" data-name="${esc(s.name)}" data-inspo-cap="${esc(s.name)} · ${esc(s.tag)}" style="--tx:${tx};--ty:${ty}" aria-label="${esc(s.name)} — ${esc(s.tag)}"><span class="orbit-bub-in"><img src="${esc(s.logo)}" alt="${esc(s.name)}" width="28" height="28"${s.lightBg ? ' class="on-light"' : ''}></span></button>`;
+    return `<button type="button" class="orbit-bub" data-act="openUrl" data-url="${esc(s.url)}" data-name="${esc(s.name)}" style="--tx:${tx};--ty:${ty}" aria-label="${esc(s.name)} — ${esc(s.tag)}"><span class="orbit-bub-in"><img src="${esc(s.logo)}" alt="${esc(s.name)}" width="32" height="32"${s.lightBg ? ' class="on-light"' : ''}></span></button>`;
   }).join('');
   $('#inspoMenu').innerHTML = `<div class="inspo-modal">
-    <button type="button" class="inspo-close" data-act="closeInspo" title="Close  esc" aria-label="Close Inspiration Zone">${icon('x', 14)}</button>
     <div class="orbit-stage">
       <div class="orbit-center-copy">
-        <h2>Design inspiration, one click away</h2>
         <button type="button" class="orbit-rand-btn" data-act="inspoRandom">Pick randomly</button>
-        <span class="orbit-cap" id="inspoOrbitCap">Opens in a new tab · ${isMac ? '⇧⌘I' : 'Ctrl+Shift+I'}</span>
       </div>
       <div class="orbit-ring-wrap">${ringTiles}</div>
     </div>
