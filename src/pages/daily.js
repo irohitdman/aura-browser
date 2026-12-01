@@ -206,7 +206,7 @@ function render() {
     seesaw: { name: 'Seesaw', url: 'https://www.seesaw.website/' },
     recent: { name: 'Recent.design', url: 'https://recent.design/' },
     abduzeedo: { name: 'Abduzeedo', url: 'https://abduzeedo.com/tags/branding', frameUrl: location.protocol === 'aura:' ? 'https://abduzeedo.com/tags/branding' : '/api/embed-abduzeedo' },
-    onepagelove: { name: 'One Page Love', url: 'https://onepagelove.com/' }
+    onepagelove: { name: 'One Page Love', url: 'https://onepagelove.com/inspiration' }
   };
   const activeEmbed = EMBEDS[dailyView];
   $('#dy').innerHTML = `
