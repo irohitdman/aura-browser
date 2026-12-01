@@ -145,18 +145,18 @@ const getPins = (k) => { try { return JSON.parse(localStorage.getItem('daily.pin
 const setPins = (k, arr) => localStorage.setItem('daily.pins.' + k, JSON.stringify(arr));
 
 const ORBIT_SITES = [
-  { name: 'Muzli', tag: 'Visuals & Feed', url: 'https://me.muz.li/', x: '16%', y: '24%', sz: '68px', dur: '8.2s', del: '0s', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4" fill="#FFFFFF"/><path d="M6.8 16V8h2.3l2.9 4.5L14.9 8h2.3v8h-2.1v-4.6l-2.3 3.4h-1.6l-2.3-3.4V16z" fill="#111111"/></svg>' },
-  { name: 'Designer Daily Report', tag: 'Daily Briefing', url: 'https://app.designerdailyreport.com/', x: '33%', y: '16%', sz: '64px', dur: '9.4s', del: '-2s', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#F5E6C8"/><path d="M9 7.5h3.6a4.5 4.5 0 0 1 0 9H9V7.5zm2 1.8v5.4h1.5a2.7 2.7 0 0 0 0-5.4H11z" fill="#141414"/></svg>' },
-  { name: 'Sidebar', tag: 'Design Articles', url: 'https://sidebar.io/', x: '67%', y: '16%', sz: '58px', dur: '8.8s', del: '-4s', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="3" rx="1.5" fill="#EA4C89"/><rect x="4" y="10.5" width="12" height="3" rx="1.5" fill="#F2F2F2"/><rect x="4" y="16" width="14" height="3" rx="1.5" fill="#9EB8D9"/></svg>' },
-  { name: 'The FWA', tag: 'Cutting-Edge Web', url: 'https://thefwa.com/', x: '84%', y: '25%', sz: '66px', dur: '10.1s', del: '-1.5s', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="3" fill="#111111" stroke="#3A3A3A"/><path d="M5.5 9.2h3.8v1.6H7.2v1.3h1.8v1.5H7.2V16H5.5zm4.8 0h1.7l.9 4.1 1-4.1h1.5l1 4.1.9-4.1H19L17.2 16h-1.6l-.9-3.9L13.8 16h-1.6z" fill="#FFFFFF"/></svg>' },
-  { name: 'Seesaw', tag: 'Curated Sites', url: 'https://www.seesaw.website/', x: '11%', y: '53%', sz: '60px', dur: '9.0s', del: '-3.2s', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#18181B" stroke="#52525B"/><path d="M6.5 14.5l11-5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="14.5" r="2" fill="#9EB8D9"/></svg>' },
-  { name: 'Recent.design', tag: 'Fresh Web Picks', url: 'https://recent.design/', x: '27%', y: '72%', sz: '58px', dur: '8.5s', del: '-5s', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="#F2F2F2" stroke-width="2"/><circle cx="12" cy="12" r="3.5" fill="#6CA6F5"/></svg>' },
-  { name: 'Abduzeedo', tag: 'Branding & Craft', url: 'https://abduzeedo.com/tags/branding', x: '73%', y: '72%', sz: '64px', dur: '9.6s', del: '-2.6s', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L4.5 19h3.4l1.5-3.2h5.2l1.5 3.2h3.4L12 4zm0 5.1l1.8 4h-3.6l1.8-4z" fill="#F57327"/></svg>' },
-  { name: 'One Page Love', tag: 'Landing Pages', url: 'https://onepagelove.com/inspiration', x: '89%', y: '53%', sz: '62px', dur: '8.1s', del: '-4.4s', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4" fill="#E5484D"/><path d="M12 16.2s-4.2-2.7-5.5-5.2c-.9-1.8.2-3.8 2.2-3.8 1.2 0 2.3.6 3.3 1.8 1-1.2 2.1-1.8 3.3-1.8 2 0 3.1 2 2.2 3.8-1.3 2.5-5.5 5.2-5.5 5.2z" fill="#FFFFFF"/></svg>' },
-  { name: 'SiteSee', tag: 'Clean Web Gallery', url: 'https://sitesee.co/', x: '18%', y: '85%', sz: '56px', dur: '9.8s', del: '-1.1s', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12s3.5-5.5 8.5-5.5S20.5 12 20.5 12s-3.5 5.5-8.5 5.5S3.5 12 3.5 12z" fill="none" stroke="#F2F2F2" stroke-width="1.8"/><circle cx="12" cy="12" r="2.6" fill="#39C5BB"/></svg>' },
-  { name: 'Godly', tag: 'Web & Motion', url: 'https://godly.website/', x: '40%', y: '86%', sz: '66px', dur: '8.6s', del: '-3.7s', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="6" fill="#18181B" stroke="#3F3F46"/><circle cx="12" cy="12" r="5" fill="none" stroke="#6CA6F5" stroke-width="1.9"/><circle cx="12" cy="12" r="1.9" fill="#FFFFFF"/></svg>' },
-  { name: '60fps.design', tag: 'Micro-interactions', url: 'https://60fps.design/', x: '60%', y: '86%', sz: '58px', dur: '9.2s', del: '-0.8s', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#1E293B"/><path d="M9.5 8.5v7l6-3.5-6-3.5z" fill="#38BDF8"/></svg>' },
-  { name: 'Fontshare', tag: 'Free Typefaces', url: 'https://www.fontshare.com/', x: '82%', y: '85%', sz: '60px', dur: '8.4s', del: '-2.9s', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="#F2F2F2"/><path d="M8.5 17V7h7.2v2.1h-4.9v2.1h4.1v2h-4.1V17z" fill="#111111"/></svg>' }
+  { name: 'Muzli', tag: 'Visuals & Feed', url: 'https://me.muz.li/', logo: 'https://me.muz.li/icon.png?v=12' },
+  { name: 'Designer Daily Report', tag: 'Daily Briefing', url: 'https://app.designerdailyreport.com/', logo: 'https://app.designerdailyreport.com/favicon.png' },
+  { name: 'Sidebar', tag: 'Design Articles', url: 'https://sidebar.io/', logo: 'https://sidebar.io/img/sidebar_favicon.svg' },
+  { name: 'The FWA', tag: 'Cutting-Edge Web', url: 'https://thefwa.com/', logo: 'https://thefwa.com/favicon.svg' },
+  { name: 'Seesaw', tag: 'Curated Sites', url: 'https://www.seesaw.website/', logo: 'https://www.seesaw.website/favicon.ico' },
+  { name: 'Recent.design', tag: 'Fresh Web Picks', url: 'https://recent.design/', logo: 'https://recent.design/favicon.svg' },
+  { name: 'Abduzeedo', tag: 'Branding & Craft', url: 'https://abduzeedo.com/tags/branding', logo: 'https://abduzeedo.com/favicon-32x32.png' },
+  { name: 'One Page Love', tag: 'Landing Pages', url: 'https://onepagelove.com/inspiration', logo: 'https://onepagelove.com/wp-content/themes/onepagelove/frontend/img/favicon/favicon-32x32.png' },
+  { name: 'SiteSee', tag: 'Clean Web Gallery', url: 'https://sitesee.co/', logo: 'https://sitesee.co/apple-touch-icon.png' },
+  { name: 'Godly', tag: 'Web & Motion', url: 'https://godly.website/', logo: 'https://godly.website/favicon.svg' },
+  { name: '60fps.design', tag: 'Micro-interactions', url: 'https://60fps.design/', logo: 'https://framerusercontent.com/images/MH0qBokQNWpSkheyfyMq1iiHdM.png' },
+  { name: 'Fontshare', tag: 'Free Typefaces', url: 'https://www.fontshare.com/', logo: 'https://www.fontshare.com/static/favicon.png' }
 ];
 
 function render() {
@@ -167,7 +167,7 @@ function render() {
     const angle = (i / ORBIT_SITES.length) * Math.PI * 2 - Math.PI / 2;
     const tx = Math.round(Math.cos(angle) * radius) + 'px';
     const ty = Math.round(Math.sin(angle) * radius) + 'px';
-    return `<button type="button" class="orbit-bub" data-name="${esc(s.name)}" data-orbit-url="${esc(s.url)}" data-orbit-cap="${esc(s.name)} · ${esc(s.tag)}" style="--tx:${tx};--ty:${ty}" aria-label="${esc(s.name)} — ${esc(s.tag)}"><span class="orbit-bub-in">${s.svg}</span></button>`;
+    return `<button type="button" class="orbit-bub" data-name="${esc(s.name)}" data-orbit-url="${esc(s.url)}" data-orbit-cap="${esc(s.name)} · ${esc(s.tag)}" style="--tx:${tx};--ty:${ty}" aria-label="${esc(s.name)} — ${esc(s.tag)}"><span class="orbit-bub-in"><img src="${esc(s.logo)}" alt="${esc(s.name)}" width="30" height="30"></span></button>`;
   }).join('');
   $('#dy').innerHTML = `
     <section class="nt-hero" aria-label="New Tab">

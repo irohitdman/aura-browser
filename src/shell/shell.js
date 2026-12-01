@@ -485,22 +485,22 @@ function renderNMenu() {
     r('open:aura://library/', 'library', 'Library', '⌘⇧O') + r('open:aura://history/', 'clock', 'History', '⌘Y') + r('open:aura://downloads/', 'download', 'Downloads', '⌥⌘L') + r('open:aura://settings/', 'gear', 'Settings', '⌘,');
 }
 const INSPO_SITES = [
-  { name: 'Muzli', tag: 'Visuals & Feed', url: 'https://me.muz.li/', mono: 'Mz' },
-  { name: 'Designer Daily', tag: 'Daily Briefing', url: 'https://app.designerdailyreport.com/', mono: 'DD' },
-  { name: 'Sidebar', tag: 'Design Articles', url: 'https://sidebar.io/', mono: 'Sb' },
-  { name: 'The FWA', tag: 'Cutting-Edge Web', url: 'https://thefwa.com/', mono: 'FW' },
-  { name: 'Seesaw', tag: 'Curated Sites', url: 'https://www.seesaw.website/', mono: 'Sw' },
-  { name: 'Recent.design', tag: 'Fresh Web Picks', url: 'https://recent.design/', mono: 'Rc' },
-  { name: 'Abduzeedo', tag: 'Branding & Craft', url: 'https://abduzeedo.com/tags/branding', mono: 'Ab' },
-  { name: 'One Page Love', tag: 'Landing Pages', url: 'https://onepagelove.com/inspiration', mono: 'OP' },
-  { name: 'SiteSee', tag: 'Clean Web Gallery', url: 'https://sitesee.co/', mono: 'SS' },
-  { name: 'Godly', tag: 'Web & Motion', url: 'https://godly.website/', mono: 'Go' },
-  { name: '60fps.design', tag: 'Micro-interactions', url: 'https://60fps.design/', mono: '60' },
-  { name: 'Fontshare', tag: 'Free Typefaces', url: 'https://www.fontshare.com/', mono: 'FS' }
+  { name: 'Muzli', tag: 'Visuals & Feed', url: 'https://me.muz.li/', logo: 'https://me.muz.li/icon.png?v=12' },
+  { name: 'Designer Daily', tag: 'Daily Briefing', url: 'https://app.designerdailyreport.com/', logo: 'https://app.designerdailyreport.com/favicon.png' },
+  { name: 'Sidebar', tag: 'Design Articles', url: 'https://sidebar.io/', logo: 'https://sidebar.io/img/sidebar_favicon.svg' },
+  { name: 'The FWA', tag: 'Cutting-Edge Web', url: 'https://thefwa.com/', logo: 'https://thefwa.com/favicon.svg' },
+  { name: 'Seesaw', tag: 'Curated Sites', url: 'https://www.seesaw.website/', logo: 'https://www.seesaw.website/favicon.ico' },
+  { name: 'Recent.design', tag: 'Fresh Web Picks', url: 'https://recent.design/', logo: 'https://recent.design/favicon.svg' },
+  { name: 'Abduzeedo', tag: 'Branding & Craft', url: 'https://abduzeedo.com/tags/branding', logo: 'https://abduzeedo.com/favicon-32x32.png' },
+  { name: 'One Page Love', tag: 'Landing Pages', url: 'https://onepagelove.com/inspiration', logo: 'https://onepagelove.com/wp-content/themes/onepagelove/frontend/img/favicon/favicon-32x32.png' },
+  { name: 'SiteSee', tag: 'Clean Web Gallery', url: 'https://sitesee.co/', logo: 'https://sitesee.co/apple-touch-icon.png' },
+  { name: 'Godly', tag: 'Web & Motion', url: 'https://godly.website/', logo: 'https://godly.website/favicon.svg' },
+  { name: '60fps.design', tag: 'Micro-interactions', url: 'https://60fps.design/', logo: 'https://framerusercontent.com/images/MH0qBokQNWpSkheyfyMq1iiHdM.png' },
+  { name: 'Fontshare', tag: 'Free Typefaces', url: 'https://www.fontshare.com/', logo: 'https://www.fontshare.com/static/favicon.png' }
 ];
 function renderInspoMenu() {
   $('#inspoMenu').innerHTML = `<button class="inspo-rand" data-act="inspoRandom">${icon('sparkles', 15)}<span><b>Pick randomly</b><small>Open a surprise inspiration site</small></span></button><hr>` +
-    `<div class="inspo-grid">${INSPO_SITES.map(s => `<button class="inspo-item" data-act="openUrl" data-url="${esc(s.url)}"><span class="inspo-m">${esc(s.mono)}</span><span><b>${esc(s.name)}</b><small>${esc(s.tag)}</small></span></button>`).join('')}</div>`;
+    `<div class="inspo-grid">${INSPO_SITES.map(s => `<button class="inspo-item" data-act="openUrl" data-url="${esc(s.url)}"><span class="inspo-m"><img src="${esc(s.logo)}" alt="" width="16" height="16" style="border-radius:4px;object-fit:contain"></span><span><b>${esc(s.name)}</b><small>${esc(s.tag)}</small></span></button>`).join('')}</div>`;
 }
 function renderMoreMenu() {
   const z = (S && S.page && S.page.zoom) || 100;

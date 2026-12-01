@@ -138,7 +138,7 @@
 .orbit-bub{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;transform:translate(var(--tx),var(--ty));z-index:2;border-radius:15px;background:var(--plate);border:1px solid var(--line);display:grid;place-items:center;color:var(--ink);box-shadow:0 10px 24px rgba(0,0,0,.24);transition:border-color .18s ease,box-shadow .2s ease,transform .22s cubic-bezier(.22,.8,.24,1);cursor:pointer}
 .orbit-bub-in{display:grid;place-items:center;animation:orbitCounterSpin 90s linear infinite}
 .orbit-stage:has(.orbit-bub:hover) .orbit-bub-in,.orbit-stage:has(.orbit-bub:focus-visible) .orbit-bub-in{animation-play-state:paused}
-.orbit-bub svg{width:26px;height:26px;display:block}
+.orbit-bub img{width:30px;height:30px;border-radius:7px;object-fit:contain;display:block}
 .orbit-bub::after{content:attr(data-name);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%) translateY(4px);padding:4px 9px;border-radius:999px;background:var(--plate);border:1px solid var(--line);color:var(--ink);font:500 11px var(--ui);white-space:nowrap;opacity:0;pointer-events:none;box-shadow:0 8px 18px rgba(0,0,0,.32);transition:opacity .15s ease,transform .18s ease}
 .orbit-bub:hover,.orbit-bub:focus-visible{border-color:var(--accent);box-shadow:0 16px 32px rgba(0,0,0,.4);transform:translate(var(--tx),var(--ty)) scale(1.12);z-index:6}
 .orbit-bub:hover::after,.orbit-bub:focus-visible::after{opacity:1;transform:translateX(-50%) translateY(0)}
