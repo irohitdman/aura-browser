@@ -355,8 +355,9 @@ let sugItems = [], sugIdx = -1, sugTimer = null;
 function renderSug() {
   const box = $('#ntSug');
   if (!box) return;
-  if (!sugItems.length) { box.hidden = true; box.innerHTML = ''; return; }
+  if (!sugItems.length) { box.classList.remove('on'); box.hidden = true; box.innerHTML = ''; return; }
   box.hidden = false;
+  box.classList.add('on');
   box.innerHTML = sugItems.map((it, i) => `<button type="button" class="nt-sug-item ${i === sugIdx ? 'on' : ''}" data-url="${esc(it.url)}">${icon(it.kind === 'history' ? 'clock' : it.kind === 'library' ? 'library' : 'globe', 14)}<span class="trunc">${esc(it.title)}</span><small class="trunc">${esc(it.host || '')}</small><span class="tag">${esc(it.sub || '')}</span></button>`).join('');
 }
 document.addEventListener('input', (e) => {
