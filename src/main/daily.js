@@ -294,16 +294,59 @@ async function fetchAwwwards() {
   return items;
 }
 
+async function fetchFontshare() {
+  const txt = await fetchText('https://api.fontshare.com/v2/fonts?offset=0&limit=12');
+  if (!txt) return [];
+  try {
+    const json = JSON.parse(txt);
+    const list = (json.fonts || []).slice(0, 10);
+    return list.map((f, idx) => ({
+      id: 'fs_' + (f.slug || idx),
+      cat: 'type',
+      title: f.name,
+      slug: f.slug,
+      src: 'fontshare',
+      by: 'Fontshare · ' + ((f.designers && f.designers[0] && f.designers[0].name) || f.category || 'ITF'),
+      url: 'https://www.fontshare.com/fonts/' + f.slug,
+      host: 'fontshare.com',
+      h: 185,
+      th: {
+        kind: 'font',
+        bg: idx % 2 === 0 ? '#181A1F' : '#EAE6DF',
+        fg: idx % 2 === 0 ? '#F2F2F2' : '#141414',
+        ff: `'${f.name}', sans-serif`,
+        fw: 600,
+        fs: 40,
+        word: f.name,
+        tl: f.category || 'Typeface',
+        tr: 'Fontshare',
+        bl: 'Free (ITF)',
+        br: `${(f.styles && f.styles.length) || 1} styles`
+      }
+    }));
+  } catch (_) {
+    return [];
+  }
+}
+
 async function fetchGoogleFonts() {
   const txt = await fetchText('https://fonts.google.com/metadata/fonts');
   if (!txt) return [];
   try {
     const clean = txt.replace(/^\)\]\}'\n?/, '');
     const json = JSON.parse(clean);
-    const list = (json.familyMetadataList || [])
+    const sorted = (json.familyMetadataList || [])
       .slice()
-      .sort((a, b) => String(b.dateAdded || '').localeCompare(String(a.dateAdded || '')))
-      .slice(0, 8);
+      .sort((a, b) => String(b.dateAdded || '').localeCompare(String(a.dateAdded || '')));
+    const seenBase = new Set();
+    const list = [];
+    for (const f of sorted) {
+      const base = String(f.family || '').replace(/\s+\d+$/, '').toLowerCase();
+      if (seenBase.has(base)) continue;
+      seenBase.add(base);
+      list.push(f);
+      if (list.length >= 8) break;
+    }
     return list.map((f, idx) => ({
       id: 'gf_' + idx,
       cat: 'type',
@@ -355,7 +398,7 @@ function scoreItem(item) {
   let s = 0;
   if (item.imageUrl && !item.imageUrl.includes('s0.wp.com/mshots')) s += 4;
   else if (item.imageUrl || (item.th && item.th.kind)) s += 2;
-  if (['muzli', 'bestdesigns', 'onepagelove', 'codrops', 'googlefonts', 'abduzeedo', 'sidebar'].includes(item.src)) s += 2;
+  if (['muzli', 'fontshare', 'bestdesigns', 'onepagelove', 'codrops', 'googlefonts', 'abduzeedo', 'sidebar'].includes(item.src)) s += 2;
   if (item.title && item.title.length >= 6 && item.title.length <= 64) s += 1;
   return s;
 }
@@ -403,8 +446,9 @@ function curateItems(rawItems) {
 }
 
 async function fetchCuratedDaily() {
-  const [mz, gf, bdx, opl, htp, aw, cd, sb, abz, bn] = await Promise.all([
+  const [mz, fsFonts, gf, bdx, opl, htp, aw, cd, sb, abz, bn] = await Promise.all([
     fetchMuzli().catch(() => []),
+    fetchFontshare().catch(() => []),
     fetchGoogleFonts().catch(() => []),
     fetchBestDesignsOnX().catch(() => []),
     fetchOnePageLove().catch(() => []),
@@ -415,7 +459,7 @@ async function fetchCuratedDaily() {
     fetchAbduzeedo().catch(() => []),
     fetchBrandNew().catch(() => [])
   ]);
-  const curated = curateItems([...mz, ...bdx, ...sb, ...gf, ...opl, ...htp, ...aw, ...cd, ...abz, ...bn]);
+  const curated = curateItems([...mz, ...fsFonts, ...bdx, ...sb, ...gf, ...opl, ...htp, ...aw, ...cd, ...abz, ...bn]);
   await Promise.all(curated.map(async (it) => {
     if (!it.imageUrl && it.cat !== 'type' && it.url) {
       it.imageUrl = await fetchOgImage(it.url).catch(() => '');

@@ -5,19 +5,28 @@ DITEMS.forEach(it => { if (it.cat === 'sites') SITE_BY_TITLE[it.title] = it; });
 
 let liveData = null;
 const loadedFonts = new Set();
-function ensureFont(family) {
+function ensureFont(it) {
+  const family = typeof it === 'string' ? it : it.title;
   if (!family || loadedFonts.has(family)) return;
   loadedFonts.add(family);
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(family).replace(/%20/g, '+') + ':wght@400;500;700&display=swap';
+  if (typeof it === 'object' && it.src === 'fontshare' && it.slug) {
+    link.href = 'https://api.fontshare.com/v2/css?f[]=' + encodeURIComponent(it.slug) + '@400,500,600,700&display=swap';
+  } else {
+    link.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(family).replace(/%20/g, '+') + ':wght@400;500;700&display=swap';
+  }
   document.head.appendChild(link);
 }
 
 function activeItems() {
   if (liveData && Array.isArray(liveData.items) && liveData.items.length) {
     const liveIds = new Set(liveData.items.map(x => x.id));
-    return [...liveData.items, ...DITEMS.filter(x => !liveIds.has(x.id))];
+    const liveTitles = new Set(liveData.items.map(x => String(x.title || '').toLowerCase().trim()));
+    return [
+      ...liveData.items,
+      ...DITEMS.filter(x => !liveIds.has(x.id) && !liveTitles.has(String(x.title || '').toLowerCase().trim()))
+    ];
   }
   return DITEMS;
 }
@@ -56,10 +65,10 @@ function thumb(it, h) {
   const face = `font-family:'${esc(it.title)}', ${t.ff || 'Geist, sans-serif'};font-weight:${t.fw || 500};font-style:${t.fst || 'normal'};letter-spacing:${t.ls || '0'}`;
   const k = H / 210;
   if (t.kind === 'font' || it.cat === 'type') {
-    ensureFont(it.title);
+    ensureFont(it);
     return `<span class="th" style="${st}"><span class="tf"><span class="tfl"><em>${esc(t.tl || 'Aa')}</em><em>${esc(t.tr || it.by || '')}</em></span>
       <span class="tfw" style="${face};font-size:${Math.round((t.fs || 34) * Math.max(.75, k))}px">${esc(it.title)}</span>
-      <span class="tfl"><em>${esc(t.bl || 'Google Fonts')}</em><em>${esc(t.br || '')}</em></span></span></span>`;
+      <span class="tfl"><em>${esc(t.bl || (it.src === 'fontshare' ? 'Fontshare' : 'Google Fonts'))}</em><em>${esc(t.br || '')}</em></span></span></span>`;
   }
   if (t.kind === 'pal' || it.cat === 'pal') {
     const sw = (it.pal || []).map(p => `<i style="background:${p[0]};color:${contrastOn(p[0])}"><em>${p[0].slice(1)}</em></i>`).join('');
@@ -169,13 +178,14 @@ function render() {
     </section>`;
   } else if (tab === 'articles') {
     const list = items.filter(i => i.cat === 'articles');
-    body += `<div class="darts">${list.map(it => {
+    body += `<div class="darts">${list.map((it, idx) => {
       const isSaved = !!savedMap[it.id];
       const href = linkFor(it);
       return `<div class="dart-row">
+        <span class="dart-num">${String(idx + 1).padStart(2, '0')}</span>
         <a class="dart-link" href="${esc(href)}" data-url="${esc(href)}">
           <b>${esc(it.title)}</b>
-          <span class="dart-meta">${mark(it.src)}<span>${esc(it.host || it.by || '')}</span>${icon('ext', 12)}</span>
+          <span class="dart-meta">${mark(it.src)}<span>${esc(it.host || it.by || '')}</span>${icon('ext', 11)}</span>
         </a>
         <button type="button" class="dfav dart-fav ${isSaved ? 'on' : ''}" data-fav="${esc(it.id)}" aria-pressed="${isSaved}" title="${isSaved ? 'Saved in Library' : 'Save to Library'}">${icon('heart', 13)}${isSaved ? '<span>Saved</span>' : ''}</button>
       </div>`;
@@ -185,7 +195,7 @@ function render() {
     body += `<div class="dwall">${list.map(it => card(it, it.h)).join('')}</div>`;
   }
 
-  const srcs = ['muzli', 'bestdesigns', 'sidebar', 'googlefonts', 'onepagelove', 'httpster', 'awwwards', 'saved', 'codrops', 'abduzeedo', 'brandnew', 'dribbble', 'aura'];
+  const srcs = ['muzli', 'bestdesigns', 'sidebar', 'fontshare', 'googlefonts', 'onepagelove', 'httpster', 'awwwards', 'saved', 'codrops', 'abduzeedo', 'brandnew', 'dribbble', 'aura'];
   const stamp = (liveData && liveData.updatedAt)
     ? 'Updated ' + new Date(liveData.updatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
     : DLIVE.stamp;
