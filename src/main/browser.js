@@ -643,7 +643,7 @@ class Browser {
     this.push(true);
     this.flash({ icon: 'area', title: 'Point and click any section to inspect', text: 'Esc to cancel' }, 0);
     wc.focus();
-    const picked = await wc.executeJavaScript(PICK_ELEMENT, true).catch(() => null);
+    const picked = await wc.executeJavaScript(PICK_ELEMENT, true).catch(err => { console.error('[pickElement]', err && err.message); return null; });
     if (seq !== this.pickSeq) return;
     this.rt.picking = false;
     this.unflash();

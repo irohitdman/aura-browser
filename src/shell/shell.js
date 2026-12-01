@@ -671,7 +671,7 @@ document.addEventListener('click', (e) => {
     case 'reload': act('reload'); break;
     case 'address': if (S.rt && S.rt.flash && !S.rt.flash.pw) act('unflash'); openCmd('address'); break;
     case 'panel':
-      act('ui', S.ui.panel ? { panel: false } : { panel: true, panelMode: 'look' });
+      act('ui', (S.ui.panel && S.ui.panelMode !== 'aura') ? { panel: false } : { panel: true, panelMode: 'look' });
       break;
     case 'panelClose': act('ui', { panel: false }); break;
     case 'panelMode': act('ui', { panel: true, panelMode: b.dataset.mode }); break;
