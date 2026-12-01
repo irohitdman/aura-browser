@@ -1095,6 +1095,15 @@ const PAGE_SHIM = `
           pwOk: true
         };
       }
+      if (type === 'ai:models') {
+        const prov = (arg && arg.ai && arg.ai.provider) || 'gemini';
+        const map = {
+          gemini: ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.1-pro-preview', 'gemini-3-pro-preview'],
+          openai: ['gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.1-terra', 'gpt-6-luna'],
+          anthropic: ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5', 'claude-fable-5-2']
+        };
+        return { models: map[prov] || map.gemini, live: false };
+      }
       if (type === 'settings:set') {
         const pd = window.parent.__PREVIEW_DATA__;
         if (pd) {

@@ -29,7 +29,7 @@ async function fetchAiModels() {
 
 async function load() {
   S = await A.call('settings:get');
-  if (!aiDraft && S && S.settings && S.settings.ai) aiDraft = Object.assign({ provider: 'gemini', model: '', apiKey: '', translateTo: 'English' }, S.settings.ai);
+  if (!aiDraft) aiDraft = Object.assign({ provider: 'gemini', model: '', apiKey: '', translateTo: 'English' }, (S && S.settings && S.settings.ai) || {});
   pw = await A.call('pw:list') || [];
   exts = await A.call('ext:list') || [];
   hist = await A.call('hist:query', { q: histQ, limit: 80 }) || [];
@@ -287,9 +287,10 @@ document.addEventListener('input', async (e) => {
   }
 });
 document.addEventListener('change', (e) => {
-  if (e.target.id === 'aiProv' && aiDraft) { aiDraft.provider = e.target.value; aiDraft.model = ''; aiMsg = null; draw(); if (aiDraft.apiKey) fetchAiModels(); return; }
-  if (e.target.id === 'aiKey' && aiDraft && e.target.value.trim()) { aiDraft.apiKey = e.target.value; fetchAiModels(); return; }
-  if (e.target.id === 'aiModel' && aiDraft) { aiDraft.model = e.target.value; return; }
+  if (!aiDraft) aiDraft = Object.assign({ provider: 'gemini', model: '', apiKey: '', translateTo: 'English' }, (S && S.settings && S.settings.ai) || {});
+  if (e.target.id === 'aiProv') { aiDraft.provider = e.target.value; aiDraft.model = ''; aiMsg = null; draw(); if (aiDraft.apiKey) fetchAiModels(); return; }
+  if (e.target.id === 'aiKey' && e.target.value.trim()) { aiDraft.apiKey = e.target.value; fetchAiModels(); return; }
+  if (e.target.id === 'aiModel') { aiDraft.model = e.target.value; return; }
   if (e.target.dataset.sel) setv('settings.' + e.target.dataset.sel, e.target.value);
 });
 document.addEventListener('focusout', async (e) => { if (e.target.dataset.spname) { await A.call('space:update', { id: e.target.dataset.spname, name: e.target.value.trim() || 'Space' }); } });
