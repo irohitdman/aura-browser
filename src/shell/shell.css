@@ -31,18 +31,29 @@ body.ts-large #side, body.ts-large #bar, body.ts-large #panel { font-size: 16px;
 .zbtn:hover { background: var(--key); }
 .zval { min-width: 44px; height: 24px; text-align: center; font: 500 11.5px var(--mono); color: var(--ink); border-radius: 999px; }
 .zval:hover { background: var(--key); }
-#inspoMenu { width: 340px; padding: 8px; }
-.inspo-rand { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--accent); color: var(--onaccent); font-size: 13px; transition: filter .15s ease; }
-.inspo-rand:hover { filter: brightness(1.06); }
-.inspo-rand b { display: block; font-weight: 600; }
-.inspo-rand small { display: block; font-size: 11px; opacity: .82; }
-.inspo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; }
-.inspo-item { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 9px; font-size: 12.5px; width: 100%; }
-.inspo-item:hover { background: var(--key); }
-.inspo-item b { display: block; font-weight: 500; font-size: 12.5px; }
-.inspo-item small { display: block; color: var(--mute); font-size: 10.5px; }
-.inspo-m { width: 24px; height: 24px; border-radius: 7px; background: var(--well); border: 1px solid var(--line); display: grid; place-items: center; font: 600 9.5px var(--mono); color: var(--ink); flex: none; }
-.inspo-m.on-light { background: #fff; padding: 3px; border-color: rgba(255,255,255,.18); }
+#inspoMenu { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(580px, calc(100vw - 32px)); padding: 18px; border-radius: 24px; max-height: calc(100vh - 48px); overflow: hidden; }
+#inspoMenu.on { animation: none; }
+.inspo-close { position: absolute; top: 14px; right: 14px; z-index: 8; width: 28px; height: 28px; border-radius: 999px; display: grid; place-items: center; color: var(--mute); background: var(--well); border: 1px solid var(--line); }
+.inspo-close:hover { color: var(--ink); background: var(--key); }
+.inspo-modal .orbit-stage { position: relative; width: 520px; max-width: 100%; height: 520px; display: grid; place-items: center; margin: 0 auto; }
+.inspo-modal .orbit-ring-wrap { position: absolute; inset: 0; animation: inspoOrbitSpin 90s linear infinite; }
+.inspo-modal .orbit-stage:has(.orbit-bub:hover) .orbit-ring-wrap, .inspo-modal .orbit-stage:has(.orbit-bub:focus-visible) .orbit-ring-wrap { animation-play-state: paused; }
+.inspo-modal .orbit-center-copy { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; max-width: 250px; pointer-events: none; }
+.inspo-modal .orbit-center-copy h2 { margin: 0; font-size: 23px; font-weight: var(--wb); letter-spacing: -.03em; line-height: 1.12; color: var(--ink); }
+.inspo-modal .orbit-rand-btn { pointer-events: auto; height: 38px; padding: 0 20px; border-radius: 999px; background: var(--ink); color: var(--body); font: 500 13px var(--ui); display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(0,0,0,.28); transition: transform .2s cubic-bezier(.22,.8,.24,1), opacity .15s ease; cursor: pointer; }
+.inspo-modal .orbit-rand-btn:hover { transform: scale(1.04); }
+.inspo-modal .orbit-cap { font-size: 12px; color: var(--mute); min-height: 18px; }
+.inspo-modal .orbit-bub { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; transform: translate(var(--tx), var(--ty)); z-index: 2; border-radius: 15px; background: var(--plate); border: 1px solid var(--line); display: grid; place-items: center; color: var(--ink); box-shadow: 0 10px 24px rgba(0,0,0,.24); transition: border-color .18s ease, box-shadow .2s ease, transform .22s cubic-bezier(.22,.8,.24,1); cursor: pointer; }
+.inspo-modal .orbit-bub-in { display: grid; place-items: center; animation: inspoOrbitCounterSpin 90s linear infinite; }
+.inspo-modal .orbit-stage:has(.orbit-bub:hover) .orbit-bub-in, .inspo-modal .orbit-stage:has(.orbit-bub:focus-visible) .orbit-bub-in { animation-play-state: paused; }
+.inspo-modal .orbit-bub img { width: 28px; height: 28px; border-radius: 7px; object-fit: contain; display: block; }
+.inspo-modal .orbit-bub img.on-light { background: #fff; padding: 4px; box-sizing: border-box; }
+.inspo-modal .orbit-bub::after { content: attr(data-name); position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%) translateY(4px); padding: 4px 9px; border-radius: 999px; background: var(--plate); border: 1px solid var(--line); color: var(--ink); font: 500 11px var(--ui); white-space: nowrap; opacity: 0; pointer-events: none; box-shadow: 0 8px 18px rgba(0,0,0,.32); transition: opacity .15s ease, transform .18s ease; }
+.inspo-modal .orbit-bub:hover, .inspo-modal .orbit-bub:focus-visible { border-color: var(--accent); box-shadow: 0 16px 32px rgba(0,0,0,.4); transform: translate(var(--tx), var(--ty)) scale(1.12); z-index: 6; }
+.inspo-modal .orbit-bub:hover::after, .inspo-modal .orbit-bub:focus-visible::after { opacity: 1; transform: translateX(-50%) translateY(0); }
+@keyframes inspoOrbitSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes inspoOrbitCounterSpin { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
+@media (prefers-reduced-motion: reduce) { .inspo-modal .orbit-ring-wrap, .inspo-modal .orbit-bub-in { animation: none; } }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: left; }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 input { font: inherit; color: inherit; }

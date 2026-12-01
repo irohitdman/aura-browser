@@ -112,6 +112,7 @@ function buildMenu() {
     ] },
     { label: 'View', submenu: [
       { label: 'Inspect panel', accelerator: 'CmdOrCtrl+I', click: go(() => { B.d.ui.panelMode = 'look'; B.d.ui.panel = !B.d.ui.panel; B.state.save(); B.layout(); if (B.d.ui.panel && B.currentTab()) B.readLook(B.currentTab()).catch(() => {}); }) },
+      { label: 'Inspiration Zone', accelerator: 'CmdOrCtrl+Shift+I', click: go(() => shellCmd('inspoMenu')) },
       { label: 'Aura Farming AI', accelerator: 'CmdOrCtrl+J', click: go(() => B.auraFarm()) },
       { label: 'Toggle Split View', accelerator: 'CmdOrCtrl+Shift+\\', click: go(() => B.toggleSplit()) },
       { type: 'separator' },

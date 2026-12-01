@@ -227,7 +227,7 @@ function renderBar() {
     <div class="bar-drag drag" aria-hidden="true"></div>
     <div class="bar-right nodrag">
       <div class="bar-group" aria-label="Page workspace">
-        <button class="barbtn ${pop === 'inspoMenu' ? 'on' : ''}" data-act="inspoMenu" data-tip="Inspiration Zone" title="Inspiration Zone · Pick a site or open randomly">${icon('orbit', 17)}</button>
+        <button class="barbtn ${pop === 'inspoMenu' ? 'on' : ''}" data-act="inspoMenu" data-tip="Inspiration Zone" data-kbd="${isMac ? '⇧⌘I' : 'Ctrl+Shift+I'}" title="Inspiration Zone  ${isMac ? '⇧⌘I' : 'Ctrl+Shift+I'}">${icon('orbit', 17)}</button>
         <button class="barbtn ${S.split ? 'on' : ''}" data-act="splitToggle" data-tip="${S.split ? 'Close Split View' : 'Split View'}" data-kbd="${isMac ? '⌘⇧\\' : ''}" title="${S.split ? 'Close Split View' : 'Split View'}">${icon('split', 18)}</button>
         <button class="pal ${S.ui.panel ? 'on' : ''}" data-act="panel" data-tip="Inspect & Aura Farming" data-kbd="${isMac ? '⌘I' : 'Ctrl+I'}" title="Inspect page & Aura Farming  ${isMac ? '⌘I' : ''}">${hasInspect ? `${sw ? `<span class="pal-cols">${sw.map(c => `<i style="background:${esc(c.hex)}"></i>`).join('')}</span>` : ''}${sw && topFace ? '<span class="pal-sep"></span>' : ''}${topFace ? `<span class="pal-type"><b>Aa</b>${esc(topFace.family)}</span>` : ''}` : `${icon('area', 16)}`}<em>${isMac ? '⌘I' : 'Inspect'}</em></button>
       </div>
@@ -448,14 +448,15 @@ async function openPop(id) {
     Object.assign(el.style, { right: '12px', top: ((S && S.frame && S.frame.barH) || 46) + 'px', left: 'auto', bottom: 'auto' });
   }
   if (id === 'inspoMenu') {
-    Object.assign(el.style, { right: '110px', top: ((S && S.frame && S.frame.barH) || 46) + 'px', left: 'auto', bottom: 'auto' });
+    Object.assign(el.style, { left: '50%', top: '50%', right: 'auto', bottom: 'auto', transform: 'translate(-50%, -50%)' });
   }
   await act('overlay', { on: true });
   el.classList.add('on');
   layout();
   if (id === 'cmd') { const i = $('#cmdIn'); i.focus(); i.select(); }
   if (id === 'spaceEd') { const i = $('#spName'); if (i) { i.focus(); i.select(); } }
-  if (['saveMenu', 'nmenu', 'moreMenu', 'inspoMenu'].includes(id)) el.querySelector('button').focus();
+  if (['saveMenu', 'nmenu', 'moreMenu'].includes(id)) el.querySelector('button').focus();
+  if (id === 'inspoMenu') { const b = el.querySelector('.orbit-rand-btn'); if (b) b.focus(); }
 }
 function hidePop() { if (pop) document.getElementById(pop).classList.remove('on'); }
 function closePop(keepOverlay) {
@@ -500,8 +501,24 @@ const INSPO_SITES = [
   { name: 'Fontshare', tag: 'Free Typefaces', url: 'https://www.fontshare.com/', logo: 'https://www.fontshare.com/static/favicon.png' }
 ];
 function renderInspoMenu() {
-  $('#inspoMenu').innerHTML = `<button class="inspo-rand" data-act="inspoRandom"><span><b>Pick randomly</b><small>Open a surprise inspiration site</small></span></button><hr>` +
-    `<div class="inspo-grid">${INSPO_SITES.map(s => `<button class="inspo-item" data-act="openUrl" data-url="${esc(s.url)}"><span class="inspo-m${s.lightBg ? ' on-light' : ''}"><img src="${esc(s.logo)}" alt="" width="16" height="16" style="border-radius:4px;object-fit:contain"></span><span><b>${esc(s.name)}</b><small>${esc(s.tag)}</small></span></button>`).join('')}</div>`;
+  const radius = 204;
+  const ringTiles = INSPO_SITES.map((s, i) => {
+    const angle = (i / INSPO_SITES.length) * Math.PI * 2 - Math.PI / 2;
+    const tx = Math.round(Math.cos(angle) * radius) + 'px';
+    const ty = Math.round(Math.sin(angle) * radius) + 'px';
+    return `<button type="button" class="orbit-bub" data-act="openUrl" data-url="${esc(s.url)}" data-name="${esc(s.name)}" data-inspo-cap="${esc(s.name)} · ${esc(s.tag)}" style="--tx:${tx};--ty:${ty}" aria-label="${esc(s.name)} — ${esc(s.tag)}"><span class="orbit-bub-in"><img src="${esc(s.logo)}" alt="${esc(s.name)}" width="28" height="28"${s.lightBg ? ' class="on-light"' : ''}></span></button>`;
+  }).join('');
+  $('#inspoMenu').innerHTML = `<div class="inspo-modal">
+    <button type="button" class="inspo-close" data-act="closeInspo" title="Close  esc" aria-label="Close Inspiration Zone">${icon('x', 14)}</button>
+    <div class="orbit-stage">
+      <div class="orbit-center-copy">
+        <h2>Design inspiration, one click away</h2>
+        <button type="button" class="orbit-rand-btn" data-act="inspoRandom">Pick randomly</button>
+        <span class="orbit-cap" id="inspoOrbitCap">Opens in a new tab · ${isMac ? '⇧⌘I' : 'Ctrl+Shift+I'}</span>
+      </div>
+      <div class="orbit-ring-wrap">${ringTiles}</div>
+    </div>
+  </div>`;
 }
 function renderMoreMenu() {
   const z = (S && S.page && S.page.zoom) || 100;
@@ -609,6 +626,11 @@ function openFind() {
 function stopFind() { findOn = false; act('findStop'); renderBar(); }
 
 // ---------- events ----------
+document.addEventListener('mouseover', (e) => {
+  const b = e.target.closest('[data-inspo-cap]');
+  const cap = $('#inspoOrbitCap');
+  if (b && cap) cap.textContent = b.dataset.inspoCap;
+});
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
   if (pop && !e.target.closest('.pop') && !(b && ['saveMenu', 'nmenu', 'moreMenu', 'inspoMenu'].includes(b.dataset.act))) { closePop(); if (!b) return; }
@@ -633,6 +655,7 @@ document.addEventListener('click', (e) => {
     case 'feedback': act('internal', { page: 'settings', hash: '#feedback' }); closePop(); break;
     case 'moreMenu': openPop('moreMenu'); break;
     case 'inspoMenu': openPop('inspoMenu'); break;
+    case 'closeInspo': closePop(); break;
     case 'inspoRandom': {
       const pick = INSPO_SITES[Math.floor(Math.random() * INSPO_SITES.length)];
       if (pick) act('navigate', { url: pick.url, newTab: true });
@@ -737,6 +760,7 @@ document.addEventListener('keydown', (e) => {
     else if (e.key === 'Escape') { e.preventDefault(); act('folderUpdate', { id: t.dataset.id, name: t.defaultValue }); }
     return;
   }
+  if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'i') { e.preventDefault(); openPop('inspoMenu'); return; }
   if (e.key === 'Escape' && pop) { e.preventDefault(); closePop(); return; }
   if (pop === 'saveMenu' && /^[1-6]$/.test(e.key)) {
     e.preventDefault();
@@ -817,6 +841,7 @@ window.aura.onCmd((c, a) => {
   else if (c === 'address') openCmd('address');
   else if (c === 'find') openFind();
   else if (c === 'saveMenu') openPop('saveMenu');
+  else if (c === 'inspoMenu') openPop('inspoMenu');
   else if (c === 'newspace') startSpaceEd();
   else if (c === 'editspace') startSpaceEd(a);
   else if (c === 'deletespace') act('spaceDelete', { id: a });

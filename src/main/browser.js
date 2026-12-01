@@ -960,7 +960,7 @@ class Browser {
     const cmds = [
       ['New tab', 'cmd:newtab', '⌘T'], ['Library', 'open:aura://library/', '⌘⇧O'], ['History', 'open:aura://history/', '⌘Y'], ['Downloads', 'open:aura://downloads/', '⌥⌘L'],
       ['Settings', 'open:aura://settings/', '⌘,'], ['Save to Library…', 'cmd:saveMenu', '⌘S'], ['Save website', 'save:website', '⌘⇧S'], ['Save illustration', 'save:illustration', '⌥⌘G'], ['Save image', 'save:image', ''], ['Save a typeface', 'save:type', '⌥⌘T'], ['Save a color', 'save:colour', '⌥⌘C'], ['Save an area', 'save:area', '⌘⇧A'],
-      ['This page panel', 'cmd:panel', '⌘I'], ['Aura Farming (AI)', 'cmd:aura', '⌘J'], ['Toggle Split View', 'cmd:split', '⌘⇧\\'],
+      ['This page panel', 'cmd:panel', '⌘I'], ['Inspiration Zone', 'cmd:inspoMenu', '⇧⌘I'], ['Aura Farming (AI)', 'cmd:aura', '⌘J'], ['Toggle Split View', 'cmd:split', '⌘⇧\\'],
       ['Sidebar: Sticky', 'ui:sidebar:full', '⌘⇧1'], ['Sidebar: Collapsed', 'ui:sidebar:icons', '⌘⇧2'], ['Sidebar: Hidden', 'ui:sidebar:hidden', '⌘⇧3'],
       ['Light chrome', 'ui:theme:light', ''], ['Dark chrome', 'ui:theme:dark', ''], ['New Space', 'cmd:newspace', '⌘⇧N'], ['New folder', 'cmd:newfolder', ''], ['Make Aura the default browser', 'cmd:default', '']
     ].concat(this.d.spaces.map((sp, i) => ['Switch to ' + sp.name, 'space:' + sp.id, i < 4 ? '⌃' + (i + 1) : '']));
