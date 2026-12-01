@@ -159,7 +159,7 @@ async function fetchAbduzeedo() {
   const items = [];
   const re = /<item>([\s\S]*?)<\/item>/gi;
   let m;
-  while ((m = re.exec(xml)) && items.length < 6) {
+  while ((m = re.exec(xml)) && items.length < 12) {
     const block = m[1];
     const title = stripTags((/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/i.exec(block) || [])[1] || '');
     const link = stripTags((/<link>([\s\S]*?)<\/link>/i.exec(block) || [])[1] || '');
@@ -186,7 +186,7 @@ async function fetchCodrops() {
   const items = [];
   const re = /<item>([\s\S]*?)<\/item>/gi;
   let m;
-  while ((m = re.exec(xml)) && items.length < 6) {
+  while ((m = re.exec(xml)) && items.length < 12) {
     const block = m[1];
     const title = stripTags((/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/i.exec(block) || [])[1] || '');
     const link = stripTags((/<link>([\s\S]*?)<\/link>/i.exec(block) || [])[1] || '');
@@ -244,7 +244,7 @@ async function fetchBrandNew() {
   const items = [];
   const re = /<item>([\s\S]*?)<\/item>/gi;
   let m;
-  while ((m = re.exec(xml)) && items.length < 6) {
+  while ((m = re.exec(xml)) && items.length < 12) {
     const block = m[1];
     const title = stripTags((/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/i.exec(block) || [])[1] || '');
     const link = stripTags((/<link>([\s\S]*?)<\/link>/i.exec(block) || [])[1] || '');

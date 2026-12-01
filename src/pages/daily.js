@@ -244,7 +244,10 @@ function render() {
           ${activeEmbed ? `<button class="dref" data-open="${activeEmbed.url}" title="Open ${esc(activeEmbed.name)} in full tab" aria-label="Open in full tab">${icon('ext', 14)}</button>` : ''}
         </div>
       </div>
-      ${activeEmbed
+      ${activeEmbed && dailyView === 'abduzeedo'
+        ? `<div class="dwall">${items.filter(i => i.src === 'abduzeedo').map(it => card(it, 185)).join('')}</div>
+           <div style="margin-top:14px"><button class="btn" data-open="https://abduzeedo.com/tags/branding">Open full Abduzeedo Branding ${icon('ext', 13)}</button></div>`
+        : activeEmbed
         ? `<iframe class="ddr-frame" src="${activeEmbed.url}" title="${esc(activeEmbed.name)}" allow="clipboard-write"></iframe>`
         : `<nav class="dyn" aria-label="Daily sections">${tabs}<span class="dyr"><span class="dyupd">${esc(stamp)}</span>
             <button class="dref" id="dailyRefresh" title="Refresh picks now" aria-label="Refresh picks now">${icon('reload', 14)}</button>
