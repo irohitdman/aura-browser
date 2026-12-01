@@ -107,6 +107,7 @@ function draw() {
         <h3>Aura Version ${esc(S.version)}</h3>
         <p>A Mac browser for designers, named for the ring of light around the moon. Its icon is the view from the moon’s surface, with the Earth coming up over the horizon.</p>
         <div class="about-meta">Icon: Earthrise · Electron ${esc(S.electron)} · Chromium ${esc(S.chrome)}</div>
+        <div class="row" style="margin-top:10px"><button class="btn sm" data-act="replayWelcome">Replay Welcome Guide</button></div>
       </div>
     </div>
     <div class="about-grid">
@@ -250,6 +251,7 @@ document.addEventListener('click', async (e) => {
     a.textContent = 'Copied';
     setTimeout(() => { if (a.isConnected) a.textContent = 'Copy Diagnostics'; }, 1500);
   }
+  if (a.dataset.act === 'replayWelcome') { A.call('open', { url: 'aura://welcome/', newTab: false }); }
 });
 document.addEventListener('input', async (e) => {
   if (e.target.id === 'aiModel' && aiDraft) { aiDraft.model = e.target.value; return; }

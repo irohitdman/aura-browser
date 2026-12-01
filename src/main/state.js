@@ -21,7 +21,7 @@ function defaults() {
     spaces: DEFAULT_SPACES,
     active: 'work',
     sp,
-    ui: { sidebar: 'full', toolbar: true, theme: 'dark', panel: false, panelMode: 'look', textSize: 'sleek' },
+    ui: { sidebar: 'full', toolbar: true, theme: 'dark', panel: false, panelMode: 'look', textSize: 'sleek', onboarded: false },
     settings: {
       search: 'google',
       newTab: 'daily',

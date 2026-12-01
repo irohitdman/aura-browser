@@ -14,7 +14,7 @@ const ROOT = path.join(__dirname, '..', '..');
 const SRC = path.join(__dirname, '..');
 const SIDEBAR_W = 252, STRIP_W = 60, BAR_H = 40, PANEL_W = 340, GAP = 10;
 const NEWTAB = 'aura://newtab/';
-const INTERNAL_TITLES = { newtab: 'Daily', library: 'Library', history: 'History', downloads: 'Downloads', settings: 'Settings', error: 'Page didn’t load' };
+const INTERNAL_TITLES = { newtab: 'Daily', welcome: 'Welcome', library: 'Library', history: 'History', downloads: 'Downloads', settings: 'Settings', error: 'Page didn’t load' };
 
 class Browser {
   constructor(ctx) {
@@ -125,7 +125,7 @@ class Browser {
       width: b.width || Math.min(1440, area.width), height: b.height || Math.min(900, area.height),
       x: b.x, y: b.y, minWidth: 760, minHeight: 480,
       titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 12 },
-      backgroundColor: t.body, title: 'Aura Version 2', show: false
+      backgroundColor: t.body, title: 'Aura', show: false
     });
     if (process.platform !== 'darwin') this.win.setMenuBarVisibility(false);
     this.shell = new WebContentsView({
@@ -163,7 +163,7 @@ class Browser {
 
     // Restore: the current tab of the current Space comes back live, the rest wait asleep.
     const cur = this.sp();
-    if (!cur.activeId || !this.locate(cur.activeId)) this.newTab({ focus: false });
+    if (!cur.activeId || !this.locate(cur.activeId)) this.newTab({ focus: false, url: !this.d.ui.onboarded ? 'aura://welcome/' : undefined });
     else this.activate(cur.activeId);
     this.layout();
     this.syncEdgeWatch();

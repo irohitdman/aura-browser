@@ -17,7 +17,7 @@ const last = {};       // last rendered html per region
 function put(el, key, html) { if (last[key] !== html) { last[key] = html; el.innerHTML = html; } }
 
 // ---------- helpers ----------
-const INTERNAL = { newtab: ['daily', 'Daily'], library: ['library', 'Library'], history: ['clock', 'History'], downloads: ['download', 'Downloads'], settings: ['gear', 'Settings'], error: ['info', 'Page didn’t load'] };
+const INTERNAL = { newtab: ['daily', 'Daily'], welcome: ['sparkles', 'Welcome'], library: ['library', 'Library'], history: ['clock', 'History'], downloads: ['download', 'Downloads'], settings: ['gear', 'Settings'], error: ['info', 'Page didn’t load'] };
 function internalOf(url) { const m = /^aura:\/\/([a-z]+)/.exec(url || ''); return m ? m[1] : null; }
 function brandMark(size = 24) {
   return `<img class="brand-mark" src="../../assets/icon.png" width="${size}" height="${size}" alt="" aria-hidden="true">`;
@@ -489,6 +489,7 @@ function renderMoreMenu() {
     r('print', 'camera', 'Print…', isMac ? '⌘P' : 'Ctrl+P') +
     r('devtools', 'code', 'Developer Tools', isMac ? '⌥⌘I' : 'F12') + '<hr>' +
     r('shortcuts', 'info', 'Keyboard shortcuts', '') +
+    r('welcome', 'sparkles', 'Welcome & Aura guide', '') +
     r('about', 'sparkles', 'What’s new & About Aura', '') +
     r('feedback', 'help', 'Request feature / Report issue…', '') +
     r('settings', 'gear', 'Settings', isMac ? '⌘,' : '');
@@ -603,6 +604,7 @@ document.addEventListener('click', (e) => {
     case 'settings': act('internal', { page: 'settings' }); closePop(); break;
     case 'aiSettings': act('internal', { page: 'settings', hash: '#ai' }); closePop(); break;
     case 'shortcuts': act('internal', { page: 'settings', hash: '#shortcuts' }); closePop(); break;
+    case 'welcome': act('internal', { page: 'welcome' }); closePop(); break;
     case 'about': act('internal', { page: 'settings', hash: '#about' }); closePop(); break;
     case 'feedback': act('internal', { page: 'settings', hash: '#feedback' }); closePop(); break;
     case 'moreMenu': openPop('moreMenu'); break;
