@@ -622,12 +622,13 @@ class Browser {
     }
   }
 
-  cancelPick() {
+  async cancelPick() {
+    this.pickSeq = (this.pickSeq || 0) + 1;
     this.rt.picking = false;
     this.unflash();
     const t = this.currentTab();
     if (t && !t.view.webContents.isDestroyed()) {
-      t.view.webContents.executeJavaScript('window.__auraCancelPick && window.__auraCancelPick()', false).catch(() => {});
+      await t.view.webContents.executeJavaScript('window.__auraCancelPick && window.__auraCancelPick()', false).catch(() => {});
     }
     this.push(true);
   }
@@ -635,13 +636,15 @@ class Browser {
   async pickElement(targetMode) {
     const t = this.currentTab();
     if (!t || t.view.webContents.isDestroyed()) return;
-    if (this.rt.picking) this.cancelPick();
+    if (this.rt.picking) await this.cancelPick();
+    const seq = (this.pickSeq = (this.pickSeq || 0) + 1);
     const wc = t.view.webContents;
     this.rt.picking = true;
     this.push(true);
     this.flash({ icon: 'area', title: 'Point and click any section to inspect', text: 'Esc to cancel' }, 0);
     wc.focus();
     const picked = await wc.executeJavaScript(PICK_ELEMENT, true).catch(() => null);
+    if (seq !== this.pickSeq) return;
     this.rt.picking = false;
     this.unflash();
     if (!picked) { this.push(true); return; }
