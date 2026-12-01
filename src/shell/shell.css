@@ -276,6 +276,13 @@ body.split-dragging #frame, body.split-dragging #frame2 { pointer-events: none; 
 .achip:hover { background: var(--key); border-color: var(--keylit); }
 .auracard { background: var(--plate); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
 .auracard .ak { font: 500 10.5px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); display: flex; justify-content: space-between; align-items: center; }
+.ak-brand { display: inline-flex; align-items: center; gap: 8px; }
+.aura-planet { width: 28px; height: 28px; border-radius: 9px; display: inline-grid; place-items: center; border: 1px solid rgba(158,184,217,.26); box-shadow: 0 0 14px rgba(158,184,217,.18); overflow: hidden; flex: none; }
+.aura-planet.pulse { animation: auraPlanetPulse 1.6s ease-in-out infinite; }
+@keyframes auraPlanetPulse { 0%, 100% { box-shadow: 0 0 12px rgba(158,184,217,.18); } 50% { box-shadow: 0 0 22px rgba(158,184,217,.48); } }
+.aura-planet-head { display: flex; align-items: center; gap: 10px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.aura-planet-head b { display: block; font-size: 13px; font-weight: 600; color: var(--ink); }
+.aura-planet-head small { display: block; font-size: 11px; color: var(--mute); }
 .auracard .aq { font-size: 12px; color: var(--mute); background: var(--well); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; line-height: 1.45; }
 .auracard .ares { font-size: 12.5px; color: var(--ink); line-height: 1.55; white-space: pre-wrap; user-select: text; }
 .auracard .aerr { font-size: 12.5px; color: #F0883E; line-height: 1.45; }

@@ -261,7 +261,7 @@ function renderPanel() {
     <div class="ptabs" role="tablist">
       <button class="ptab ${mode === 'look' ? 'on' : ''}" data-act="panelMode" data-mode="look">Inspect</button>
       <button class="ptab ${mode === 'code' ? 'on' : ''}" data-act="panelMode" data-mode="code">Code</button>
-      <button class="ptab ${mode === 'aura' ? 'on' : ''}" data-act="panelMode" data-mode="aura">${icon('sparkles', 12)}Aura Farming</button>
+      <button class="ptab ${mode === 'aura' ? 'on' : ''}" data-act="panelMode" data-mode="aura">${icon('planet', 13)}Aura Farming</button>
     </div>
     <div style="display:flex;align-items:center;gap:4px">
       <button class="key ${(S.rt && (S.rt.picking || S.rt.pickedCode)) ? 'on' : ''}" data-act="pickElement" aria-pressed="${!!(S.rt && (S.rt.picking || S.rt.pickedCode))}" title="${(S.rt && (S.rt.picking || S.rt.pickedCode)) ? 'Exit element inspect (back to full page)' : 'Point at element on page'}" aria-label="Point at element on page">${icon('area', 15)}</button>
@@ -301,21 +301,22 @@ function renderPanel() {
 
   if (mode === 'aura') {
     const a = S.rt.aura;
+    const planetBadge = (busy) => `<span class="aura-planet${busy ? ' pulse' : ''}" aria-hidden="true"><svg viewBox="0 0 32 32" width="28" height="28"><defs><radialGradient id="apGlow" cx="50%" cy="35%" r="60%"><stop offset="0%" stop-color="#DCEAFF" stop-opacity=".95"/><stop offset="45%" stop-color="#9EB8D9" stop-opacity=".42"/><stop offset="100%" stop-color="#9EB8D9" stop-opacity="0"/></radialGradient><linearGradient id="apRim" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#9EB8D9" stop-opacity=".15"/><stop offset="50%" stop-color="#FFFFFF" stop-opacity=".98"/><stop offset="100%" stop-color="#9EB8D9" stop-opacity=".15"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="#0F1116"/><circle cx="16" cy="14" r="12" fill="url(#apGlow)"/><circle cx="22.5" cy="7.5" r="1.1" fill="#E6F0FF"/><path d="M2 23c4.5-6.2 23.5-6.2 28 0v9H2Z" fill="#090A0D"/><path d="M2 23c4.5-6.2 23.5-6.2 28 0" fill="none" stroke="url(#apRim)" stroke-width="1.6" stroke-linecap="round"/></svg></span>`;
     let bodyHtml = `<div class="aurachips">
-      <button class="achip" data-act="auraPrompt" data-q="">${icon('sparkles', 12)}Summarize page</button>
+      <button class="achip" data-act="auraPrompt" data-q="">${icon('planet', 13)}Summarize page</button>
       <button class="achip" data-act="auraPrompt" data-q="Identify the visual style (e.g. Editorial Minimalism, Brutalist, Glassmorphic, Neomorphism), explain why the layout & typography work, and teach the key design vocabulary.">Design &amp; style lesson</button>
       <button class="achip" data-act="auraPrompt" data-q="Write a detailed prompt to recreate this website's visual style and illustration aesthetic.">Style &amp; illustration prompt</button>
       <button class="achip" data-act="auraPrompt" data-q="List the 4 most important takeaways from this page.">Key takeaways</button>
     </div>`;
     if (a && a.loading) {
-      bodyHtml += `<div class="auracard"><div class="ak"><span>${esc(a.title || 'Aura Farming')}</span><span>Thinking…</span></div>${a.text ? `<div class="aq">“${esc(a.text)}”</div>` : ''}<div class="ares">Reading page and querying AI…</div></div>`;
+      bodyHtml += `<div class="auracard"><div class="ak"><span class="ak-brand">${planetBadge(true)}${esc(a.title || 'Aura Farming')}</span><span>Thinking…</span></div>${a.text ? `<div class="aq">“${esc(a.text)}”</div>` : ''}<div class="ares">Reading page and querying AI…</div></div>`;
     } else if (a && a.error) {
-      bodyHtml += `<div class="auracard"><div class="ak"><span>${esc(a.title || 'Aura Farming')}</span></div><div class="aerr">${esc(a.error)}</div><button class="btn" data-act="aiSettings">Open AI Settings</button></div>`;
+      bodyHtml += `<div class="auracard"><div class="ak"><span class="ak-brand">${planetBadge(false)}${esc(a.title || 'Aura Farming')}</span></div><div class="aerr">${esc(a.error)}</div><button class="btn" data-act="aiSettings">Open AI Settings</button></div>`;
     } else if (a && a.result) {
-      bodyHtml += `<div class="auracard"><div class="ak"><span>${esc(a.title || 'Aura Farming')}</span><span>${esc(a.mode || 'summary')}</span></div>${a.text ? `<div class="aq">“${esc(a.text)}”</div>` : ''}<div class="ares">${esc(a.result)}</div>${a.text ? `<div class="aurachips"><button class="achip" data-act="auraSel" data-sact="explain">Explain</button><button class="achip" data-act="auraSel" data-sact="summarize">Summarize</button><button class="achip" data-act="auraSel" data-sact="translate">Translate</button></div>` : ''}</div>`;
+      bodyHtml += `<div class="auracard"><div class="ak"><span class="ak-brand">${planetBadge(false)}${esc(a.title || 'Aura Farming')}</span><span>${esc(a.mode || 'summary')}</span></div>${a.text ? `<div class="aq">“${esc(a.text)}”</div>` : ''}<div class="ares">${esc(a.result)}</div>${a.text ? `<div class="aurachips"><button class="achip" data-act="auraSel" data-sact="explain">Explain</button><button class="achip" data-act="auraSel" data-sact="summarize">Summarize</button><button class="achip" data-act="auraSel" data-sact="translate">Translate</button></div>` : ''}</div>`;
     } else {
       bodyHtml += `<div class="auraguide">
-        <b>What Aura Farming teaches</b>
+        <div class="aura-planet-head">${planetBadge(false)}<div><b>Aura Farming</b><small>Design &amp; reading copilot</small></div></div>
         <div class="ag-item"><b>Visual Style &amp; Vocabulary</b><span>Identifies design movements (Minimal, Brutalist, Editorial, Neomorphic) and explains why they work.</span></div>
         <div class="ag-item"><b>Recreation &amp; Illustration Prompts</b><span>Turns any page's look and graphics into reusable AI prompts.</span></div>
         <div class="ag-item"><b>Reading &amp; Selection Copilot</b><span>Summarizes pages, or select any text to Explain, Summarize, or Translate.</span></div>
