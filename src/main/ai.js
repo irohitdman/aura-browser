@@ -1,15 +1,15 @@
 // Provider-agnostic LLM client for Aura Farming, selection actions, and Taste synthesis.
 
 const DEFAULT_MODELS = {
-  gemini: 'gemini-2.5-flash',
-  openai: 'gpt-4o-mini',
-  anthropic: 'claude-sonnet-4-20250514'
+  gemini: 'gemini-3.8-flash',
+  openai: 'gpt-6.2-sol',
+  anthropic: 'claude-sonnet-5-5'
 };
 
 const PROVIDER_MODELS = {
-  gemini: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'],
-  openai: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini', 'gpt-4.1', 'o4-mini'],
-  anthropic: ['claude-sonnet-4-20250514', 'claude-opus-4-20250514', 'claude-3-7-sonnet-20250219', 'claude-3-5-haiku-20241022']
+  gemini: ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.1-pro-preview', 'gemini-3-pro-preview'],
+  openai: ['gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.1-terra', 'gpt-6-luna'],
+  anthropic: ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5', 'claude-fable-5-2']
 };
 
 /**
@@ -38,8 +38,8 @@ async function listModels({ provider = 'gemini', apiKey, fetchImpl = globalThis.
       if (res.ok && Array.isArray(data.data)) {
         ids = data.data
           .map(m => m.id)
-          .filter(id => /^(gpt-|o[134]-|chatgpt-)/i.test(id) && !/audio|realtime|transcribe|tts|image/i.test(id))
-          .sort();
+          .filter(id => /^(gpt-|o[1-9]|chatgpt-)/i.test(id) && !/audio|realtime|transcribe|tts|image|embedding|moderation/i.test(id))
+          .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
       }
     } else if (prov === 'anthropic') {
       const res = await fetchImpl('https://api.anthropic.com/v1/models', {

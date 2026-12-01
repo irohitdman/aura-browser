@@ -2,9 +2,9 @@
 /* global A, esc, icon, $, isMac, ago */
 const SECTIONS = [['general', 'General'], ['ai', 'Aura AI'], ['spaces', 'Spaces'], ['history', 'History'], ['passwords', 'Passwords'], ['extensions', 'Extensions'], ['privacy', 'Privacy'], ['shortcuts', 'Shortcuts'], ['feedback', 'Help & Feedback'], ['about', 'About Aura']];
 const AI_DEFAULTS = {
-  gemini: { model: 'gemini-2.5-flash', models: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'], keyUrl: 'https://aistudio.google.com/apikey', label: 'Google AI Studio' },
-  openai: { model: 'gpt-4o-mini', models: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini', 'gpt-4.1', 'o4-mini'], keyUrl: 'https://platform.openai.com/api-keys', label: 'OpenAI Platform' },
-  anthropic: { model: 'claude-sonnet-4-20250514', models: ['claude-sonnet-4-20250514', 'claude-opus-4-20250514', 'claude-3-7-sonnet-20250219', 'claude-3-5-haiku-20241022'], keyUrl: 'https://console.anthropic.com/settings/keys', label: 'Anthropic Console' }
+  gemini: { model: 'gemini-3.8-flash', models: ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.1-pro-preview', 'gemini-3-pro-preview'], keyUrl: 'https://aistudio.google.com/apikey', label: 'Google AI Studio' },
+  openai: { model: 'gpt-6.2-sol', models: ['gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.1-terra', 'gpt-6-luna'], keyUrl: 'https://platform.openai.com/api-keys', label: 'OpenAI Platform' },
+  anthropic: { model: 'claude-sonnet-5-5', models: ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5', 'claude-fable-5-2'], keyUrl: 'https://console.anthropic.com/settings/keys', label: 'Anthropic Console' }
 };
 const SPACE_PATHS = {
   home: 'M4.5 11L12 4.5l7.5 6.5M6.5 9.5v10h11v-10', briefcase: 'M4 8h16v11H4zM9 8V5.5h6V8M4 13h16',
@@ -55,7 +55,7 @@ function draw() {
   const ai = aiDraft || s.ai || { provider: 'gemini', model: '', apiKey: '', translateTo: 'English' };
   const aiMeta = AI_DEFAULTS[ai.provider] || AI_DEFAULTS.gemini;
   const baseModels = aiModelsByProv[ai.provider] || aiMeta.models;
-  const activeModel = ai.model || aiMeta.model;
+  const activeModel = (ai.model && baseModels.includes(ai.model)) ? ai.model : (ai.model || baseModels[0] || aiMeta.model);
   const modelOpts = baseModels.includes(activeModel) ? baseModels : [activeModel, ...baseModels];
   h += `<section id="ai"><h2>Aura AI</h2><p>Powers Aura Farming (⌘J): page summaries, design &amp; style lessons, illustration prompts, and selection translation. Keys stay on this Mac.</p>
     <div class="set"><span><b>Provider</b><small>Choose which AI service Aura Farming calls.</small></span><select id="aiProv"><option value="gemini" ${ai.provider === 'gemini' ? 'selected' : ''}>Google Gemini</option><option value="openai" ${ai.provider === 'openai' ? 'selected' : ''}>OpenAI</option><option value="anthropic" ${ai.provider === 'anthropic' ? 'selected' : ''}>Anthropic Claude</option></select></div>
@@ -288,6 +288,7 @@ document.addEventListener('input', async (e) => {
 });
 document.addEventListener('change', (e) => {
   if (e.target.id === 'aiProv' && aiDraft) { aiDraft.provider = e.target.value; aiDraft.model = ''; aiMsg = null; draw(); if (aiDraft.apiKey) fetchAiModels(); return; }
+  if (e.target.id === 'aiKey' && aiDraft && e.target.value.trim()) { aiDraft.apiKey = e.target.value; fetchAiModels(); return; }
   if (e.target.id === 'aiModel' && aiDraft) { aiDraft.model = e.target.value; return; }
   if (e.target.dataset.sel) setv('settings.' + e.target.dataset.sel, e.target.value);
 });
