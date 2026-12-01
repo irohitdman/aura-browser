@@ -204,7 +204,6 @@ function render() {
     muzli: { name: 'Muzli', url: 'https://me.muz.li/' },
     fwa: { name: 'The FWA', url: 'https://thefwa.com/' },
     seesaw: { name: 'Seesaw', url: 'https://www.seesaw.website/' },
-    abduzeedo: { name: 'Abduzeedo Branding', url: 'https://abduzeedo.com/tags/branding' },
     onepagelove: { name: 'One Page Love', url: 'https://onepagelove.com/' }
   };
   const activeEmbed = EMBEDS[dailyView];
@@ -239,15 +238,12 @@ function render() {
           <button class="dtab ${dailyView === 'muzli' ? 'on' : ''}" data-dview="muzli">Muzli</button>
           <button class="dtab ${dailyView === 'fwa' ? 'on' : ''}" data-dview="fwa">The FWA</button>
           <button class="dtab ${dailyView === 'seesaw' ? 'on' : ''}" data-dview="seesaw">Seesaw</button>
-          <button class="dtab ${dailyView === 'abduzeedo' ? 'on' : ''}" data-dview="abduzeedo">Abduzeedo</button>
+          <button class="dtab" data-open="https://abduzeedo.com/tags/branding">Abduzeedo ${icon('ext', 11)}</button>
           <button class="dtab ${dailyView === 'onepagelove' ? 'on' : ''}" data-dview="onepagelove">One Page Love</button>
           ${activeEmbed ? `<button class="dref" data-open="${activeEmbed.url}" title="Open ${esc(activeEmbed.name)} in full tab" aria-label="Open in full tab">${icon('ext', 14)}</button>` : ''}
         </div>
       </div>
-      ${activeEmbed && dailyView === 'abduzeedo'
-        ? `<div class="dwall">${items.filter(i => i.src === 'abduzeedo').map(it => card(it, 185)).join('')}</div>
-           <div style="margin-top:14px"><button class="btn" data-open="https://abduzeedo.com/tags/branding">Open full Abduzeedo Branding ${icon('ext', 13)}</button></div>`
-        : activeEmbed
+      ${activeEmbed
         ? `<iframe class="ddr-frame" src="${activeEmbed.url}" title="${esc(activeEmbed.name)}" allow="clipboard-write"></iframe>`
         : `<nav class="dyn" aria-label="Daily sections">${tabs}<span class="dyr"><span class="dyupd">${esc(stamp)}</span>
             <button class="dref" id="dailyRefresh" title="Refresh picks now" aria-label="Refresh picks now">${icon('reload', 14)}</button>
