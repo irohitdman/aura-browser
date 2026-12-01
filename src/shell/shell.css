@@ -1,5 +1,5 @@
-@font-face { font-family: 'Geist'; src: url('../../assets/fonts/Geist-Variable.woff2') format('woff2'); font-weight: 100 900; font-display: block; }
-@font-face { font-family: 'Geist Mono'; src: url('../../assets/fonts/GeistMono-Variable.woff2') format('woff2'); font-weight: 100 900; font-display: block; }
+@font-face { font-family: 'Geist'; src: url('../../assets/fonts/Geist-Variable.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Geist Mono'; src: url('../../assets/fonts/GeistMono-Variable.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
 
 :root {
   --ui: 'Geist', -apple-system, system-ui, sans-serif;
@@ -13,6 +13,8 @@
   --ease: cubic-bezier(.22,.8,.24,1);
 }
 * { box-sizing: border-box; }
+html { color-scheme: dark; }
+html.lightmode { color-scheme: light; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--body); }
 body { font-family: var(--ui); color: var(--ink); -webkit-font-smoothing: antialiased; font-size: calc(13px * var(--s)); user-select: none; cursor: default; transition: background-color .4s ease; }
 body.ts-normal { --s: 1.12; }
@@ -40,7 +42,7 @@ body.ts-large #side, body.ts-large #bar, body.ts-large #panel { font-size: 16px;
 .inspo-modal .orbit-center-copy { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
 .inspo-modal .orbit-rand-btn { pointer-events: auto; height: 44px; padding: 0 26px; border-radius: 999px; background: #EFEFEF; color: #0B0B0C; font: 600 14px var(--ui); letter-spacing: -.01em; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 10px 28px rgba(0,0,0,.38); transition: transform .2s cubic-bezier(.22,.8,.24,1), background-color .15s ease; cursor: pointer; outline: none; }
 .inspo-modal .orbit-rand-btn:hover { transform: scale(1.05); background: #FFFFFF; }
-.inspo-modal .orbit-rand-btn:focus-visible { outline: none; }
+.inspo-modal .orbit-rand-btn:focus:not(:focus-visible) { outline: none; }
 .inspo-modal .orbit-bub { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px 0 0 -30px; transform: translate(var(--tx), var(--ty)); z-index: 2; border-radius: 17px; background: #171719; border: 1px solid rgba(255,255,255,.06); display: grid; place-items: center; color: var(--ink); box-shadow: 0 12px 28px rgba(0,0,0,.36); transition: border-color .18s ease, box-shadow .2s ease, transform .22s cubic-bezier(.22,.8,.24,1); cursor: pointer; }
 .inspo-modal .orbit-bub-in { display: grid; place-items: center; animation: inspoOrbitCounterSpin 90s linear infinite; }
 .inspo-modal .orbit-stage:has(.orbit-bub:hover) .orbit-bub-in, .inspo-modal .orbit-stage:has(.orbit-bub:focus-visible) .orbit-bub-in { animation-play-state: paused; }
@@ -329,7 +331,7 @@ body.split-dragging #frame, body.split-dragging #frame2 { pointer-events: none; 
 .empty span { font-size: 12px; line-height: 1.45; }
 
 /* ---------- popovers ---------- */
-.pop { position: absolute; background: var(--plate); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--pop); padding: 8px; display: none; flex-direction: column; gap: 2px; z-index: 10; max-height: calc(100vh - 64px); overflow-y: auto; scrollbar-width: none; }
+.pop { position: absolute; background: var(--plate); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--pop); padding: 8px; display: none; flex-direction: column; gap: 2px; z-index: 10; max-height: calc(100vh - 64px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .pop::-webkit-scrollbar { display: none; }
 .pop.on { display: flex; animation: popin .14s var(--ease); }
 @keyframes popin { from { opacity: 0; transform: translateY(-4px) scale(.99); } }

@@ -131,7 +131,7 @@
 .orbit-ring-wrap{position:absolute;inset:0;animation:orbitSpin 90s linear infinite}
 .orbit-stage:has(.orbit-bub:hover) .orbit-ring-wrap,.orbit-stage:has(.orbit-bub:focus-visible) .orbit-ring-wrap{animation-play-state:paused}
 .orbit-center-copy{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;max-width:250px;pointer-events:none}
-.orbit-center-copy h2{margin:0;font-size:24px;font-weight:var(--wb);letter-spacing:-.03em;line-height:1.12;color:var(--ink)}
+.orbit-center-copy h2{margin:0;font-size:24px;font-weight:var(--wb);letter-spacing:-.03em;line-height:1.12;color:var(--ink);text-wrap:balance}
 .orbit-rand-btn{pointer-events:auto;height:38px;padding:0 20px;border-radius:999px;background:var(--ink);color:var(--body);font:500 13px var(--ui);display:inline-flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(0,0,0,.28);transition:transform .2s cubic-bezier(.22,.8,.24,1),opacity .15s ease;cursor:pointer}
 .orbit-rand-btn:hover{transform:scale(1.04)}
 .orbit-cap{font-size:12px;color:var(--mute);min-height:18px;transition:opacity .15s ease}

@@ -102,7 +102,7 @@ function draw() {
 
   h += `<section id="about"><h2>About Aura</h2><p>Why we made Aura, and the design behind it.</p>
     <div class="about-hero">
-      <img src="/assets/icon.png" alt="Aura Earthrise icon">
+      <img src="/assets/icon.png" width="44" height="44" alt="Aura Earthrise icon">
       <div>
         <h3>Aura Version ${esc(S.version)}</h3>
         <p>A Mac browser for designers, named for the ring of light around the moon. Its icon is the view from the moon’s surface, with the Earth coming up over the horizon.</p>

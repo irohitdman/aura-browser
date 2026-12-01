@@ -180,7 +180,7 @@ function render() {
         </div>
       </div>
       <div class="nt-search-wrap">
-        <label class="dyq nt-search">${icon('search', 18)}<input id="q" placeholder="Search the web or enter an address" autocomplete="off" spellcheck="false" autofocus><kbd>⏎</kbd></label>
+        <label class="dyq nt-search">${icon('search', 18)}<input id="q" placeholder="Search the web or enter an address" aria-label="Search the web or enter an address" autocomplete="off" spellcheck="false" autofocus><kbd>⏎</kbd></label>
         <div class="nt-sug" id="ntSug" hidden></div>
       </div>
       <div class="nt-links">

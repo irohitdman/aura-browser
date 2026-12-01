@@ -69,9 +69,9 @@ function fav(it, cls = '') {
   if (k && INTERNAL[k]) return `<span class="fav ${k === 'newtab' ? 'daily' : ''} ${cls}">${icon(INTERNAL[k][0], 15)}</span>`;
   const brand = brandIcon(it.url);
   if (brand) return `<span class="fav ${cls}">${brand}</span>`;
-  if (it.fav && /^(https?|data):/.test(it.fav)) return `<span class="fav ${cls}"><img src="${esc(it.fav)}" alt=""></span>`;
+  if (it.fav && /^(https?|data):/.test(it.fav)) return `<span class="fav ${cls}"><img src="${esc(it.fav)}" width="18" height="18" alt=""></span>`;
   const h = hostOf(it.url);
-  if (h) return `<span class="fav ${cls}"><img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(h)}&sz=64" alt=""></span>`;
+  if (h) return `<span class="fav ${cls}"><img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(h)}&sz=64" width="18" height="18" alt=""></span>`;
   return `<span class="fav ${cls}">${icon('globe', 15)}</span>`;
 }
 function titleOf(it) { const k = internalOf(it.url); return k && INTERNAL[k] ? INTERNAL[k][1] : (it.title || it.url); }
@@ -148,8 +148,8 @@ function renderSide() {
   const inp = document.querySelector('.frename');
   if (inp && document.activeElement !== inp) { inp.focus(); inp.select(); }
 
-  put($('#sbar'), 'sbar', `<div class="sps">${S.spaces.map((sp, i) => `<button class="spi ${sp.id === S.active ? 'on' : ''}" data-act="space" data-id="${sp.id}" title="${esc(sp.name)}${i < 4 ? '  ⌃' + (i + 1) : ''}">${icon(sp.icon, 18)}</button>`).join('')}</div>
-    <button class="sbk ${pop === 'nmenu' ? 'open' : ''}" data-act="nmenu" title="New">${icon('plus', 18)}</button>`);
+  put($('#sbar'), 'sbar', `<div class="sps">${S.spaces.map((sp, i) => `<button class="spi ${sp.id === S.active ? 'on' : ''}" data-act="space" data-id="${sp.id}" title="${esc(sp.name)}${i < 4 ? '  ⌃' + (i + 1) : ''}" aria-label="${esc(sp.name)}">${icon(sp.icon, 18)}</button>`).join('')}</div>
+    <button class="sbk ${pop === 'nmenu' ? 'open' : ''}" data-act="nmenu" title="New" aria-label="New tab, folder or Space">${icon('plus', 18)}</button>`);
   const curSpace = S.spaces.find(s => s.id === S.active) || {};
   put($('#sbrand'), 'sbrand', `${brandMark(24)}<span class="brand-name">Aura</span><span class="brand-sep">/</span><span class="brand-space trunc">${esc(curSpace.name || 'Work')}</span>`);
   const sb = sidebarMeta();
@@ -171,14 +171,14 @@ function renderStrip() {
   const webToday = S.today.filter(it => !/^aura:/i.test(it.url || ''));
   const sysToday = S.today.filter(it => /^aura:/i.test(it.url || ''));
   webToday.forEach(it => { h += k(it); });
-  h += `<button class="tkey" data-act="newtab" title="New tab">${icon('plus', 18)}</button>`;
+  h += `<button class="tkey" data-act="newtab" title="New tab" aria-label="New tab">${icon('plus', 18)}</button>`;
   if (sysToday.length) {
     h += `<span class="sep"></span>`;
     sysToday.forEach(it => { h += k(it); });
   }
   h += `</div>`;
-  h += `<div class="sspaces">${S.spaces.map(sp => `<button class="spi ${sp.id === S.active ? 'on' : ''}" data-act="space" data-id="${sp.id}" title="${esc(sp.name)}">${icon(sp.icon, 19)}</button>`).join('')}</div>`;
-  h += `<button class="sbk" data-act="nmenu" title="New">${icon('plus', 18)}</button>`;
+  h += `<div class="sspaces">${S.spaces.map(sp => `<button class="spi ${sp.id === S.active ? 'on' : ''}" data-act="space" data-id="${sp.id}" title="${esc(sp.name)}" aria-label="${esc(sp.name)}">${icon(sp.icon, 19)}</button>`).join('')}</div>`;
+  h += `<button class="sbk" data-act="nmenu" title="New" aria-label="New tab, folder or Space">${icon('plus', 18)}</button>`;
   put($('#strip'), 'strip', h);
 }
 
@@ -216,13 +216,13 @@ function renderBar() {
   const sbHidden = S.ui.sidebar === 'hidden' && !(S.rt && S.rt.revealSide);
   const h = `<div class="dock quiet nodrag" aria-label="Navigation">
       ${sbHidden ? `<button class="key" data-act="cycleSidebar" data-tip="Sidebar: Hidden · Click for Collapsed" data-kbd="${isMac ? '⌘\\' : ''}" title="Sidebar: Hidden · Click for Collapsed" aria-label="Sidebar: Hidden · Click for Collapsed">${icon('sidebarHidden', 18)}</button>` : ''}
-      <button class="key ${p.back ? '' : 'dim'}" data-act="back" data-tip="Back" data-kbd="${isMac ? '⌘[' : 'Alt+←'}" title="Back  ${isMac ? '⌘[' : ''}">${icon('back', 18)}</button>
-      <button class="key ${p.fwd ? '' : 'dim'}" data-act="forward" data-tip="Forward" data-kbd="${isMac ? '⌘]' : 'Alt+→'}" title="Forward  ${isMac ? '⌘]' : ''}">${icon('fwd', 18)}</button>
-      <button class="key" data-act="reload" data-tip="${p.loading ? 'Stop' : 'Reload'}" data-kbd="${isMac ? '⌘R' : 'Ctrl+R'}" title="${p.loading ? 'Stop' : 'Reload  ⌘R'}">${icon(p.loading ? 'stop' : 'reload', 18)}</button>
+      <button class="key ${p.back ? '' : 'dim'}" data-act="back" data-tip="Back" data-kbd="${isMac ? '⌘[' : 'Alt+←'}" title="Back  ${isMac ? '⌘[' : ''}" aria-label="Back">${icon('back', 18)}</button>
+      <button class="key ${p.fwd ? '' : 'dim'}" data-act="forward" data-tip="Forward" data-kbd="${isMac ? '⌘]' : 'Alt+→'}" title="Forward  ${isMac ? '⌘]' : ''}" aria-label="Forward">${icon('fwd', 18)}</button>
+      <button class="key" data-act="reload" data-tip="${p.loading ? 'Stop' : 'Reload'}" data-kbd="${isMac ? '⌘R' : 'Ctrl+R'}" title="${p.loading ? 'Stop' : 'Reload  ⌘R'}" aria-label="${p.loading ? 'Stop loading' : 'Reload'}">${icon(p.loading ? 'stop' : 'reload', 18)}</button>
     </div>
     <div class="wellwrap nodrag">
-      <div class="well ${w.cls}" id="well" role="button" tabindex="-1" data-act="${w.cls === 'flash' && S.rt.flash && S.rt.flash.pw ? 'noop' : 'address'}" style="${findOn ? 'display:none' : ''}">${w.html}</div>
-      <div class="well find" id="findWell" style="${findOn ? '' : 'display:none'}"><span class="wi">${icon('search', 15)}</span><input id="findIn" placeholder="Find in page" spellcheck="false"><span class="cnt" id="findCnt"></span><button class="key" data-act="findPrev" title="Previous  ⇧⏎">${icon('back', 15)}</button><button class="key" data-act="findNext" title="Next  ⏎">${icon('fwd', 15)}</button><button class="key" data-act="findStop" title="Done  esc">${icon('x', 15)}</button></div>
+      <div class="well ${w.cls}" id="well" role="button" tabindex="0" aria-label="Address bar" data-act="${w.cls === 'flash' && S.rt.flash && S.rt.flash.pw ? 'noop' : 'address'}" style="${findOn ? 'display:none' : ''}">${w.html}</div>
+      <div class="well find" id="findWell" style="${findOn ? '' : 'display:none'}"><span class="wi">${icon('search', 15)}</span><input id="findIn" placeholder="Find in page" aria-label="Find in page" spellcheck="false"><span class="cnt" id="findCnt"></span><button class="key" data-act="findPrev" title="Previous  ⇧⏎" aria-label="Previous match">${icon('back', 15)}</button><button class="key" data-act="findNext" title="Next  ⏎" aria-label="Next match">${icon('fwd', 15)}</button><button class="key" data-act="findStop" title="Done  esc" aria-label="Close find">${icon('x', 15)}</button></div>
       ${p.loading ? '<span class="loadline"></span>' : ''}
     </div>
     <div class="bar-drag drag" aria-hidden="true"></div>
@@ -235,9 +235,9 @@ function renderBar() {
       <div class="bar-group" aria-label="Browser destinations">
         <button class="libbtn ${internalOf(p.url) === 'library' ? 'on' : ''}" data-act="library" data-tip="Open Library" data-kbd="${isMac ? '⌘⇧O' : ''}" title="Library  ${isMac ? '⌘⇧O' : ''}">${icon('library', 16)}<span>Library</span></button>
         <div class="dock quiet" aria-label="Browser pages">
-          <button class="key ${internalOf(p.url) === 'downloads' ? 'on' : ''}" data-act="downloads" data-tip="Downloads" data-kbd="${isMac ? '⌥⌘L' : ''}" title="Downloads  ${isMac ? '⌥⌘L' : ''}">${icon('download', 18)}${S.rt.downloads ? '<span class="badge"></span>' : ''}</button>
-          <button class="key ${internalOf(p.url) === 'settings' ? 'on' : ''}" data-act="settings" data-tip="Extensions & Settings" data-kbd="${isMac ? '⌘,' : ''}" title="Extensions & Settings  ${isMac ? '⌘,' : ''}">${icon('gear', 18)}</button>
-          <button class="key ${pop === 'moreMenu' ? 'on' : ''}" data-act="moreMenu" data-tip="Zoom, Help & More" title="Zoom, Help & More">${icon('more', 18)}</button>
+          <button class="key ${internalOf(p.url) === 'downloads' ? 'on' : ''}" data-act="downloads" data-tip="Downloads" data-kbd="${isMac ? '⌥⌘L' : ''}" title="Downloads  ${isMac ? '⌥⌘L' : ''}" aria-label="Downloads">${icon('download', 18)}${S.rt.downloads ? '<span class="badge"></span>' : ''}</button>
+          <button class="key ${internalOf(p.url) === 'settings' ? 'on' : ''}" data-act="settings" data-tip="Extensions & Settings" data-kbd="${isMac ? '⌘,' : ''}" title="Extensions & Settings  ${isMac ? '⌘,' : ''}" aria-label="Extensions & Settings">${icon('gear', 18)}</button>
+          <button class="key ${pop === 'moreMenu' ? 'on' : ''}" data-act="moreMenu" data-tip="Zoom, Help & More" title="Zoom, Help & More" aria-label="Zoom, Help & More">${icon('more', 18)}</button>
         </div>
       </div>
     </div>
@@ -264,8 +264,8 @@ function renderPanel() {
       <button class="ptab ${mode === 'aura' ? 'on' : ''}" data-act="panelMode" data-mode="aura">${icon('sparkles', 12)}Aura Farming</button>
     </div>
     <div style="display:flex;align-items:center;gap:4px">
-      <button class="key ${(S.rt && (S.rt.picking || S.rt.pickedCode)) ? 'on' : ''}" data-act="pickElement" aria-pressed="${!!(S.rt && (S.rt.picking || S.rt.pickedCode))}" title="${(S.rt && (S.rt.picking || S.rt.pickedCode)) ? 'Exit element inspect (back to full page)' : 'Point at element on page'}">${icon('area', 15)}</button>
-      <button class="key" data-act="panelClose" title="Close  ⌘I">${icon('x', 15)}</button>
+      <button class="key ${(S.rt && (S.rt.picking || S.rt.pickedCode)) ? 'on' : ''}" data-act="pickElement" aria-pressed="${!!(S.rt && (S.rt.picking || S.rt.pickedCode))}" title="${(S.rt && (S.rt.picking || S.rt.pickedCode)) ? 'Exit element inspect (back to full page)' : 'Point at element on page'}" aria-label="Point at element on page">${icon('area', 15)}</button>
+      <button class="key" data-act="panelClose" title="Close  ⌘I" aria-label="Close Inspect panel">${icon('x', 15)}</button>
     </div>
   </div>`;
 
@@ -322,7 +322,7 @@ function renderPanel() {
       </div>`;
     }
     put($('#panel'), 'panel', `${hd}<div class="body">${bodyHtml}</div>
-      <form class="auraform" id="auraForm"><input id="auraIn" placeholder="Ask Aura about this page…" autocomplete="off" spellcheck="false"><button type="submit">Ask</button></form>`);
+      <form class="auraform" id="auraForm"><input id="auraIn" placeholder="Ask Aura about this page…" aria-label="Ask Aura about this page" autocomplete="off" spellcheck="false"><button type="submit">Ask</button></form>`);
     return;
   }
 
@@ -757,6 +757,7 @@ document.addEventListener('keydown', (e) => {
     else if (e.key === 'Escape') { e.preventDefault(); act('folderUpdate', { id: t.dataset.id, name: t.defaultValue }); }
     return;
   }
+  if (t.id === 'well' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); t.click(); return; }
   if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'i') { e.preventDefault(); openPop('inspoMenu'); return; }
   if (e.key === 'Escape' && pop) { e.preventDefault(); closePop(); return; }
   if (pop === 'saveMenu' && /^[1-6]$/.test(e.key)) {

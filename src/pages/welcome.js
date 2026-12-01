@@ -59,7 +59,7 @@ function draw() {
     <section class="w-card" aria-label="Aura Onboarding">
       <header class="w-top">
         <div class="w-brand">
-          <img src="/assets/icon.png" alt="Aura">
+          <img src="/assets/icon.png" width="48" height="48" alt="Aura">
           <div><b>Aura</b><span>Browser for Designers</span></div>
         </div>
         <div class="w-dots" role="tablist" aria-label="Onboarding steps">
