@@ -199,6 +199,15 @@ function render() {
   const stamp = (liveData && liveData.updatedAt)
     ? 'Updated ' + new Date(liveData.updatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
     : DLIVE.stamp;
+  const EMBEDS = {
+    ddr: { name: 'Designer Daily Report', url: 'https://app.designerdailyreport.com/' },
+    muzli: { name: 'Muzli', url: 'https://me.muz.li/' },
+    fwa: { name: 'The FWA', url: 'https://thefwa.com/' },
+    seesaw: { name: 'Seesaw', url: 'https://www.seesaw.website/' },
+    abduzeedo: { name: 'Abduzeedo Branding', url: 'https://abduzeedo.com/tags/branding' },
+    onepagelove: { name: 'One Page Love', url: 'https://onepagelove.com/' }
+  };
+  const activeEmbed = EMBEDS[dailyView];
   $('#dy').innerHTML = `
     <section class="nt-hero" aria-label="New Tab">
       <div class="nt-brand">
@@ -223,19 +232,21 @@ function render() {
       <div class="ddr-bar">
         <div class="ddr-left">
           <div class="dyt"><h2>Daily Inspiration</h2></div>
-          <span class="ddr-hint">${dailyView === 'aura' ? `${items.length} picks · Heart any pick to save it to Library` : `Powered by ${dailyView === 'muzli' ? 'Muzli' : 'Designer Daily Report'} · Right-click or press ⌘S to save any item to Library`}</span>
+          <span class="ddr-hint">${activeEmbed ? `Powered by ${activeEmbed.name} · Right-click or press ⌘S to save any item to Library${dailyView === 'abduzeedo' ? ' (click ↗ if blocked by browser)' : ''}` : `${items.filter(i => i.cat === 'sites' || i.cat === 'articles').length} picks · Heart any pick to save it to Library`}</span>
         </div>
-        <div class="ddr-actions">
+        <div class="ddr-actions" style="flex-wrap:wrap">
           <button class="dtab ${dailyView === 'aura' ? 'on' : ''}" data-dview="aura">Aura Picks</button>
           <button class="dtab ${dailyView === 'ddr' ? 'on' : ''}" data-dview="ddr">Designer Daily Report</button>
           <button class="dtab ${dailyView === 'muzli' ? 'on' : ''}" data-dview="muzli">Muzli</button>
-          ${dailyView !== 'aura' ? `<button class="dref" data-open="${dailyView === 'muzli' ? 'https://me.muz.li/' : 'https://app.designerdailyreport.com/'}" title="Open in full tab" aria-label="Open in full tab">${icon('ext', 14)}</button>` : ''}
+          <button class="dtab ${dailyView === 'fwa' ? 'on' : ''}" data-dview="fwa">The FWA</button>
+          <button class="dtab ${dailyView === 'seesaw' ? 'on' : ''}" data-dview="seesaw">Seesaw</button>
+          <button class="dtab ${dailyView === 'abduzeedo' ? 'on' : ''}" data-dview="abduzeedo">Abduzeedo</button>
+          <button class="dtab ${dailyView === 'onepagelove' ? 'on' : ''}" data-dview="onepagelove">One Page Love</button>
+          ${activeEmbed ? `<button class="dref" data-open="${activeEmbed.url}" title="Open ${esc(activeEmbed.name)} in full tab" aria-label="Open in full tab">${icon('ext', 14)}</button>` : ''}
         </div>
       </div>
-      ${dailyView === 'ddr'
-        ? `<iframe class="ddr-frame" src="https://app.designerdailyreport.com/" title="Designer Daily Report" allow="clipboard-write"></iframe>`
-        : dailyView === 'muzli'
-        ? `<iframe class="ddr-frame" src="https://me.muz.li/" title="Muzli" allow="clipboard-write"></iframe>`
+      ${activeEmbed
+        ? `<iframe class="ddr-frame" src="${activeEmbed.url}" title="${esc(activeEmbed.name)}" allow="clipboard-write"></iframe>`
         : `<nav class="dyn" aria-label="Daily sections">${tabs}<span class="dyr"><span class="dyupd">${esc(stamp)}</span>
             <button class="dref" id="dailyRefresh" title="Refresh picks now" aria-label="Refresh picks now">${icon('reload', 14)}</button>
             <button class="dsrcb ${showSources ? 'on' : ''}" id="srcBtn">${icon('sliders', 14)}Sources</button>
