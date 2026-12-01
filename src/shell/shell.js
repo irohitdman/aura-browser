@@ -171,11 +171,12 @@ function renderStrip() {
   const webToday = S.today.filter(it => !/^aura:/i.test(it.url || ''));
   const sysToday = S.today.filter(it => /^aura:/i.test(it.url || ''));
   webToday.forEach(it => { h += k(it); });
+  h += `<button class="tkey" data-act="newtab" title="New tab">${icon('plus', 18)}</button>`;
   if (sysToday.length) {
-    if (webToday.length) h += `<span class="sep"></span>`;
+    h += `<span class="sep"></span>`;
     sysToday.forEach(it => { h += k(it); });
   }
-  h += `<button class="tkey" data-act="newtab" title="New tab">${icon('plus', 18)}</button></div>`;
+  h += `</div>`;
   h += `<div class="sspaces">${S.spaces.map(sp => `<button class="spi ${sp.id === S.active ? 'on' : ''}" data-act="space" data-id="${sp.id}" title="${esc(sp.name)}">${icon(sp.icon, 19)}</button>`).join('')}</div>`;
   h += `<button class="sbk" data-act="nmenu" title="New">${icon('plus', 18)}</button>`;
   put($('#strip'), 'strip', h);
@@ -212,7 +213,7 @@ function renderBar() {
   const topFace = look && look.faces && look.faces.length ? look.faces[0] : null;
   const hasInspect = !!(sw || topFace);
   const w = wellHtml();
-  const sbHidden = S.ui.sidebar === 'hidden';
+  const sbHidden = S.ui.sidebar === 'hidden' && !(S.rt && S.rt.revealSide);
   const h = `<div class="dock quiet nodrag" aria-label="Navigation">
       ${sbHidden ? `<button class="key" data-act="cycleSidebar" data-tip="Sidebar: Hidden · Click for Collapsed" data-kbd="${isMac ? '⌘\\' : ''}" title="Sidebar: Hidden · Click for Collapsed" aria-label="Sidebar: Hidden · Click for Collapsed">${icon('sidebarHidden', 18)}</button>` : ''}
       <button class="key ${p.back ? '' : 'dim'}" data-act="back" data-tip="Back" data-kbd="${isMac ? '⌘[' : 'Alt+←'}" title="Back  ${isMac ? '⌘[' : ''}">${icon('back', 18)}</button>
