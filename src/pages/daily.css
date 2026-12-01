@@ -115,8 +115,8 @@
 .dcur-pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;background:var(--well);border:1px solid var(--line);color:var(--ink);font-size:12px;text-decoration:none;cursor:pointer}
 .dcur-pill:hover{background:var(--key);border-color:var(--alu)}
 .dcur-pill small{color:var(--mute);font-size:11px}
-.darts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;border-top:1px solid var(--line)}
-.dart-row{display:flex;align-items:center;gap:12px;padding:14px 10px;border-bottom:1px solid var(--line);transition:background-color .14s ease}
+.darts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}
+.dart-row{display:flex;align-items:center;gap:12px;padding:13px 10px;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent);transition:background-color .14s ease;border-radius:8px}
 .dart-row:hover{background:var(--plate)}
 .dart-num{font:500 11px var(--mono);color:var(--mute);min-width:20px;flex:none;opacity:.75}
 .dart-link{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;text-decoration:none;color:var(--ink)}
