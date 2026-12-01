@@ -908,12 +908,13 @@ const SHELL_SHIM = `
       else if (e.data.cmd === 'cmd') cmdListeners.forEach(fn => fn('cmd'));
       else if (e.data.cmd === 'inspect') window.aura.act('ui', { panel: !state.ui.panel, panelMode: 'look' });
       else if (e.data.cmd === 'aura') window.aura.act('auraFarm', {});
+      else if (e.data.cmd === 'inspoMenu') cmdListeners.forEach(fn => fn('inspoMenu'));
     }
   });
   window.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); cmdListeners.forEach(fn => fn('saveMenu')); }
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); cmdListeners.forEach(fn => fn('cmd')); }
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'i') { e.preventDefault(); window.aura.act('ui', { panel: !state.ui.panel, panelMode: 'look' }); }
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'i') { e.preventDefault(); window.aura.act('ui', { panel: !state.ui.panel, panelMode: 'look' }); }
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') { e.preventDefault(); window.aura.act('auraFarm', {}); }
     if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === '\\\\') { e.preventDefault(); window.aura.act('splitToggle', {}); }
   });
@@ -1161,7 +1162,8 @@ const PAGE_SHIM = `
   document.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); window.parent.postMessage({ type: 'aura-preview-cmd', cmd: 'saveMenu' }, '*'); }
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); window.parent.postMessage({ type: 'aura-preview-cmd', cmd: 'cmd' }, '*'); }
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'i') { e.preventDefault(); window.parent.postMessage({ type: 'aura-preview-cmd', cmd: 'inspect' }, '*'); }
+    if ((e.metaKey || e.ctrlKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'i') { e.preventDefault(); window.parent.postMessage({ type: 'aura-preview-cmd', cmd: 'inspoMenu' }, '*'); }
+    else if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'i') { e.preventDefault(); window.parent.postMessage({ type: 'aura-preview-cmd', cmd: 'inspect' }, '*'); }
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') { e.preventDefault(); window.parent.postMessage({ type: 'aura-preview-cmd', cmd: 'aura' }, '*'); }
   });
   document.addEventListener('click', (e) => {
@@ -1245,7 +1247,8 @@ const SELECTION_PILL = `
   document.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); window.parent.postMessage({ type: 'aura-preview-cmd', cmd: 'saveMenu' }, '*'); }
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); window.parent.postMessage({ type: 'aura-preview-cmd', cmd: 'cmd' }, '*'); }
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'i') { e.preventDefault(); window.parent.postMessage({ type: 'aura-preview-cmd', cmd: 'inspect' }, '*'); }
+    if ((e.metaKey || e.ctrlKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'i') { e.preventDefault(); window.parent.postMessage({ type: 'aura-preview-cmd', cmd: 'inspoMenu' }, '*'); }
+    else if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'i') { e.preventDefault(); window.parent.postMessage({ type: 'aura-preview-cmd', cmd: 'inspect' }, '*'); }
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') { e.preventDefault(); window.parent.postMessage({ type: 'aura-preview-cmd', cmd: 'aura' }, '*'); }
   });
 })();
