@@ -162,6 +162,13 @@ const ORBIT_SITES = [
 function render() {
   const now = new Date();
   const dateLine = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  const radius = 216;
+  const ringTiles = ORBIT_SITES.map((s, i) => {
+    const angle = (i / ORBIT_SITES.length) * Math.PI * 2 - Math.PI / 2;
+    const tx = Math.round(Math.cos(angle) * radius) + 'px';
+    const ty = Math.round(Math.sin(angle) * radius) + 'px';
+    return `<button type="button" class="orbit-bub" data-name="${esc(s.name)}" data-orbit-url="${esc(s.url)}" data-orbit-cap="${esc(s.name)} · ${esc(s.tag)}" style="--tx:${tx};--ty:${ty}" aria-label="${esc(s.name)} — ${esc(s.tag)}"><span class="orbit-bub-in">${s.svg}</span></button>`;
+  }).join('');
   $('#dy').innerHTML = `
     <section class="nt-hero" aria-label="New Tab">
       <div class="nt-brand">
@@ -182,20 +189,14 @@ function render() {
         <button type="button" class="nt-pill" data-open="aura://settings/">${icon('sliders', 13)}Settings</button>
       </div>
     </section>
-    <section class="orbit-sec" aria-label="Inspiration Orbit">
-      <div class="orbit-hd">
-        <h2>Inspiration Orbit</h2>
-        <span class="orbit-cap" id="orbitCap">Hover a logo or pick randomly — opens in a new tab</span>
-      </div>
+    <section class="orbit-sec" aria-label="Inspiration Ring">
       <div class="orbit-stage">
-        <span class="orbit-ring r1" aria-hidden="true"></span>
-        <span class="orbit-ring r2" aria-hidden="true"></span>
-        <span class="orbit-ring r3" aria-hidden="true"></span>
-        <button type="button" class="orbit-center" id="orbitRand" title="Open a random inspiration site in a new tab">
-          ${icon('sparkles', 19)}
-          <b>Pick randomly</b>
-        </button>
-        ${ORBIT_SITES.map(s => `<button type="button" class="orbit-bub" data-name="${esc(s.name)}" data-orbit-url="${esc(s.url)}" data-orbit-cap="${esc(s.name)} · ${esc(s.tag)}" style="--x:${s.x};--y:${s.y};--sz:${s.sz};--dur:${s.dur};--del:${s.del}" aria-label="${esc(s.name)} — ${esc(s.tag)}">${s.svg}</button>`).join('')}
+        <div class="orbit-center-copy">
+          <h2>Design inspiration, one click away</h2>
+          <button type="button" class="orbit-rand-btn" id="orbitRand">${icon('sparkles', 14)}Pick randomly</button>
+          <span class="orbit-cap" id="orbitCap">Opens in a new tab</span>
+        </div>
+        <div class="orbit-ring-wrap">${ringTiles}</div>
       </div>
     </section>`;
   const q = $('#q');
