@@ -159,13 +159,16 @@ async function fetchCodrops() {
     const title = stripTags((/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/i.exec(block) || [])[1] || '');
     const link = stripTags((/<link>([\s\S]*?)<\/link>/i.exec(block) || [])[1] || '');
     const imgMatch = /<(?:img|media:content|enclosure)[^>]+(?:src|url)=["']([^"']+)["']/i.exec(block);
+    const cats = [...block.matchAll(/<category>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/category>/gi)]
+      .map(x => stripTags(x[1])).filter(c => c && c.toLowerCase() !== 'articles').slice(0, 3);
     if (!title || !link) continue;
+    const isArticle = /<category>(?:<!\[CDATA\[)?Articles(?:\]\]>)?<\/category>/i.test(block) && !imgMatch;
     items.push({
       id: 'cd_' + items.length,
-      cat: 'components',
+      cat: isArticle ? 'articles' : 'components',
       title: title.slice(0, 72),
       src: 'codrops',
-      by: 'Codrops · Interactions',
+      by: 'Codrops' + (cats.length ? ' · ' + cats.join(', ') : ''),
       url: link,
       host: 'tympanus.net',
       imageUrl: imgMatch ? imgMatch[1] : '',

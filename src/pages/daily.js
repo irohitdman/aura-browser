@@ -65,19 +65,6 @@ function thumb(it, h) {
     const sw = (it.pal || []).map(p => `<i style="background:${p[0]};color:${contrastOn(p[0])}"><em>${p[0].slice(1)}</em></i>`).join('');
     return `<span class="th" style="height:${H}px"><span class="tpl">${sw}</span></span>`;
   }
-  if (it.cat === 'components' && (!it.imageUrl || !/\.gif(\?|$)/i.test(it.imageUrl))) {
-    const demos = ['spring', 'stack', 'switch', 'dock'];
-    const hash = [...String(it.id || it.title || '')].reduce((a, c) => a + c.charCodeAt(0), 0);
-    const kind = (it.th && it.th.demo) || demos[hash % demos.length];
-    const demoHtml = kind === 'stack'
-      ? `<span class="ix-stack"><i></i><i></i><i>Hover me</i></span>`
-      : kind === 'switch'
-      ? `<span class="ix-switch"><i></i></span>`
-      : kind === 'dock'
-      ? `<span class="ix-dock"><i></i><i></i><i></i><i></i><i></i></span>`
-      : `<span class="ix-pill"><span class="ix-dot"></span><span>Spring hover</span></span>`;
-    return `<span class="th" style="height:${H}px"><span class="ix"><span class="ix-tag">${esc(it.host || 'interaction')} · hover</span>${demoHtml}</span></span>`;
-  }
   const hero = it.imageUrl || '';
   const fallback = `<span class="tf"><span class="tfl"><em>${esc(DCATS[it.cat] || 'Pick')}</em><em>${esc(it.host || '')}</em></span><span class="tfw" style="${face};font-size:${Math.round((t.fs || 22) * Math.max(.85, k))}px;line-height:1.15">${esc(t.word || it.title)}</span><span class="tfl"><em>${esc(it.by || '')}</em><em></em></span></span>`;
   if (hero) {
