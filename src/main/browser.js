@@ -386,6 +386,23 @@ class Browser {
         this.push();
       }
     });
+    const rearmPick = (delay) => {
+      if (this.currentTab() === t && this.d.ui.panel && this.d.ui.panelMode !== 'aura') {
+        setTimeout(() => {
+          if (this.currentTab() === t && this.d.ui.panel && this.d.ui.panelMode !== 'aura' && !this.rt.picking) {
+            this.pickElement(this.d.ui.panelMode || 'look').catch(() => {});
+          }
+        }, delay);
+      }
+    };
+    wc.on('dom-ready', () => {
+      this.rt.picking = false;
+      this.rt.pickedCode = null;
+      rearmPick(150);
+    });
+    wc.on('did-navigate-in-page', (_e, _url, isMain) => {
+      if (isMain) rearmPick(200);
+    });
     wc.on('did-finish-load', () => {
       const url = wc.getURL();
       if (/^(https?|file|aura):/.test(url)) {
@@ -394,15 +411,7 @@ class Browser {
           setTimeout(() => { if (!t.look) this.readLook(t).catch(() => {}); }, 1500);
         }
       }
-      if (this.currentTab() === t && this.d.ui.panel && this.d.ui.panelMode !== 'aura') {
-        this.rt.picking = false;
-        this.rt.pickedCode = null;
-        setTimeout(() => {
-          if (this.currentTab() === t && this.d.ui.panel && this.d.ui.panelMode !== 'aura') {
-            this.pickElement(this.d.ui.panelMode || 'look').catch(() => {});
-          }
-        }, 400);
-      }
+      rearmPick(400);
     });
     wc.on('did-fail-load', (_e, code, desc, url, isMain) => {
       if (!isMain || code === -3 || code === -27) return;

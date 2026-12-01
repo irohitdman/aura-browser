@@ -421,6 +421,7 @@ const PICK_ELEMENT = `new Promise((resolve) => {
   };
   const move = (e) => {
     try {
+      if (!box.isConnected || !tip.isConnected) document.documentElement.append(box, tip);
       const el = document.elementFromPoint(e.clientX, e.clientY);
       if (!el || el === box || el === tip || tip.contains(el)) return;
       cur = el;
