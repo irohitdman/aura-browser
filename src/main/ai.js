@@ -61,16 +61,19 @@ async function listModels({ provider = 'gemini', apiKey, fetchImpl = globalThis.
 /**
  * Send a prompt to the configured LLM provider (gemini, openai, or anthropic).
  */
-async function askAi({ provider = 'gemini', model, apiKey, system = '', prompt, fetchImpl = globalThis.fetch }) {
-  const key = String(apiKey || '').trim();
-  if (!key) throw new Error('API key is not configured. Add one in Settings → AI & Aura Farming.');
-  if (typeof fetchImpl !== 'function') throw new Error('Fetch API unavailable.');
+function isTransientAiError(err) {
+  if (!err) return false;
+  if (err.status === 429 || err.status === 503 || err.status === 529) return true;
+  return /high demand|overloaded|temporarily|rate limit|not found|unavailable|resource exhausted/i.test(err.message || '');
+}
 
-  const prov = String(provider || 'gemini').toLowerCase();
-  const mdl = String(model || DEFAULT_MODELS[prov] || DEFAULT_MODELS.gemini).trim();
-  const sys = String(system || '').trim();
-  const usr = String(prompt || '').trim();
+function makeHttpError(message, status) {
+  const err = new Error(message);
+  err.status = status;
+  return err;
+}
 
+async function askProviderOnce({ prov, mdl, key, sys, usr, fetchImpl }) {
   if (prov === 'gemini') {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mdl)}:generateContent`;
     const body = { contents: [{ role: 'user', parts: [{ text: usr }] }] };
@@ -81,7 +84,7 @@ async function askAi({ provider = 'gemini', model, apiKey, system = '', prompt, 
       body: JSON.stringify(body)
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error((data.error && data.error.message) || `Gemini request failed (${res.status})`);
+    if (!res.ok) throw makeHttpError((data.error && data.error.message) || `Gemini request failed (${res.status})`, res.status);
     const text = data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
     if (!text) throw new Error('Gemini returned an empty response.');
     return text;
@@ -97,7 +100,7 @@ async function askAi({ provider = 'gemini', model, apiKey, system = '', prompt, 
       body: JSON.stringify({ model: mdl, messages })
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error((data.error && data.error.message) || `OpenAI request failed (${res.status})`);
+    if (!res.ok) throw makeHttpError((data.error && data.error.message) || `OpenAI request failed (${res.status})`, res.status);
     const text = data.choices?.[0]?.message?.content?.trim();
     if (!text) throw new Error('OpenAI returned an empty response.');
     return text;
@@ -112,13 +115,49 @@ async function askAi({ provider = 'gemini', model, apiKey, system = '', prompt, 
       body: JSON.stringify(body)
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error((data.error && data.error.message) || `Anthropic request failed (${res.status})`);
+    if (!res.ok) throw makeHttpError((data.error && data.error.message) || `Anthropic request failed (${res.status})`, res.status);
     const text = data.content?.map(c => c.text || '').join('').trim();
     if (!text) throw new Error('Anthropic returned an empty response.');
     return text;
   }
 
   throw new Error(`Unsupported AI provider: ${prov}`);
+}
+
+async function askAi({ provider = 'gemini', model, apiKey, system = '', prompt, fetchImpl = globalThis.fetch, retryDelayMs = 500 }) {
+  const key = String(apiKey || '').trim();
+  if (!key) throw new Error('API key is not configured. Add one in Settings → AI & Aura Farming.');
+  if (typeof fetchImpl !== 'function') throw new Error('Fetch API unavailable.');
+
+  const prov = String(provider || 'gemini').toLowerCase();
+  const mdl = String(model || DEFAULT_MODELS[prov] || DEFAULT_MODELS.gemini).trim();
+  const sys = String(system || '').trim();
+  const usr = String(prompt || '').trim();
+
+  if (prov !== 'gemini' && prov !== 'openai' && prov !== 'anthropic') {
+    throw new Error(`Unsupported AI provider: ${prov}`);
+  }
+
+  const candidates = [...new Set([mdl, ...(PROVIDER_MODELS[prov] || [])])];
+  let lastErr;
+
+  for (let i = 0; i < candidates.length; i++) {
+    const candidate = candidates[i];
+    const attempts = i === 0 ? 2 : 1;
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      try {
+        return await askProviderOnce({ prov, mdl: candidate, key, sys, usr, fetchImpl });
+      } catch (err) {
+        lastErr = err;
+        if (!isTransientAiError(err)) throw err;
+        if (attempt + 1 < attempts && retryDelayMs > 0) {
+          await new Promise(resolve => setTimeout(resolve, retryDelayMs));
+        }
+      }
+    }
+  }
+
+  throw lastErr;
 }
 
 /**
