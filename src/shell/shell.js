@@ -490,17 +490,17 @@ const INSPO_SITES = [
   { name: 'Sidebar', tag: 'Design Articles', url: 'https://sidebar.io/', logo: 'https://sidebar.io/img/sidebar_favicon.svg' },
   { name: 'The FWA', tag: 'Cutting-Edge Web', url: 'https://thefwa.com/', logo: 'https://thefwa.com/favicon.svg' },
   { name: 'Seesaw', tag: 'Curated Sites', url: 'https://www.seesaw.website/', logo: 'https://www.seesaw.website/favicon.ico' },
-  { name: 'Recent.design', tag: 'Fresh Web Picks', url: 'https://recent.design/', logo: 'https://recent.design/favicon.svg' },
+  { name: 'Recent.design', tag: 'Fresh Web Picks', url: 'https://recent.design/', logo: 'https://recent.design/favicon.svg', lightBg: true },
   { name: 'Abduzeedo', tag: 'Branding & Craft', url: 'https://abduzeedo.com/tags/branding', logo: 'https://abduzeedo.com/favicon-32x32.png' },
   { name: 'One Page Love', tag: 'Landing Pages', url: 'https://onepagelove.com/inspiration', logo: 'https://onepagelove.com/wp-content/themes/onepagelove/frontend/img/favicon/favicon-32x32.png' },
   { name: 'SiteSee', tag: 'Clean Web Gallery', url: 'https://sitesee.co/', logo: 'https://sitesee.co/apple-touch-icon.png' },
-  { name: 'Godly', tag: 'Web & Motion', url: 'https://godly.website/', logo: 'https://godly.website/favicon.svg' },
+  { name: 'Godly', tag: 'Web & Motion', url: 'https://godly.website/', logo: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0B0D'/%3E%3Cellipse cx='16' cy='7.5' rx='6.5' ry='2.1' fill='none' stroke='%23FFFFFF' stroke-width='1.7'/%3E%3Cpath d='M21.2 14.2a5.8 5.8 0 1 0 0 8.2V18h-4.8v2.2h2.4v1.3a3.6 3.6 0 1 1 0-5.4l1.7-1.6a5.8 5.8 0 0 0 .7-.3Z' fill='%23FFFFFF'/%3E%3C/svg%3E" },
   { name: '60fps.design', tag: 'Micro-interactions', url: 'https://60fps.design/', logo: 'https://framerusercontent.com/images/MH0qBokQNWpSkheyfyMq1iiHdM.png' },
   { name: 'Fontshare', tag: 'Free Typefaces', url: 'https://www.fontshare.com/', logo: 'https://www.fontshare.com/static/favicon.png' }
 ];
 function renderInspoMenu() {
   $('#inspoMenu').innerHTML = `<button class="inspo-rand" data-act="inspoRandom">${icon('dice', 16)}<span><b>Pick randomly</b><small>Open a surprise inspiration site</small></span></button><hr>` +
-    `<div class="inspo-grid">${INSPO_SITES.map(s => `<button class="inspo-item" data-act="openUrl" data-url="${esc(s.url)}"><span class="inspo-m"><img src="${esc(s.logo)}" alt="" width="16" height="16" style="border-radius:4px;object-fit:contain"></span><span><b>${esc(s.name)}</b><small>${esc(s.tag)}</small></span></button>`).join('')}</div>`;
+    `<div class="inspo-grid">${INSPO_SITES.map(s => `<button class="inspo-item" data-act="openUrl" data-url="${esc(s.url)}"><span class="inspo-m${s.lightBg ? ' on-light' : ''}"><img src="${esc(s.logo)}" alt="" width="16" height="16" style="border-radius:4px;object-fit:contain"></span><span><b>${esc(s.name)}</b><small>${esc(s.tag)}</small></span></button>`).join('')}</div>`;
 }
 function renderMoreMenu() {
   const z = (S && S.page && S.page.zoom) || 100;
