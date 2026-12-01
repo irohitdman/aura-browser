@@ -227,7 +227,7 @@ function renderBar() {
     <div class="bar-drag drag" aria-hidden="true"></div>
     <div class="bar-right nodrag">
       <div class="bar-group" aria-label="Page workspace">
-        <button class="barbtn ${pop === 'inspoMenu' ? 'on' : ''}" data-act="inspoMenu" data-tip="Inspiration Zone" title="Inspiration Zone · Pick a site or open randomly">${icon('sparkles', 17)}</button>
+        <button class="barbtn ${pop === 'inspoMenu' ? 'on' : ''}" data-act="inspoMenu" data-tip="Inspiration Zone" title="Inspiration Zone · Pick a site or open randomly">${icon('orbit', 17)}</button>
         <button class="barbtn ${S.split ? 'on' : ''}" data-act="splitToggle" data-tip="${S.split ? 'Close Split View' : 'Split View'}" data-kbd="${isMac ? '⌘⇧\\' : ''}" title="${S.split ? 'Close Split View' : 'Split View'}">${icon('split', 18)}</button>
         <button class="pal ${S.ui.panel ? 'on' : ''}" data-act="panel" data-tip="Inspect & Aura Farming" data-kbd="${isMac ? '⌘I' : 'Ctrl+I'}" title="Inspect page & Aura Farming  ${isMac ? '⌘I' : ''}">${hasInspect ? `${sw ? `<span class="pal-cols">${sw.map(c => `<i style="background:${esc(c.hex)}"></i>`).join('')}</span>` : ''}${sw && topFace ? '<span class="pal-sep"></span>' : ''}${topFace ? `<span class="pal-type"><b>Aa</b>${esc(topFace.family)}</span>` : ''}` : `${icon('area', 16)}`}<em>${isMac ? '⌘I' : 'Inspect'}</em></button>
       </div>
