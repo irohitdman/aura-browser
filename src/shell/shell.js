@@ -500,7 +500,7 @@ const INSPO_SITES = [
   { name: 'Fontshare', tag: 'Free Typefaces', url: 'https://www.fontshare.com/', logo: 'https://www.fontshare.com/static/favicon.png' }
 ];
 function renderInspoMenu() {
-  $('#inspoMenu').innerHTML = `<button class="inspo-rand" data-act="inspoRandom">${icon('dice', 16)}<span><b>Pick randomly</b><small>Open a surprise inspiration site</small></span></button><hr>` +
+  $('#inspoMenu').innerHTML = `<button class="inspo-rand" data-act="inspoRandom"><span><b>Pick randomly</b><small>Open a surprise inspiration site</small></span></button><hr>` +
     `<div class="inspo-grid">${INSPO_SITES.map(s => `<button class="inspo-item" data-act="openUrl" data-url="${esc(s.url)}"><span class="inspo-m${s.lightBg ? ' on-light' : ''}"><img src="${esc(s.logo)}" alt="" width="16" height="16" style="border-radius:4px;object-fit:contain"></span><span><b>${esc(s.name)}</b><small>${esc(s.tag)}</small></span></button>`).join('')}</div>`;
 }
 function renderMoreMenu() {
