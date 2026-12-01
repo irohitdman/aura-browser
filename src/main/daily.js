@@ -43,6 +43,38 @@ async function fetchOgImage(url) {
   return m[1].replace(/&amp;/g, '&').trim();
 }
 
+async function fetchMuzli() {
+  const html = await fetchText('https://me.muz.li/', 8000);
+  if (!html) return [];
+  const items = [];
+  const re = /<li[^>]+data-muzli-id="([^"]+)"[\s\S]{0,600}?<a[^>]+href="([^"]+)"[\s\S]{0,400}?<img[^>]+src="(https:\/\/files\.muzli\.cloud\/[^"]+)"[^>]*alt="([^"]*)"/gi;
+  let m;
+  while ((m = re.exec(html)) && items.length < 30) {
+    const id = m[1];
+    const url = m[2].startsWith('http') ? m[2] : 'https://me.muz.li' + m[2];
+    const imageUrl = m[3].replace(/&amp;/g, '&');
+    const title = stripTags(m[4] || '').replace(/\s*·\s*website$/i, '').slice(0, 72);
+    if (!title || !url || !imageUrl) continue;
+    const low = title.toLowerCase();
+    const cat = /\b(dashboard|ui|ux|app|mobile|saas|shot|poster|3d|illustration)\b/.test(low) ? 'dribbble'
+      : /\b(brand|identity|logo|packaging)\b/.test(low) ? 'brand'
+      : /\b(motion|animation|interaction|move|scroll|3d|webgl)\b/.test(low) ? 'components'
+      : 'sites';
+    items.push({
+      id: 'mz_' + id.slice(0, 10),
+      cat,
+      title,
+      src: 'muzli',
+      by: 'Muzli · Pick',
+      url,
+      host: 'me.muz.li',
+      imageUrl,
+      h: 185
+    });
+  }
+  return items;
+}
+
 async function fetchBestDesignsOnX() {
   const txt = await fetchText('https://bestdesignsonx.com/api/og-images?limit=12');
   if (!txt) return [];
@@ -311,7 +343,7 @@ function normalizeUrlKey(raw) {
 }
 
 function autoCategorize(item) {
-  if (item.cat && ['type', 'pal', 'articles'].includes(item.cat)) return item.cat;
+  if (item.cat && ['type', 'pal', 'articles', 'dribbble'].includes(item.cat)) return item.cat;
   const hay = `${item.title || ''} ${item.by || ''} ${item.url || ''}`.toLowerCase();
   if (/\b(interaction|micro-interaction|animation|motion|scroll|shader|webgl|3d|component|slider|carousel|transition|cursor)\b/.test(hay)) return 'components';
   if (/\b(brand|identity|logo|packaging|rebrand|wordmark|visual system)\b/.test(hay)) return 'brand';
@@ -323,7 +355,7 @@ function scoreItem(item) {
   let s = 0;
   if (item.imageUrl && !item.imageUrl.includes('s0.wp.com/mshots')) s += 4;
   else if (item.imageUrl || (item.th && item.th.kind)) s += 2;
-  if (['bestdesigns', 'onepagelove', 'codrops', 'googlefonts', 'abduzeedo'].includes(item.src)) s += 2;
+  if (['muzli', 'bestdesigns', 'onepagelove', 'codrops', 'googlefonts', 'abduzeedo', 'sidebar'].includes(item.src)) s += 2;
   if (item.title && item.title.length >= 6 && item.title.length <= 64) s += 1;
   return s;
 }
@@ -371,7 +403,8 @@ function curateItems(rawItems) {
 }
 
 async function fetchCuratedDaily() {
-  const [gf, bdx, opl, htp, aw, cd, sb, abz, bn] = await Promise.all([
+  const [mz, gf, bdx, opl, htp, aw, cd, sb, abz, bn] = await Promise.all([
+    fetchMuzli().catch(() => []),
     fetchGoogleFonts().catch(() => []),
     fetchBestDesignsOnX().catch(() => []),
     fetchOnePageLove().catch(() => []),
@@ -382,7 +415,7 @@ async function fetchCuratedDaily() {
     fetchAbduzeedo().catch(() => []),
     fetchBrandNew().catch(() => [])
   ]);
-  const curated = curateItems([...gf, ...bdx, ...opl, ...htp, ...aw, ...cd, ...sb, ...abz, ...bn]);
+  const curated = curateItems([...mz, ...bdx, ...sb, ...gf, ...opl, ...htp, ...aw, ...cd, ...abz, ...bn]);
   await Promise.all(curated.map(async (it) => {
     if (!it.imageUrl && it.cat !== 'type' && it.url) {
       it.imageUrl = await fetchOgImage(it.url).catch(() => '');
@@ -465,4 +498,4 @@ class DailyService {
   }
 }
 
-module.exports = { DailyService, todayKey, mshotUrl, curateItems, fetchCuratedDaily };
+module.exports = { DailyService, todayKey, mshotUrl, curateItems, fetchCuratedDaily, fetchMuzli };

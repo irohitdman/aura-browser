@@ -185,7 +185,7 @@ function render() {
     body += `<div class="dwall">${list.map(it => card(it, it.h)).join('')}</div>`;
   }
 
-  const srcs = ['googlefonts', 'bestdesigns', 'onepagelove', 'httpster', 'awwwards', 'saved', 'codrops', 'sidebar', 'abduzeedo', 'brandnew', 'dribbble', 'aura'];
+  const srcs = ['muzli', 'bestdesigns', 'sidebar', 'googlefonts', 'onepagelove', 'httpster', 'awwwards', 'saved', 'codrops', 'abduzeedo', 'brandnew', 'dribbble', 'aura'];
   const stamp = (liveData && liveData.updatedAt)
     ? 'Updated ' + new Date(liveData.updatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
     : DLIVE.stamp;
