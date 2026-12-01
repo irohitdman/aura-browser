@@ -609,9 +609,19 @@ class Browser {
     }
   }
 
+  cancelPick() {
+    this.rt.picking = false;
+    this.unflash();
+    const t = this.currentTab();
+    if (t && !t.view.webContents.isDestroyed()) {
+      t.view.webContents.executeJavaScript('window.__auraCancelPick && window.__auraCancelPick()', false).catch(() => {});
+    }
+    this.push(true);
+  }
+
   async pickElement(targetMode) {
     const t = this.currentTab();
-    if (!t || t.view.webContents.isDestroyed()) return;
+    if (!t || t.view.webContents.isDestroyed() || this.rt.picking) return;
     const wc = t.view.webContents;
     this.rt.picking = true;
     this.push(true);

@@ -243,7 +243,8 @@ const PICK_TYPE = `new Promise((resolve) => {
     tip.textContent = cs.fontFamily.split(',')[0].replace(/["']/g, '') + '  ' + cs.fontWeight + '  ' + Math.round(parseFloat(cs.fontSize)) + 'px  · click to save, Esc to stop';
     tip.style.left = Math.min(r.left, innerWidth - 360) + 'px'; tip.style.top = (r.top > 40 ? r.top - 34 : r.bottom + 8) + 'px';
   };
-  const done = (val) => { removeEventListener('mousemove', move, true); removeEventListener('click', click, true); removeEventListener('keydown', key, true); box.remove(); tip.remove(); resolve(val); };
+  const done = (val) => { delete window.__auraCancelPick; removeEventListener('mousemove', move, true); removeEventListener('click', click, true); removeEventListener('keydown', key, true); box.remove(); tip.remove(); resolve(val); };
+  window.__auraCancelPick = () => done(null);
   const click = (e) => {
     e.preventDefault(); e.stopPropagation();
     const el = cur || e.target; const cs = getComputedStyle(el); const r = el.getBoundingClientRect();
@@ -311,7 +312,8 @@ const PICK_ILLUSTRATION = `new Promise((resolve) => {
     tip.style.left = Math.min(Math.max(8, r.left), innerWidth - 360) + 'px';
     tip.style.top = (r.top > 42 ? r.top - 34 : r.bottom + 8) + 'px';
   };
-  const done = (val) => { removeEventListener('mousemove', move, true); removeEventListener('click', click, true); removeEventListener('keydown', key, true); box.remove(); tip.remove(); resolve(val); };
+  const done = (val) => { delete window.__auraCancelPick; removeEventListener('mousemove', move, true); removeEventListener('click', click, true); removeEventListener('keydown', key, true); box.remove(); tip.remove(); resolve(val); };
+  window.__auraCancelPick = () => done(null);
   const click = (e) => {
     e.preventDefault(); e.stopPropagation();
     const el = cur || pickTarget(e.target);
@@ -364,7 +366,8 @@ const PICK_IMAGE = `new Promise((resolve) => {
     tip.style.left = Math.min(Math.max(8, r.left), innerWidth - 340) + 'px';
     tip.style.top = (r.top > 42 ? r.top - 34 : r.bottom + 8) + 'px';
   };
-  const done = (val) => { removeEventListener('mousemove', move, true); removeEventListener('click', click, true); removeEventListener('keydown', key, true); box.remove(); tip.remove(); resolve(val); };
+  const done = (val) => { delete window.__auraCancelPick; removeEventListener('mousemove', move, true); removeEventListener('click', click, true); removeEventListener('keydown', key, true); box.remove(); tip.remove(); resolve(val); };
+  window.__auraCancelPick = () => done(null);
   const click = (e) => {
     e.preventDefault(); e.stopPropagation();
     const el = cur || pickTarget(e.target);
@@ -424,7 +427,8 @@ const PICK_ELEMENT = `new Promise((resolve) => {
     tip.style.left = Math.min(Math.max(8, r.left), Math.max(8, innerWidth - tipW - 8)) + 'px';
     tip.style.top = (r.top > 40 ? r.top - 34 : r.bottom + 8) + 'px';
   };
-  const done = (val) => { removeEventListener('mousemove', move, true); removeEventListener('click', click, true); removeEventListener('keydown', key, true); box.remove(); tip.remove(); resolve(val); };
+  const done = (val) => { delete window.__auraCancelPick; removeEventListener('mousemove', move, true); removeEventListener('click', click, true); removeEventListener('keydown', key, true); box.remove(); tip.remove(); resolve(val); };
+  window.__auraCancelPick = () => done(null);
   const click = (e) => {
     e.preventDefault(); e.stopPropagation();
     const el = cur || e.target;
