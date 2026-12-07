@@ -235,9 +235,9 @@ class Browser {
       if (this.rt.revealSide) { this.rt.revealSide = false; if (!this.rt.overlay) this.rt.still = null; this.layout(); }
       return;
     }
-    let leftAt = 0;
+    let leftAt = 0, capturing = false;
     this.edgeTimer = setInterval(async () => {
-      if (!this.win || !this.win.isFocused()) return;
+      if (capturing || !this.win || !this.win.isFocused()) return;
       if (this.d.ui.sidebar !== 'hidden') { this.syncEdgeWatch(); return; }
       const p = screen.getCursorScreenPoint();
       const b = this.win.getContentBounds();
@@ -252,7 +252,9 @@ class Browser {
         if (side && this.d.ui.toolbar === false) {
           const t = this.currentTab();
           if (t && !t.view.webContents.isDestroyed()) {
+            capturing = true;
             try { this.rt.still = (await t.view.webContents.capturePage()).toDataURL(); } catch (e) { this.rt.still = null; }
+            capturing = false;
           }
         } else if (!side) {
           this.rt.still = null;
