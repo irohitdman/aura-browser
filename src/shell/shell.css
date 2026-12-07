@@ -413,4 +413,37 @@ body.split-dragging #frame, body.split-dragging #frame2 { pointer-events: none; 
 .cancel:hover { color: var(--ink); }
 
 .lightmode .pal i, .lightmode .col i { box-shadow: inset 0 0 0 1px rgba(0,0,0,.18); }
+
+/* ---------- toolbar-hidden (sidebar-only) mode ---------- */
+.side-wellwrap, .side-tools, .side-util { display: none; }
+body.notoolbar .side-wellwrap { display: flex; align-items: center; gap: 6px; position: relative; flex: none; }
+body.notoolbar .side-nav { display: flex; align-items: center; gap: 1px; flex: none; }
+body.notoolbar .snav-key { width: 22px; height: 28px; border-radius: 7px; display: grid; place-items: center; color: var(--mute); flex: none; transition: background-color .15s ease, color .15s ease; }
+body.notoolbar .snav-key:hover { background: var(--keyhov); color: var(--ink); }
+body.notoolbar .snav-key.dim { opacity: .35; pointer-events: none; }
+body.notoolbar .snav-key svg.i { width: 14px; height: 14px; }
+body.notoolbar .side-wellwrap .well { flex: 1; min-width: 0; max-width: none; padding: 0 8px; gap: 6px; }
+body.notoolbar .side-tools { display: flex; align-items: center; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); flex: none; }
+body.notoolbar .side-tools .pal { flex: 1; min-width: 0; max-width: none; justify-content: space-between; }
+body.notoolbar .side-tools .pal-main { display: flex; align-items: center; gap: 6px; min-width: 0; }
+body.notoolbar .side-util { display: flex; align-items: center; gap: 6px; flex: none; }
+body.notoolbar .side-util .libbtn { flex: 1; min-width: 0; }
+body.notoolbar .side-util .key { width: 30px; height: 30px; border-radius: 9px; background: var(--plate); border: 1px solid var(--line); }
+body.notoolbar .side-util .key:hover { background: var(--key); border-color: var(--keylit); }
+body.notoolbar .sbar { border-top-color: color-mix(in srgb, var(--line) 75%, transparent); }
+
+/* collapsed strip additions when toolbar is hidden */
+.st-well { width: 40px; height: 30px; border-radius: 9px; background: var(--well); border: 1px solid var(--line); display: grid; place-items: center; font: 500 11px var(--mono); color: var(--alu); flex: none; }
+.st-well:hover { border-color: var(--keylit); color: var(--ink); }
+.st-nav { width: 40px; height: 26px; border-radius: 8px; background: var(--plate); border: 1px solid var(--line); display: flex; align-items: center; justify-content: space-evenly; flex: none; }
+.st-nav button { width: 18px; height: 22px; display: grid; place-items: center; color: var(--mute); border-radius: 5px; }
+.st-nav button:hover { color: var(--ink); background: var(--keyhov); }
+.st-nav button.dim { opacity: .35; pointer-events: none; }
+.st-nav i { width: 1px; height: 12px; background: var(--line); display: block; }
+.st-dots { width: 40px; height: 28px; border-radius: 8px; background: var(--plate); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; gap: 4px; flex: none; }
+.st-dots:hover, .st-dots.on { background: var(--key); border-color: var(--keylit); }
+.st-dots i { width: 7px; height: 7px; border-radius: 50%; display: block; }
+.st-util { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; }
+.st-util .key { width: 32px; height: 28px; border-radius: 8px; }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }

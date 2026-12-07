@@ -183,7 +183,7 @@ class Browser {
     const [W, H] = this.win.getContentSize();
     const ui = this.d.ui;
     const sideW = ui.sidebar === 'full' ? SIDEBAR_W : ui.sidebar === 'icons' ? STRIP_W : (this.rt.revealSide ? SIDEBAR_W : 0);
-    const barH = this.rt.htmlFull ? 0 : BAR_H;
+    const barH = (this.rt.htmlFull || ui.toolbar === false) ? 0 : BAR_H;
     const panelW = ui.panel ? PANEL_W : 0;
     const sp = this.sp();
     const hasSplit = !!this.activeSplit();

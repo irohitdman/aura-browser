@@ -120,6 +120,7 @@ function buildMenu() {
       { label: 'Sidebar: Collapsed', accelerator: 'CmdOrCtrl+Shift+2', click: go(() => setUi({ sidebar: 'icons' })) },
       { label: 'Sidebar: Hidden', accelerator: 'CmdOrCtrl+Shift+3', click: go(() => setUi({ sidebar: 'hidden' })) },
       { label: 'Toggle sidebar', accelerator: 'CmdOrCtrl+\\', click: go(() => setUi({ sidebar: B.d.ui.sidebar === 'full' ? 'hidden' : 'full' })) },
+      { label: 'Toggle toolbar', accelerator: 'Option+Cmd+B', click: go(() => setUi({ toolbar: B.d.ui.toolbar === false })) },
       { type: 'separator' },
       { label: 'Reload', accelerator: 'CmdOrCtrl+R', click: go(() => wc() && wc().reload()) },
       { label: 'Hard Reload', accelerator: 'CmdOrCtrl+Shift+R', click: go(() => wc() && wc().reloadIgnoringCache()) },
@@ -160,7 +161,11 @@ function buildMenu() {
 }
 
 function shellCmd(cmd, arg) { if (B && B.shell) { B.shell.webContents.focus(); B.shell.webContents.send('cmd', cmd, arg); } }
-function setUi(patch) { Object.assign(B.d.ui, patch); B.state.save(); B.layout(); }
+function setUi(patch) {
+  Object.assign(B.d.ui, patch);
+  if (B.d.ui.toolbar === false && B.d.ui.sidebar === 'icons') B.d.ui.sidebar = 'full';
+  B.state.save(); B.layout(); B.syncEdgeWatch();
+}
 function zoom(d) { const w = B.wc(); if (w) { w.setZoomLevel(Math.max(-5, Math.min(5, w.getZoomLevel() + d))); B.push(); } }
 function cycle(d) {
   const list = B.orderedItems(); const c = B.current();
@@ -326,7 +331,7 @@ function wireIpc() {
         ]).popup({ window: B.win });
         return;
       }
-      case 'ui': Object.assign(B.d.ui, a); B.state.save(); B.layout(); if (a.sidebar !== undefined) B.syncEdgeWatch(); if (a.theme || a.textSize) B.broadcastInternal('theme'); if ((a.panel || a.panelMode) && B.d.ui.panel && B.d.ui.panelMode !== 'aura' && B.currentTab()) { B.readLook(B.currentTab()).catch(() => {}); B.pickElement(B.d.ui.panelMode || 'look').catch(() => {}); } else if (a.panel === false || a.panelMode === 'aura') { B.cancelPick(); } return;
+      case 'ui': Object.assign(B.d.ui, a); if (B.d.ui.toolbar === false && B.d.ui.sidebar === 'icons') B.d.ui.sidebar = 'full'; B.state.save(); B.layout(); if (a.sidebar !== undefined || a.toolbar !== undefined) B.syncEdgeWatch(); if (a.theme || a.textSize) B.broadcastInternal('theme'); if ((a.panel || a.panelMode) && B.d.ui.panel && B.d.ui.panelMode !== 'aura' && B.currentTab()) { B.readLook(B.currentTab()).catch(() => {}); B.pickElement(B.d.ui.panelMode || 'look').catch(() => {}); } else if (a.panel === false || a.panelMode === 'aura') { B.cancelPick(); } return;
       case 'splitToggle': return B.toggleSplit();
       case 'splitOpen': return B.openInSplit(a.id);
       case 'splitRatio': return B.setSplitRatio(a.ratio);
@@ -492,7 +497,10 @@ function wireIpc() {
           if (a.settings.ai) { B.d.settings.ai = Object.assign({}, B.d.settings.ai, a.settings.ai); delete a.settings.ai; }
           Object.assign(B.d.settings, a.settings);
         }
-        if (a.ui) Object.assign(B.d.ui, a.ui);
+        if (a.ui) {
+          Object.assign(B.d.ui, a.ui);
+          if (B.d.ui.toolbar === false && B.d.ui.sidebar === 'icons') B.d.ui.sidebar = 'full';
+        }
         B.state.save(); B.layout(); if (a.ui && (a.ui.theme || a.ui.textSize)) B.broadcastInternal('theme');
         return true;
       }

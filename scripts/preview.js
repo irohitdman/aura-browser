@@ -384,7 +384,7 @@ const SHELL_SHIM = `
     const W = window.innerWidth, H = window.innerHeight;
     const ui = state.ui;
     const sideW = ui.sidebar === 'full' ? 252 : ui.sidebar === 'icons' ? 60 : (state.rt.revealSide ? 252 : 0);
-    const barH = 40;
+    const barH = state.ui.toolbar === false ? 0 : 40;
     const panelW = ui.panel ? 340 : 0;
     const GAP = 10;
     const sp = activeSplit();
@@ -675,7 +675,8 @@ const SHELL_SHIM = `
         if (f) Object.assign(f, arg);
       }
       else if (type === 'ui') {
-        Object.assign(state.ui, arg, { toolbar: true });
+        Object.assign(state.ui, arg);
+        if (state.ui.toolbar === false && state.ui.sidebar === 'icons') state.ui.sidebar = 'full';
         if (state.ui.sidebar !== 'hidden') state.rt.revealSide = false;
         if (arg.panel === false) {
           if (window.__auraPickCleanup) window.__auraPickCleanup();
@@ -1108,7 +1109,10 @@ const PAGE_SHIM = `
         const pd = window.parent.__PREVIEW_DATA__;
         if (pd) {
           if (arg.settings) Object.assign(pd.settings, arg.settings);
-          if (arg.ui) Object.assign(pd.state.ui, arg.ui, { toolbar: true });
+          if (arg.ui) {
+            Object.assign(pd.state.ui, arg.ui);
+            if (pd.state.ui.toolbar === false && pd.state.ui.sidebar === 'icons') pd.state.ui.sidebar = 'full';
+          }
           window.__PREVIEW_THEME__ = null;
           await window.parent.__PREVIEW_PUSH__();
         }

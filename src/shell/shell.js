@@ -101,7 +101,14 @@ const SIDEBAR_STATES = {
   full: { icon: 'sidebar', label: 'Sticky', next: 'hidden', nextLabel: 'Hidden' }
 };
 function sidebarMeta() {
-  return SIDEBAR_STATES[(S && S.ui && S.ui.sidebar) || 'full'] || SIDEBAR_STATES.full;
+  const noBar = S && S.ui && S.ui.toolbar === false;
+  const cur = (S && S.ui && S.ui.sidebar) || 'full';
+  if (noBar) {
+    return cur === 'hidden'
+      ? { icon: 'sidebarHidden', label: 'Hidden', next: 'full', nextLabel: 'Sticky' }
+      : { icon: 'sidebar', label: 'Sticky', next: 'hidden', nextLabel: 'Hidden' };
+  }
+  return SIDEBAR_STATES[cur] || SIDEBAR_STATES.full;
 }
 function cycleSidebar() {
   act('ui', { sidebar: sidebarMeta().next });
@@ -157,13 +164,54 @@ function renderSide() {
   sbBtn.innerHTML = icon(sb.icon, 19);
   sbBtn.title = `Sidebar: ${sb.label} · Click for ${sb.nextLabel}`;
   sbBtn.setAttribute('aria-label', sbBtn.title);
+
+  const noBar = S.ui.toolbar === false;
+  const p = S.page || {};
+  if (noBar) {
+    const w = wellHtml();
+    const navHtml = `<div class="side-nav"><button class="snav-key ${p.back ? '' : 'dim'}" data-act="back" title="Back" aria-label="Back">${icon('back', 14)}</button>
+      <button class="snav-key ${p.fwd ? '' : 'dim'}" data-act="forward" title="Forward" aria-label="Forward">${icon('fwd', 14)}</button>
+      <button class="snav-key" data-act="reload" title="${p.loading ? 'Stop' : 'Reload'}" aria-label="${p.loading ? 'Stop loading' : 'Reload'}">${icon(p.loading ? 'stop' : 'reload', 13)}</button></div>`;
+    put($('#sideWellWrap'), 'sideWellWrap', `${navHtml}<div class="well ${w.cls}" role="button" tabindex="0" aria-label="Address bar" data-act="${w.cls === 'flash' && S.rt.flash && S.rt.flash.pw ? 'noop' : 'address'}">${w.html}</div>${p.loading ? '<span class="loadline"></span>' : ''}`);
+    const look = p.look;
+    const sw = look && look.colours && look.colours.length ? look.colours.slice(0, 4) : null;
+    const topFace = look && look.faces && look.faces.length ? look.faces[0] : null;
+    const hasInspect = !!(sw || topFace);
+    put($('#sideTools'), 'sideTools', `<button class="pal ${S.ui.panel ? 'on' : ''}" data-act="panel" title="Inspect & Aura Farming  ${isMac ? '⌘I' : ''}">
+        <span class="pal-main">${hasInspect ? `${sw ? `<span class="pal-cols">${sw.map(c => `<i style="background:${esc(c.hex)}"></i>`).join('')}</span>` : ''}${sw && topFace ? '<span class="pal-sep"></span>' : ''}${topFace ? `<span class="pal-type"><b>Aa</b>${esc(topFace.family)}</span>` : ''}` : `${icon('area', 16)}<span>Inspect</span>`}</span>
+        <em>${isMac ? '⌘I' : 'Inspect'}</em>
+      </button>
+      <button class="barbtn ${S.split ? 'on' : ''}" data-act="splitToggle" title="${S.split ? 'Close Split View' : 'Split View'}">${icon('split', 17)}</button>`);
+    put($('#sideUtil'), 'sideUtil', `<button class="libbtn ${internalOf(p.url) === 'library' ? 'on' : ''}" data-act="library" title="Library  ${isMac ? '⌘⇧O' : ''}">${icon('library', 15)}<span>Library</span></button>
+      <button class="key ${internalOf(p.url) === 'downloads' ? 'on' : ''}" data-act="downloads" title="Downloads  ${isMac ? '⌥⌘L' : ''}" aria-label="Downloads">${icon('download', 16)}${S.rt.downloads ? '<span class="badge"></span>' : ''}</button>
+      <button class="key ${internalOf(p.url) === 'settings' ? 'on' : ''}" data-act="settings" title="Settings  ${isMac ? '⌘,' : ''}" aria-label="Settings">${icon('gear', 16)}</button>
+      <button class="key ${pop === 'moreMenu' ? 'on' : ''}" data-act="moreMenu" title="Show Toolbar, Zoom & More" aria-label="More">${icon('more', 16)}</button>`);
+  } else {
+    put($('#sideWellWrap'), 'sideWellWrap', '');
+    put($('#sideTools'), 'sideTools', '');
+    put($('#sideUtil'), 'sideUtil', '');
+  }
 }
 
 function renderStrip() {
   let n = 0;
   const k = (it, pinned) => { n++; return `<button class="tkey ${pinned ? 'pinned' : ''} ${it.on ? 'on' : ''} ${it.live ? '' : 'asleep'}" data-act="activate" data-id="${it.id}" title="${esc(titleOf(it))}">${fav(it)}${n <= 9 ? `<span class="num">${n}</span>` : ''}</button>`; };
   const sb = sidebarMeta();
-  let h = `<div class="sttop"><button class="sbk" data-act="cycleSidebar" title="Sidebar: ${sb.label} · Click for ${sb.nextLabel}" aria-label="Sidebar: ${sb.label} · Click for ${sb.nextLabel}">${icon(sb.icon, 19)}</button></div><div class="sc">`;
+  const noBar = S.ui.toolbar === false;
+  const p = S.page || {};
+  const look = p.look;
+  const sw = look && look.colours && look.colours.length ? look.colours.slice(0, 2) : null;
+  let h = `<div class="sttop"><button class="sbk" data-act="cycleSidebar" title="Sidebar: ${sb.label} · Click for ${sb.nextLabel}" aria-label="Sidebar: ${sb.label} · Click for ${sb.nextLabel}">${icon(sb.icon, 19)}</button></div>`;
+  if (noBar) {
+    h += `<button class="st-well" data-act="address" title="Command bar & Address (${isMac ? '⌘K' : 'Ctrl+K'})" aria-label="Address bar">${isMac ? '⌘K' : 'URL'}</button>
+      <div class="st-nav">
+        <button class="${p.back ? '' : 'dim'}" data-act="back" title="Back" aria-label="Back">${icon('back', 12)}</button><i></i>
+        <button class="${p.fwd ? '' : 'dim'}" data-act="forward" title="Forward" aria-label="Forward">${icon('fwd', 12)}</button>
+      </div>
+      <button class="st-dots ${S.ui.panel ? 'on' : ''}" data-act="panel" title="Inspect & Aura Farming (${isMac ? '⌘I' : 'Ctrl+I'})" aria-label="Inspect">${sw ? sw.map(c => `<i style="background:${esc(c.hex)}"></i>`).join('') : icon('area', 14)}</button>
+      <span class="sep"></span>`;
+  }
+  h += `<div class="sc">`;
   S.pins.forEach(p => { h += k(p, true); });
   if (S.pins.length) h += `<span class="sep"></span>`;
   S.folders.forEach(f => { h += `<div class="sfold"><button class="fic" data-act="folder" data-id="${f.id}" title="${esc(f.name)}">${icon(f.open ? 'folderOpen' : 'folder', 18)}</button>${f.open ? f.items.map(it => k(it)).join('') : ''}</div>`; });
@@ -177,6 +225,13 @@ function renderStrip() {
     sysToday.forEach(it => { h += k(it); });
   }
   h += `</div>`;
+  if (noBar) {
+    h += `<span class="sep"></span><div class="st-util">
+      <button class="key ${internalOf(p.url) === 'library' ? 'on' : ''}" data-act="library" title="Library" aria-label="Library">${icon('library', 16)}</button>
+      <button class="key ${internalOf(p.url) === 'settings' ? 'on' : ''}" data-act="settings" title="Settings" aria-label="Settings">${icon('gear', 16)}</button>
+      <button class="key ${pop === 'moreMenu' ? 'on' : ''}" data-act="moreMenu" title="Show Toolbar & More" aria-label="More">${icon('more', 16)}</button>
+    </div>`;
+  }
   h += `<div class="sspaces">${S.spaces.map(sp => `<button class="spi ${sp.id === S.active ? 'on' : ''}" data-act="space" data-id="${sp.id}" title="${esc(sp.name)}" aria-label="${esc(sp.name)}">${icon(sp.icon, 19)}</button>`).join('')}</div>`;
   h += `<button class="sbk" data-act="nmenu" title="New" aria-label="New tab, folder or Space">${icon('plus', 18)}</button>`;
   put($('#strip'), 'strip', h);
@@ -417,6 +472,7 @@ function render(s) {
   S = s;
   document.body.classList.toggle('mac', isMac);
   document.body.classList.toggle('full', !!(S && S.full));
+  document.body.classList.toggle('notoolbar', S.ui.toolbar === false);
   if (S && S.rt && S.rt.splitDragging === false && splitDrag) {
     splitDrag = false;
     document.body.classList.remove('split-dragging');
@@ -447,7 +503,17 @@ async function openPop(id) {
     Object.assign(el.style, S.ui.sidebar === 'icons' ? { left: '60px', bottom: '12px' } : { left: '12px', bottom: '54px' });
   }
   if (id === 'moreMenu') {
-    Object.assign(el.style, { right: '12px', top: ((S && S.frame && S.frame.barH) || 46) + 'px', left: 'auto', bottom: 'auto' });
+    if (S && S.ui && S.ui.toolbar === false) {
+      if (S.ui.sidebar === 'hidden' && !(S.rt && S.rt.revealSide)) {
+        Object.assign(el.style, { left: (isMac && !S.full ? 84 : 18) + 'px', top: '48px', right: 'auto', bottom: 'auto' });
+      } else if (S.ui.sidebar === 'icons') {
+        Object.assign(el.style, { left: '64px', bottom: '12px', right: 'auto', top: 'auto' });
+      } else {
+        Object.assign(el.style, { left: '12px', bottom: '126px', right: 'auto', top: 'auto' });
+      }
+    } else {
+      Object.assign(el.style, { right: '12px', top: ((S && S.frame && S.frame.barH) || 46) + 'px', left: 'auto', bottom: 'auto' });
+    }
   }
   if (id === 'inspoMenu') {
     Object.assign(el.style, { left: '50%', top: '50%', right: 'auto', bottom: 'auto', transform: 'translate(-50%, -50%)' });
@@ -521,10 +587,12 @@ function renderInspoMenu() {
 }
 function renderMoreMenu() {
   const z = (S && S.page && S.page.zoom) || 100;
+  const noBar = S && S.ui && S.ui.toolbar === false;
   const r = (a, ic, b, k) => `<button class="mrow simple" data-act="${a}"><span class="ic">${icon(ic, 16)}</span><span><b>${b}</b></span>${k ? `<kbd>${k}</kbd>` : ''}</button>`;
   $('#moreMenu').innerHTML = `<div class="zoom-row"><span class="ic">${icon('search', 15)}</span><b>Zoom</b>
     <div class="zoom-ctrls"><button class="zbtn" data-act="zoomOut" title="Zoom out (⌘-)">−</button><button class="zval" data-act="zoomReset" title="Reset zoom (⌘0)">${z}%</button><button class="zbtn" data-act="zoomIn" title="Zoom in (⌘+)">+</button></div>
     <button class="zbtn" data-act="fullscreen" title="Toggle fullscreen">${icon('split', 14)}</button></div><hr>` +
+    r('toggleToolbar', 'sidebar', noBar ? 'Show Top Toolbar' : 'Hide Top Toolbar', isMac ? '⌥⌘B' : 'Alt+Ctrl+B') +
     r('findOpen', 'search', 'Find in page…', isMac ? '⌘F' : 'Ctrl+F') +
     r('print', 'camera', 'Print…', isMac ? '⌘P' : 'Ctrl+P') +
     r('devtools', 'code', 'Developer Tools', isMac ? '⌥⌘I' : 'F12') + '<hr>' +
@@ -668,6 +736,7 @@ document.addEventListener('click', (e) => {
     case 'print': closePop(); act('print'); break;
     case 'findOpen': closePop(); act('findOpen'); break;
     case 'devtools': closePop(); act('devtools'); break;
+    case 'toggleToolbar': act('ui', { toolbar: S.ui.toolbar === false }); closePop(); break;
     case 'back': act('back'); break;
     case 'forward': act('forward'); break;
     case 'reload': act('reload'); break;
