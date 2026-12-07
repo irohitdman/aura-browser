@@ -243,9 +243,10 @@ class Browser {
       const b = this.win.getContentBounds();
       const inside = p.x >= b.x - 2 && p.x <= b.x + b.width && p.y >= b.y - 2 && p.y <= b.y + b.height;
       const x = p.x - b.x;
+      const revealW = this.d.ui.toolbar === false ? 386 : SIDEBAR_W;
       let side = this.rt.revealSide;
       if (inside && x <= 6) { side = true; leftAt = 0; }
-      else if (side && (x > SIDEBAR_W + 24 || !inside)) { if (!leftAt) leftAt = Date.now(); if (Date.now() - leftAt > 220) side = false; }
+      else if (side && (x > revealW + 24 || !inside)) { if (!leftAt) leftAt = Date.now(); if (Date.now() - leftAt > 220) side = false; }
       else leftAt = 0;
       if (this.rt.overlay) return;
       if (side !== this.rt.revealSide) {
