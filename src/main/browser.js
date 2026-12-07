@@ -256,11 +256,14 @@ class Browser {
             try { this.rt.still = (await t.view.webContents.capturePage()).toDataURL(); } catch (e) { this.rt.still = null; }
             capturing = false;
           }
-        } else if (!side) {
-          this.rt.still = null;
+          this.rt.revealSide = true;
+          this.push(true);
+          setTimeout(() => { if (this.rt.revealSide) this.layout(); }, 35);
+        } else {
+          if (!side) this.rt.still = null;
+          this.rt.revealSide = side;
+          this.layout();
         }
-        this.rt.revealSide = side;
-        this.layout();
       }
     }, 70);
   }
