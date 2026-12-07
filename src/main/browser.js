@@ -182,7 +182,7 @@ class Browser {
   frame() {
     const [W, H] = this.win.getContentSize();
     const ui = this.d.ui;
-    const sideW = ui.sidebar === 'full' ? SIDEBAR_W : ui.sidebar === 'icons' ? STRIP_W : (this.rt.revealSide ? SIDEBAR_W : 0);
+    const sideW = ui.sidebar === 'full' ? SIDEBAR_W : ui.sidebar === 'icons' ? STRIP_W : 0;
     const barH = (this.rt.htmlFull || ui.toolbar === false) ? 0 : BAR_H;
     const panelW = ui.panel ? PANEL_W : 0;
     const sp = this.sp();
@@ -213,7 +213,7 @@ class Browser {
     };
     for (const [id, t] of this.tabs) {
       let rect = null;
-      if (!this.rt.overlay) {
+      if (!this.rt.overlay && !this.rt.revealSide) {
         if (split && id === split[0]) rect = f.left;
         else if (split && id === split[1]) rect = f.right;
         else if (!split && cur && id === cur.id) rect = f.left;
@@ -232,11 +232,11 @@ class Browser {
     clearInterval(this.edgeTimer);
     this.edgeTimer = null;
     if (this.d.ui.sidebar !== 'hidden') {
-      if (this.rt.revealSide) { this.rt.revealSide = false; this.layout(); }
+      if (this.rt.revealSide) { this.rt.revealSide = false; if (!this.rt.overlay) this.rt.still = null; this.layout(); }
       return;
     }
     let leftAt = 0;
-    this.edgeTimer = setInterval(() => {
+    this.edgeTimer = setInterval(async () => {
       if (!this.win || !this.win.isFocused()) return;
       if (this.d.ui.sidebar !== 'hidden') { this.syncEdgeWatch(); return; }
       const p = screen.getCursorScreenPoint();
@@ -249,6 +249,14 @@ class Browser {
       else leftAt = 0;
       if (this.rt.overlay) return;
       if (side !== this.rt.revealSide) {
+        if (side) {
+          const t = this.currentTab();
+          if (t && !t.view.webContents.isDestroyed()) {
+            try { this.rt.still = (await t.view.webContents.capturePage()).toDataURL(); } catch (e) { this.rt.still = null; }
+          }
+        } else {
+          this.rt.still = null;
+        }
         this.rt.revealSide = side;
         this.layout();
       }
