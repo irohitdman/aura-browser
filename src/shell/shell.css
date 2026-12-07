@@ -66,9 +66,12 @@ kbd { font: 500 11.5px var(--ui); color: var(--mute); }
 .row, .pin, .frow, .spi, .tkey, .sbk, .newt, .well { cursor: pointer; }
 
 /* ---------- sidebar ---------- */
-#side { position: absolute; left: 0; top: 0; bottom: 0; width: 252px; display: flex; flex-direction: column; gap: 10px; padding: 0 10px 10px 12px; transition: opacity .3s ease, transform .42s var(--ease); }
-#side.reveal { z-index: 12; background: var(--body); border-right: 1px solid var(--line); box-shadow: 12px 0 40px rgba(0,0,0,.55); }
-#side.off { opacity: 0; pointer-events: none; transform: translateX(-12px); }
+#side { position: absolute; left: 0; top: 0; bottom: 0; width: 252px; display: flex; flex-direction: column; gap: 10px; padding: 0 10px 10px 12px; transition: opacity .26s ease, transform .34s var(--ease); }
+#side.reveal { z-index: 12; left: 10px; top: 42px; bottom: 10px; width: 252px; padding: 8px 10px 10px 10px; border-radius: 14px; background: color-mix(in srgb, var(--plate) 88%, transparent); -webkit-backdrop-filter: blur(28px) saturate(1.4); backdrop-filter: blur(28px) saturate(1.4); border: 1px solid rgba(255,255,255,.1); box-shadow: 0 22px 60px rgba(0,0,0,.62), inset 0 1px 0 rgba(255,255,255,.06); }
+body.notoolbar #side.reveal { top: 10px; }
+body.mac:not(.full) #side.reveal .stop { padding-left: 4px; }
+.lightmode #side.reveal { background: color-mix(in srgb, var(--plate) 90%, transparent); border-color: rgba(0,0,0,.1); box-shadow: 0 20px 54px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.6); }
+#side.off { opacity: 0; pointer-events: none; transform: translateX(-16px); }
 .stop { height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex: none; padding-left: 4px; margin: 0 -2px 0 0; transition: padding-left .24s var(--ease); }
 .stop-drag { flex: 1; height: 100%; min-width: 12px; }
 body.mac:not(.full) .stop { padding-left: 72px; }
