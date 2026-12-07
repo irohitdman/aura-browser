@@ -2,7 +2,7 @@
 /* global A, esc, icon, $, isMac, ago */
 const SECTIONS = [['general', 'General'], ['ai', 'Aura AI'], ['spaces', 'Spaces'], ['history', 'History'], ['passwords', 'Passwords'], ['extensions', 'Extensions'], ['privacy', 'Privacy'], ['shortcuts', 'Shortcuts'], ['feedback', 'Help & Feedback'], ['about', 'About Aura']];
 const AI_DEFAULTS = {
-  gemini: { model: 'gemini-3.8-flash', models: ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.1-pro-preview', 'gemini-3-pro-preview'], keyUrl: 'https://aistudio.google.com/apikey', label: 'Google AI Studio' },
+  gemini: { model: 'gemini-3-flash-preview', models: ['gemini-3-flash-preview', 'gemini-flash-lite-latest', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.1-pro-preview'], keyUrl: 'https://aistudio.google.com/apikey', label: 'Google AI Studio' },
   openai: { model: 'gpt-6.2-sol', models: ['gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.1-terra', 'gpt-6-luna'], keyUrl: 'https://platform.openai.com/api-keys', label: 'OpenAI Platform' },
   anthropic: { model: 'claude-sonnet-5-5', models: ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5', 'claude-fable-5-2'], keyUrl: 'https://console.anthropic.com/settings/keys', label: 'Anthropic Console' }
 };
@@ -244,11 +244,23 @@ document.addEventListener('click', async (e) => {
   if (a.dataset.act === 'aiToggleKey') { aiShowKey = !aiShowKey; draw(); }
   if (a.dataset.act === 'aiRefreshModels') { fetchAiModels(); return; }
   if (a.dataset.act === 'aiSave') {
+    if (aiDraft) {
+      if ($('#aiProv')) aiDraft.provider = $('#aiProv').value;
+      if ($('#aiModel')) aiDraft.model = $('#aiModel').value;
+      if ($('#aiKey')) aiDraft.apiKey = $('#aiKey').value;
+      if ($('#aiLang')) aiDraft.translateTo = $('#aiLang').value;
+    }
     await A.call('settings:set', { settings: { ai: aiDraft } });
     aiMsg = { err: false, text: 'AI settings saved.' };
     await load();
   }
   if (a.dataset.act === 'aiTest') {
+    if (aiDraft) {
+      if ($('#aiProv')) aiDraft.provider = $('#aiProv').value;
+      if ($('#aiModel')) aiDraft.model = $('#aiModel').value;
+      if ($('#aiKey')) aiDraft.apiKey = $('#aiKey').value;
+      if ($('#aiLang')) aiDraft.translateTo = $('#aiLang').value;
+    }
     aiBusy = true; aiMsg = null; draw();
     await A.call('settings:set', { settings: { ai: aiDraft } });
     const r = await A.call('ai:test', { ai: aiDraft });

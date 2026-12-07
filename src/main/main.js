@@ -498,7 +498,12 @@ function wireIpc() {
       }
       case 'ai:test': {
         const ai = Object.assign({}, B.d.settings.ai, a.ai || {});
-        return askAi({ provider: ai.provider, model: ai.model, apiKey: ai.apiKey, prompt: 'Reply with OK in two words.' });
+        try {
+          const reply = await askAi({ provider: ai.provider, model: ai.model, apiKey: ai.apiKey, prompt: 'Reply with OK in two words.' });
+          return { ok: true, model: ai.model || '', reply };
+        } catch (err) {
+          return { ok: false, error: err && err.message ? err.message : 'Connection test failed.' };
+        }
       }
       case 'ai:models': {
         const ai = Object.assign({}, B.d.settings.ai, a.ai || {});

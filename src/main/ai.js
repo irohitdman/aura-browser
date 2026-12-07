@@ -1,13 +1,13 @@
 // Provider-agnostic LLM client for Aura Farming, selection actions, and Taste synthesis.
 
 const DEFAULT_MODELS = {
-  gemini: 'gemini-3.8-flash',
+  gemini: 'gemini-3-flash-preview',
   openai: 'gpt-6.2-sol',
   anthropic: 'claude-sonnet-5-5'
 };
 
 const PROVIDER_MODELS = {
-  gemini: ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.1-pro-preview', 'gemini-3-pro-preview'],
+  gemini: ['gemini-3-flash-preview', 'gemini-flash-lite-latest', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.1-pro-preview'],
   openai: ['gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.1-terra', 'gpt-6-luna'],
   anthropic: ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5', 'claude-fable-5-2']
 };
