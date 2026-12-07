@@ -431,8 +431,8 @@ function renderPanel() {
 function layout() {
   const f = S.frame;
   const ui = S.ui;
-  const isReveal = ui.sidebar === 'hidden' && !!S.rt.revealSide;
-  const sideShown = ui.sidebar === 'full' || isReveal;
+  const isReveal = ui.sidebar === 'hidden' && !!S.rt.revealSide && ui.toolbar === false;
+  const sideShown = ui.sidebar === 'full' || (ui.sidebar === 'hidden' && !!S.rt.revealSide);
   $('#side').classList.toggle('off', !sideShown);
   $('#side').classList.toggle('reveal', isReveal);
   $('#strip').classList.toggle('off', ui.sidebar !== 'icons');

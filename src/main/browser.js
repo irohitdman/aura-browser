@@ -182,7 +182,7 @@ class Browser {
   frame() {
     const [W, H] = this.win.getContentSize();
     const ui = this.d.ui;
-    const sideW = ui.sidebar === 'full' ? SIDEBAR_W : ui.sidebar === 'icons' ? STRIP_W : 0;
+    const sideW = ui.sidebar === 'full' ? SIDEBAR_W : ui.sidebar === 'icons' ? STRIP_W : (this.rt.revealSide && ui.toolbar !== false ? SIDEBAR_W : 0);
     const barH = (this.rt.htmlFull || ui.toolbar === false) ? 0 : BAR_H;
     const panelW = ui.panel ? PANEL_W : 0;
     const sp = this.sp();
@@ -213,7 +213,7 @@ class Browser {
     };
     for (const [id, t] of this.tabs) {
       let rect = null;
-      if (!this.rt.overlay && !this.rt.revealSide) {
+      if (!this.rt.overlay && !(this.rt.revealSide && this.d.ui.toolbar === false)) {
         if (split && id === split[0]) rect = f.left;
         else if (split && id === split[1]) rect = f.right;
         else if (!split && cur && id === cur.id) rect = f.left;
@@ -249,12 +249,12 @@ class Browser {
       else leftAt = 0;
       if (this.rt.overlay) return;
       if (side !== this.rt.revealSide) {
-        if (side) {
+        if (side && this.d.ui.toolbar === false) {
           const t = this.currentTab();
           if (t && !t.view.webContents.isDestroyed()) {
             try { this.rt.still = (await t.view.webContents.capturePage()).toDataURL(); } catch (e) { this.rt.still = null; }
           }
-        } else {
+        } else if (!side) {
           this.rt.still = null;
         }
         this.rt.revealSide = side;
