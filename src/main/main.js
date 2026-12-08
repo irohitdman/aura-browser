@@ -33,6 +33,7 @@ function focusOrOpenWindow() {
   if (B.win.isMinimized()) B.win.restore();
   if (!B.win.isVisible()) B.win.show();
   B.win.focus();
+  B.layout(true);
 }
 
 if (!app.requestSingleInstanceLock()) app.quit();

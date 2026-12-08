@@ -140,7 +140,7 @@ class Browser {
         const ext = path.extname(file);
         const type = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json' }[ext] || 'application/octet-stream';
         const headers = { 'content-type': type, 'cache-control': 'no-cache' };
-        if (ext === '.html') headers['content-security-policy'] = "default-src 'self'; img-src * data: blob: aura:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'";
+        if (ext === '.html') headers['content-security-policy'] = "default-src 'self'; img-src * data: blob: aura:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self' 'unsafe-inline'";
         return new Response(body, { headers });
       } catch (e) {
         return new Response('Not found', { status: 404 });
@@ -174,7 +174,6 @@ class Browser {
     });
     this.shell.setBackgroundColor(t.body);
     this.win.contentView.addChildView(this.shell);
-    this.shell.webContents.loadFile(path.join(SRC, 'shell', 'index.html'));
     let shown = false;
     const ensureShown = () => {
       if (shown || !this.win) return;
@@ -182,9 +181,11 @@ class Browser {
       this.push(true);
       this.win.show();
       this.win.focus();
+      this.layout(true);
     };
     this.shell.webContents.once('did-finish-load', ensureShown);
     this.shell.webContents.once('did-fail-load', ensureShown);
+    this.shell.webContents.loadFile(path.join(SRC, 'shell', 'index.html'));
     setTimeout(ensureShown, 1200);
     if (process.argv.includes('--dev')) this.shell.webContents.openDevTools({ mode: 'detach' });
 
@@ -201,8 +202,10 @@ class Browser {
     };
     this.win.on('resize', () => { this.layout(false); saveBounds(); });
     this.win.on('move', saveBounds);
-    this.win.on('enter-full-screen', () => this.layout());
-    this.win.on('leave-full-screen', () => this.layout());
+    this.win.on('show', () => this.layout(true));
+    this.win.on('restore', () => this.layout(true));
+    this.win.on('enter-full-screen', () => this.layout(true));
+    this.win.on('leave-full-screen', () => this.layout(true));
     this.win.on('focus', () => { this.pip.exitOnFocus(); this.push(); });
     this.win.on('blur', () => {
       setTimeout(() => {
