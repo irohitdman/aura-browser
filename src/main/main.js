@@ -52,7 +52,7 @@ app.whenReady().then(() => {
   wireIpc();
   B.open();
   pending.splice(0).forEach(u => B.newTab({ url: u }));
-  if (process.env.AURA_DRIVE) startDriver(process.env.AURA_DRIVE);
+  if (!app.isPackaged && process.env.NODE_ENV === 'development' && process.env.AURA_DRIVE) startDriver(process.env.AURA_DRIVE);
   nativeTheme.on('updated', () => { if (B.d.ui.theme === 'system') { B.push(); B.broadcastInternal('theme'); } });
   app.on('activate', () => { if (!B.win) B.open(); });
 });
@@ -78,7 +78,10 @@ function buildMenu() {
     ] },
     { label: 'File', submenu: [
       { label: 'New Tab', accelerator: 'CmdOrCtrl+T', click: go(() => B.newTab()) },
-      { label: 'New Window', accelerator: 'CmdOrCtrl+N', click: go(() => B.newTab()) },
+      { label: 'New Window', accelerator: 'CmdOrCtrl+N', click: () => {
+        const win = new Browser({ state: B.state, library: B.library, history: B.history, downloads: B.downloads, passwords: B.passwords });
+        win.open();
+      } },
       { label: 'New Space', accelerator: 'CmdOrCtrl+Shift+N', click: go(() => shellCmd('newspace')) },
       { label: 'New Folder', click: go(() => B.folderCreate()) },
       { label: 'Open Location…', accelerator: 'CmdOrCtrl+L', click: go(() => shellCmd('address')) },
@@ -257,24 +260,17 @@ function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } c
 
 async function verifyMacUser(reason = 'reveal saved password') {
   if (process.platform !== 'darwin') return true;
+  const cleanReason = String(reason || 'authenticate').replace(/[\r\n]/g, ' ').slice(0, 120);
   try {
     if (systemPreferences.canPromptTouchID && systemPreferences.canPromptTouchID()) {
-      await systemPreferences.promptTouchID(reason);
+      await systemPreferences.promptTouchID(cleanReason);
       return true;
     }
   } catch (_) {
     return false;
   }
   return new Promise((resolve) => {
-    const script = 'display dialog "Aura needs your macOS password to ' + reason.replace(/"/g, '\\"') + '." default answer "" with hidden answer with title "Aura Security"';
-    execFile('osascript', ['-e', script], (err, stdout) => {
-      if (err) return resolve(false);
-      const m = String(stdout || '').match(/text returned:(.*)/);
-      const pw = m ? m[1].trim() : '';
-      if (!pw) return resolve(false);
-      const user = process.env.USER || '';
-      execFile('/usr/bin/dscl', ['/Local/Default', '-authonly', user, pw], (authErr) => resolve(!authErr));
-    });
+    execFile('osascript', ['-e', 'do shell script "true" with administrator privileges'], (err) => resolve(!err));
   });
 }
 
@@ -283,7 +279,7 @@ function wireIpc() {
   const fromShell = (e) => B && B.shell && e.sender === B.shell.webContents;
   const fromInternal = (e) => { try { return new URL(e.senderFrame.url).protocol === 'aura:'; } catch (_) { return false; } };
 
-  ipcMain.handle('pip', (_e, action) => (B && B.pip ? B.pip.control(action) : null));
+  ipcMain.handle('pip', (e, action) => (B && B.pip && B.pip.pipWin && !B.pip.pipWin.isDestroyed() && e.sender === B.pip.pipWin.webContents ? B.pip.control(action) : null));
   ipcMain.handle('shell', async (e, type, a = {}) => {
     if (!fromShell(e)) return null;
     const wcx = B.wc();
@@ -502,7 +498,7 @@ function wireIpc() {
           Object.assign(B.d.ui, a.ui);
           if (B.d.ui.toolbar === false && B.d.ui.sidebar === 'icons') B.d.ui.sidebar = 'full';
         }
-        B.state.save(); B.layout(); if (a.ui && (a.ui.theme || a.ui.textSize)) B.broadcastInternal('theme');
+        B.state.save(); B.layout(); if (a.ui && (a.ui.sidebar !== undefined || a.ui.toolbar !== undefined)) B.syncEdgeWatch(); if (a.ui && (a.ui.theme || a.ui.textSize)) B.broadcastInternal('theme');
         return true;
       }
       case 'ai:test': {
@@ -543,7 +539,7 @@ function wireIpc() {
         if (!fs.existsSync(path.join(p, 'manifest.json'))) return { error: 'That folder has no manifest.json.' };
         if (!B.d.settings.extensions.includes(p)) B.d.settings.extensions.push(p);
         B.state.save();
-        for (const ses of B.sessions.values()) { const api = ses.extensions || ses; await api.loadExtension(p, { allowFileAccess: true }).catch(() => {}); }
+        for (const ses of B.sessions.values()) { const api = ses.extensions || ses; await api.loadExtension(p, { allowFileAccess: false }).catch(() => {}); }
         return { ok: true };
       }
       case 'ext:install': {
@@ -570,7 +566,7 @@ function wireIpc() {
           let loadError = null;
           for (const ses of B.sessions.values()) {
             const api = ses.extensions || ses;
-            try { await api.loadExtension(res.path, { allowFileAccess: true }); } catch (e) { loadError = e.message; }
+            try { await api.loadExtension(res.path, { allowFileAccess: false }); } catch (e) { loadError = e.message; }
           }
           return { ok: true, ...res, loadError };
         } catch (e) {
@@ -598,9 +594,10 @@ function wireIpc() {
     }
   });
 
-  // Web pages: only the password bridge, keyed by the frame's real origin.
+  // Web pages: only the password bridge, keyed by the top frame's real origin.
   ipcMain.handle('web:pw-get', (e) => {
-    const origin = e.senderFrame && e.senderFrame.origin;
+    if (!e.senderFrame || e.senderFrame !== e.sender.mainFrame) return [];
+    const origin = e.senderFrame.origin;
     if (!origin || !/^https:/.test(origin)) return [];
     return B.passwords.forOrigin(origin);
   });
@@ -631,12 +628,13 @@ function runAction(action) {
     if (v === 'split') return B.toggleSplit();
     if (v === 'newfolder') return B.folderCreate();
     if (v === 'default') return makeDefault();
-    if (v === 'newspace' || v === 'cmd' || v === 'saveMenu') return shellCmd(v);
+    if (v === 'newspace' || v === 'cmd' || v === 'saveMenu' || v === 'inspoMenu') return shellCmd(v);
   }
 }
 
 // Development only: run steps written to a file, so the app can be tested headless.
 function startDriver(file) {
+  if (app.isPackaged || process.env.NODE_ENV !== 'development') return;
   global.B = B; global.runAction = runAction; global.shellCmd = shellCmd; global.openInternal = openInternal;
   let pos = 0;
   setInterval(async () => {

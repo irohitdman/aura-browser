@@ -94,14 +94,35 @@ function findManifestRoot(dir) {
   return null;
 }
 
+function assertSafeTree(rootDir) {
+  const realRoot = path.resolve(rootDir);
+  const walk = (dir) => {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, ent.name);
+      const st = fs.lstatSync(full);
+      if (st.isSymbolicLink()) throw new Error('Extension archive contains unsupported symlinks.');
+      if (!path.resolve(full).startsWith(realRoot + path.sep)) throw new Error('Extension archive contains unsafe path.');
+      if (st.isDirectory()) walk(full);
+    }
+  };
+  walk(realRoot);
+}
+
 async function extractZipToDir(zipBuf, destDir) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aura-ext-'));
   const tmpZip = path.join(tmpDir, 'ext.zip');
   const stageDir = path.join(tmpDir, 'out');
   try {
     fs.writeFileSync(tmpZip, zipBuf);
+    const { stdout } = await execFileAsync('unzip', ['-Z1', tmpZip]);
+    for (const entry of String(stdout || '').split(/\r?\n/).filter(Boolean)) {
+      if (entry.startsWith('/') || entry.startsWith('\\') || /^[a-zA-Z]:/.test(entry) || entry.split(/[/\\]/).includes('..')) {
+        throw new Error(`Unsafe archive entry path: ${entry}`);
+      }
+    }
     fs.mkdirSync(stageDir, { recursive: true });
     await execFileAsync('unzip', ['-oq', tmpZip, '-d', stageDir]);
+    assertSafeTree(stageDir);
 
     const manifestRoot = findManifestRoot(stageDir);
     if (!manifestRoot) {

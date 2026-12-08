@@ -21,7 +21,7 @@ if (location.protocol === 'aura:') {
   };
   let lastUser = '';
   const offer = (pw) => {
-    if (!pw || !pw.value || pw.value.length < 3 || /new-password/.test(pw.autocomplete || '') && false) return;
+    if (!pw || !pw.value || pw.value.length < 3 || /new-password/.test(pw.autocomplete || '')) return;
     const u = userField(pw);
     const username = (u && u.value) || lastUser || '';
     ipcRenderer.send('web:pw-offer', { username, password: pw.value });
@@ -56,10 +56,16 @@ if (location.protocol === 'aura:') {
     if (!pw.value) setVal(pw, c.password);
     filled = true;
   };
-  addEventListener('DOMContentLoaded', () => {
-    setTimeout(tryFill, 300);
-    new MutationObserver(() => { if (!filled) { clearTimeout(window.__auraFill); window.__auraFill = setTimeout(tryFill, 250); } }).observe(document.documentElement, { childList: true, subtree: true });
-  });
+  const onFieldGesture = (e) => {
+    if (filled || !e.isTrusted || location.protocol !== 'https:') return;
+    const t = e.target;
+    if (!t || t.tagName !== 'INPUT') return;
+    const pw = findPw()[0];
+    if (!pw) return;
+    if (t === pw || t === userField(pw)) tryFill();
+  };
+  document.addEventListener('focusin', onFieldGesture, true);
+  document.addEventListener('click', onFieldGesture, true);
 
   // ---- Floating selection toolbar: Explain / Summarize / Translate ----
   let selPill = null, selText = '';

@@ -2,14 +2,14 @@
 
 const DEFAULT_MODELS = {
   gemini: 'gemini-3-flash-preview',
-  openai: 'gpt-6.2-sol',
-  anthropic: 'claude-sonnet-5-5'
+  openai: 'gpt-4o-mini',
+  anthropic: 'claude-sonnet-4-20250514'
 };
 
 const PROVIDER_MODELS = {
-  gemini: ['gemini-3-flash-preview', 'gemini-flash-lite-latest', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.1-pro-preview'],
-  openai: ['gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.1-terra', 'gpt-6-luna'],
-  anthropic: ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5', 'claude-fable-5-2']
+  gemini: ['gemini-3-flash-preview', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-pro'],
+  openai: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini', 'o3-mini'],
+  anthropic: ['claude-sonnet-4-20250514', 'claude-3-7-sonnet-20250219', 'claude-3-5-haiku-20241022']
 };
 
 /**
@@ -24,7 +24,9 @@ async function listModels({ provider = 'gemini', apiKey, fetchImpl = globalThis.
   try {
     let ids = [];
     if (prov === 'gemini') {
-      const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+      const res = await fetchImpl('https://generativelanguage.googleapis.com/v1beta/models', {
+        headers: { 'x-goog-api-key': key }
+      });
       const data = await res.json();
       if (res.ok && Array.isArray(data.models)) {
         ids = data.models
@@ -64,7 +66,7 @@ async function listModels({ provider = 'gemini', apiKey, fetchImpl = globalThis.
 function isTransientAiError(err) {
   if (!err) return false;
   if (err.status === 429 || err.status === 503 || err.status === 529) return true;
-  return /high demand|overloaded|temporarily|rate limit|not found|unavailable|resource exhausted/i.test(err.message || '');
+  return /high demand|overloaded|temporarily|rate limit|unavailable|resource exhausted/i.test(err.message || '');
 }
 
 function makeHttpError(message, status) {

@@ -52,30 +52,37 @@ class Browser {
 
   setupSession(ses) {
     ses.setUserAgent(app.userAgentFallback);
-    ses.setPermissionRequestHandler((_wc, perm, cb) => {
-      cb(['media', 'mediaKeySystem', 'fullscreen', 'clipboard-read', 'clipboard-sanitized-write'].includes(perm));
+    ses.setPermissionRequestHandler(async (wc, perm, cb, details) => {
+      if (perm === 'fullscreen' || perm === 'clipboard-sanitized-write') return cb(true);
+      if (!['media', 'mediaKeySystem', 'clipboard-read'].includes(perm)) return cb(false);
+      let origin = '';
+      try { origin = new URL((details && details.requestingUrl) || wc.getURL()).origin; } catch (_) {}
+      if (!origin || !/^https:/i.test(origin)) return cb(false);
+      this.d.settings.permissions = this.d.settings.permissions || {};
+      const key = `${origin}:${perm}`;
+      if (typeof this.d.settings.permissions[key] === 'boolean') return cb(this.d.settings.permissions[key]);
+      const label = perm === 'clipboard-read' ? 'read your clipboard' : 'use your camera/microphone';
+      const { response } = await dialog.showMessageBox(this.win, {
+        type: 'question',
+        buttons: ['Deny', 'Allow'],
+        defaultId: 0,
+        cancelId: 0,
+        title: 'Permission Request',
+        message: `${new URL(origin).hostname} wants to ${label}.`
+      });
+      const allow = response === 1;
+      this.d.settings.permissions[key] = allow;
+      this.state.save();
+      cb(allow);
     });
     this.protocolHandler(ses);
-    ses.webRequest.onHeadersReceived({ urls: ['https://abduzeedo.com/*', 'https://*.abduzeedo.com/*'] }, (details, cb) => {
-      const topUrl = (details.webContents && details.webContents.getURL()) || '';
-      if (!/^aura:\/\//i.test(topUrl)) return cb({ responseHeaders: details.responseHeaders });
-      const headers = Object.assign({}, details.responseHeaders);
-      for (const k of Object.keys(headers)) {
-        const lk = k.toLowerCase();
-        if (lk === 'x-frame-options') delete headers[k];
-        if (lk === 'content-security-policy') {
-          headers[k] = headers[k].map(v => String(v).replace(/frame-ancestors[^;]*(;|$)/gi, '')).filter(Boolean);
-          if (!headers[k].length) delete headers[k];
-        }
-      }
-      cb({ responseHeaders: headers });
-    });
     ses.on('will-download', (_e, item) => {
-      const dir = app.getPath('downloads');
-      let name = item.getFilename();
-      let target = path.join(dir, name);
-      const ext = path.extname(name), base = path.basename(name, ext);
-      for (let i = 1; fs.existsSync(target) && i < 500; i++) target = path.join(dir, `${base} (${i})${ext}`);
+      const dir = path.resolve(app.getPath('downloads'));
+      const rawName = path.basename(item.getFilename() || 'download').replace(/[/\\]/g, '_') || 'download';
+      let target = path.resolve(dir, rawName);
+      const ext = path.extname(rawName), base = path.basename(rawName, ext);
+      for (let i = 1; fs.existsSync(target) && i < 500; i++) target = path.resolve(dir, `${base} (${i})${ext}`);
+      if (!target.startsWith(dir + path.sep)) return item.cancel();
       item.setSavePath(target);
       this.rt.downloadsActive++;
       const rec = this.downloads.track(item, (r, done) => {
@@ -94,29 +101,47 @@ class Browser {
     // Extensions the person added in Settings (unpacked Chrome extensions).
     for (const p of this.d.settings.extensions || []) {
       const api = ses.extensions || ses;
-      api.loadExtension(p, { allowFileAccess: true }).catch(e => console.warn('extension failed', p, e.message));
+      api.loadExtension(p, { allowFileAccess: false }).catch(e => console.warn('extension failed', p, e.message));
     }
   }
 
   protocolHandler(ses) {
     if (ses.protocol.isProtocolHandled('aura')) return;
+    const PAGES_DIR = path.resolve(SRC, 'pages');
+    const ASSETS_DIR = path.resolve(ROOT, 'assets');
+    const FONTS_DIR = path.resolve(ROOT, 'assets', 'fonts');
+    const LIB_DIR = path.resolve(this.library.root);
     ses.protocol.handle('aura', (req) => {
       const u = new URL(req.url);
-      let file;
+      let file, allowedRoot;
       const p = decodeURIComponent(u.pathname);
-      if (p === '/' || p === '') file = path.join(SRC, 'pages', (u.host === 'newtab' ? 'daily' : INTERNAL_TITLES[u.host] ? u.host : 'error') + '.html');
-      else if (p.startsWith('/fonts/')) file = path.join(ROOT, 'assets', 'fonts', path.basename(p));
-      else if (p.startsWith('/assets/')) file = path.join(ROOT, 'assets', path.basename(p));
-      else if (p.startsWith('/shot/')) {
+      if (p.split(/[/\\]/).includes('..')) return new Response('no', { status: 403 });
+      if (p === '/' || p === '') {
+        allowedRoot = PAGES_DIR;
+        file = path.resolve(PAGES_DIR, (u.host === 'newtab' ? 'daily' : INTERNAL_TITLES[u.host] ? u.host : 'error') + '.html');
+      } else if (p.startsWith('/fonts/')) {
+        allowedRoot = FONTS_DIR;
+        file = path.resolve(FONTS_DIR, path.basename(p));
+      } else if (p.startsWith('/assets/')) {
+        allowedRoot = ASSETS_DIR;
+        file = path.resolve(ASSETS_DIR, path.basename(p));
+      } else if (p.startsWith('/shot/')) {
         const [, , id, name] = p.split('/');
         if (!/^[a-z0-9]+$/i.test(id) || !/^(shot\.png|thumb\.jpg)$/.test(name)) return new Response('no', { status: 404 });
-        file = this.library.file(id, name);
-      } else file = path.join(SRC, 'pages', path.normalize(p).replace(/^([/\\])+/, ''));
-      if (!file.startsWith(SRC) && !file.startsWith(ROOT) && !file.startsWith(this.library.root)) return new Response('no', { status: 403 });
+        allowedRoot = LIB_DIR;
+        file = path.resolve(this.library.file(id, name));
+      } else {
+        allowedRoot = PAGES_DIR;
+        file = path.resolve(PAGES_DIR, p.replace(/^([/\\])+/, ''));
+      }
+      if (!file.startsWith(allowedRoot + path.sep)) return new Response('no', { status: 403 });
       try {
         const body = fs.readFileSync(file);
-        const type = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json' }[path.extname(file)] || 'application/octet-stream';
-        return new Response(body, { headers: { 'content-type': type, 'cache-control': 'no-cache' } });
+        const ext = path.extname(file);
+        const type = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json' }[ext] || 'application/octet-stream';
+        const headers = { 'content-type': type, 'cache-control': 'no-cache' };
+        if (ext === '.html') headers['content-security-policy'] = "default-src 'self'; img-src * data: blob: aura:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'";
+        return new Response(body, { headers });
       } catch (e) {
         return new Response('Not found', { status: 404 });
       }
@@ -407,14 +432,6 @@ class Browser {
       this.push();
     };
     wc.on('did-navigate', nav);
-    wc.on('did-navigate-in-page', (e, url, isMain) => {
-      if (isMain) {
-        const it = item();
-        if (it) { it.url = url; this.state.save(); }
-        if (/^(https?|file):/.test(url)) setTimeout(() => this.readLook(t).catch(() => {}), 500);
-        this.push();
-      }
-    });
     const rearmPick = (delay) => {
       if (this.currentTab() === t && this.d.ui.panel && this.d.ui.panelMode !== 'aura') {
         setTimeout(() => {
@@ -424,13 +441,21 @@ class Browser {
         }, delay);
       }
     };
-    wc.on('dom-ready', () => {
-      this.rt.picking = false;
-      this.rt.pickedCode = null;
-      rearmPick(150);
+    wc.on('did-navigate-in-page', (_e, url, isMain) => {
+      if (isMain) {
+        const it = item();
+        if (it) { it.url = url; this.state.save(); }
+        if (/^(https?|file):/.test(url)) setTimeout(() => this.readLook(t).catch(() => {}), 500);
+        rearmPick(200);
+        this.push();
+      }
     });
-    wc.on('did-navigate-in-page', (_e, _url, isMain) => {
-      if (isMain) rearmPick(200);
+    wc.on('dom-ready', () => {
+      if (this.currentTab() === t) {
+        this.rt.picking = false;
+        this.rt.pickedCode = null;
+      }
+      rearmPick(150);
     });
     wc.on('did-finish-load', () => {
       const url = wc.getURL();
@@ -453,11 +478,22 @@ class Browser {
     wc.on('found-in-page', (_e, r) => { if (t.find) { t.find.matches = r.matches; t.find.active = r.activeMatchOrdinal; this.push(); } });
     wc.on('render-process-gone', () => { t.crashed = true; this.push(); });
     wc.on('enter-html-full-screen', () => { this.rt.htmlFull = true; this.preFull = { ...this.d.ui }; this.d.ui.sidebar = 'hidden'; this.d.ui.panel = false; this.layout(); });
-    wc.on('leave-html-full-screen', () => { this.rt.htmlFull = false; if (this.preFull) Object.assign(this.d.ui, this.preFull); this.layout(); });
+    wc.on('leave-html-full-screen', () => {
+      this.rt.htmlFull = false;
+      if (this.preFull) Object.assign(this.d.ui, this.preFull);
+      if (process.platform === 'darwin' && this.win) this.win.setWindowButtonVisibility(true);
+      this.layout();
+    });
     wc.setWindowOpenHandler(({ url, disposition, features }) => {
-      if (disposition === 'new-window' && features) {
+      if (disposition === 'new-window' && features && /^https?:/i.test(url)) {
         // Sign-in popups and the like keep their opener.
-        return { action: 'allow', overrideBrowserWindowOptions: { width: 520, height: 680, autoHideMenuBar: true, backgroundColor: '#FFFFFF' } };
+        return {
+          action: 'allow',
+          overrideBrowserWindowOptions: {
+            width: 520, height: 680, autoHideMenuBar: true, backgroundColor: '#FFFFFF',
+            webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
+          }
+        };
       }
       if (/^(https?|aura):/.test(url)) this.newTab({ url, after: t.id, background: disposition === 'background-tab' });
       return { action: 'deny' };
@@ -572,7 +608,10 @@ class Browser {
       splitSibling = sp.split.find(x => x !== id) || null;
       sp.split = null;
     }
-    if (t) { this.win.contentView.removeChildView(t.view); t.view.webContents.close(); this.tabs.delete(id); }
+    if (t) {
+      if (this.pip && this.pip.tab === t) this.pip.exitOnFocus();
+      this.win.contentView.removeChildView(t.view); t.view.webContents.close(); this.tabs.delete(id);
+    }
     if (l.where === 'today') {
       l.list.splice(l.index, 1);
       if (!/^aura:\/\/newtab/.test(l.item.url)) { this.d.closed.unshift({ ...l.item, space: l.space }); this.d.closed.length = Math.min(this.d.closed.length, 30); }
@@ -630,7 +669,10 @@ class Browser {
     const l = this.locate(id);
     if (!l || l.space === spaceId) return;
     const t = this.tabs.get(id);
-    if (t) { this.win.contentView.removeChildView(t.view); t.view.webContents.close(); this.tabs.delete(id); }
+    if (t) {
+      if (this.pip && this.pip.tab === t) this.pip.exitOnFocus();
+      this.win.contentView.removeChildView(t.view); t.view.webContents.close(); this.tabs.delete(id);
+    }
     l.list.splice(l.index, 1);
     this.sp(spaceId).today.push(l.item);
     if (this.sp(l.space).activeId === id) { this.sp(l.space).activeId = null; }
@@ -1149,7 +1191,7 @@ class Browser {
         loading: !!(ct && ct.loading), look: ct ? ct.look : null, find: ct ? ct.find : null,
         zoom: wc ? Math.round(Math.pow(1.2, wc.getZoomLevel()) * 100) : 100, crashed: !!(ct && ct.crashed),
         secure: /^https:/.test(cur.url),
-        savedLook: !!(wc && this.library.all().some(x => x.kind === 'look' && x.url === wc.getURL()))
+        savedLook: !!(wc && this.library.all().some(x => (x.kind === 'website' || x.kind === 'look') && x.url === wc.getURL()))
       } : null,
       icons: SPACE_ICONS, colours: Object.keys(SPACE_COLOURS), saves: this.library.all().length
     };

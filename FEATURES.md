@@ -67,7 +67,7 @@ Whenever you switch from Aura to another app (e.g., an editor or IDE) while medi
 
 - **This Page Inspector (`⌘I`)**: Extracts live color swatches, font families, border radii, and motion cues (`READ_LOOK`), links fonts to Google Fonts / Fonts In Use (`typefaces.js`), and exports CSS custom properties.
 - **Visual Library (`⌘⇧O`, `aura://library/`)**: Save full pages (`⌘S`), looks (`⌘⇧S`), typefaces (`⌥⌘T`), colors (`⌥⌘C`), or drag-selected areas (`⌘⇧A`) with natural-language search, PNG export, and trash/restore.
-- **Daily (`aura://newtab/`)**: Curated inspiration feed across Google Fonts, Awwwards, The FWA, and One Page Love.
+- **Daily (`aura://newtab/`)**: Clean new-tab launchpad with quick search/address input and the 13-site Orbital Inspiration Ring (`⇧⌘I`).
 - **Spaces (`⌃1–⌃4`, `⌘⇧N`)**: Separate browser profiles per Space with independent cookies, logins, tabs, and accent tint.
 - **Command Bar (`⌘K` / `⌘L`)**: Unified launcher for URLs, search, open tabs, saved Library items, history, and commands.
 - **Extensions & Security**: Unpacked folder + `.crx`/`.zip` Chrome extension installer, macOS Keychain-encrypted password manager with CSV import, History (`⌘Y`), and Downloads (`⌥⌘L`).
@@ -81,18 +81,19 @@ src/
   main/
     ai.js          Multi-provider LLM client (Gemini, OpenAI, Anthropic) + retry/fallback
     browser.js     Browser window, WebContentsView layout, Split View, edge reveal, PiP hooks
-    downloads.js   Download manager
-    extensions.js  CRX2/CRX3 & ZIP Chrome extension unpacker/installer
-    history.js     Local history store
+    daily.js       Daily inspiration cache service
+    extensions.js  CRX2/CRX3 & ZIP Chrome extension unpacker/installer with Zip Slip validation
+    extract.js     Page palette, typography, area, and element extraction scripts
     library.js     Visual Library persistence & search
-    main.js        Electron entry, menus, IPC handlers
-    passwords.js   macOS Keychain password storage & CSV import
+    main.js        Electron entry, menus, IPC handlers, macOS auth
     pip.js         Universal Video PiP + Floating Audio Mini-Player manager
+    records.js     History, Downloads, and macOS Keychain-encrypted Passwords
     split.js       Split View geometry & pane clamping
-    state.js       Persistent state defaults & repairState
+    state.js       Persistent state defaults, safeStorage API-key encryption & repairState
+    store.js       Debounced JSON file persistence
     theme.js       Dark/light/Space-tinted CSS token generator
     typefaces.js   Font family normalization & foundry metadata
-  pages/           Internal aura:// pages (Daily, Library, History, Downloads, Settings, Welcome, PiP)
+  pages/           Internal aura:// pages (Daily, Library, History, Downloads, Settings, Welcome, Error, PiP)
   preload/         Context-isolated IPC bridges (shell.js, web.js, pip.js)
   shell/           Browser chrome UI (index.html, shell.js, shell.css, icons.js)
 scripts/

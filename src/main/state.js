@@ -29,8 +29,7 @@ function defaults() {
       keepHistory: true,
       autoPip: true,
       askDefault: true,
-      onboarded: false,
-      ai: { provider: 'gemini', model: 'gemini-2.5-flash', apiKey: '', translateTo: 'English' }
+      ai: { provider: 'gemini', model: 'gemini-3-flash-preview', apiKey: '', translateTo: 'English' }
     },
     closed: [],
     bounds: null
@@ -70,6 +69,21 @@ function openState() {
   const { JsonStore } = require('./store');
   const st = new JsonStore('state', defaults());
   repairState(st.data);
+  let safeStorage = null;
+  try { safeStorage = require('electron').safeStorage; } catch (_) {}
+  const canEnc = () => !!(safeStorage && safeStorage.isEncryptionAvailable && safeStorage.isEncryptionAvailable());
+  const ai = st.data.settings && st.data.settings.ai;
+  if (ai && typeof ai.apiKey === 'string' && ai.apiKey.startsWith('enc:') && canEnc()) {
+    try { ai.apiKey = safeStorage.decryptString(Buffer.from(ai.apiKey.slice(4), 'base64')); } catch (_) { ai.apiKey = ''; }
+  }
+  const origSave = st.save.bind(st);
+  st.save = (immediate) => {
+    const aiCfg = st.data.settings && st.data.settings.ai;
+    const plain = aiCfg && typeof aiCfg.apiKey === 'string' ? aiCfg.apiKey : '';
+    const shouldEnc = !!(plain && !plain.startsWith('enc:') && canEnc());
+    if (shouldEnc) aiCfg.apiKey = 'enc:' + safeStorage.encryptString(plain).toString('base64');
+    try { return origSave(immediate); } finally { if (shouldEnc) aiCfg.apiKey = plain; }
+  };
   return st;
 }
 

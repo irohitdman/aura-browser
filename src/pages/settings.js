@@ -2,9 +2,9 @@
 /* global A, esc, icon, $, isMac, ago */
 const SECTIONS = [['general', 'General'], ['ai', 'Aura AI'], ['spaces', 'Spaces'], ['history', 'History'], ['passwords', 'Passwords'], ['extensions', 'Extensions'], ['privacy', 'Privacy'], ['shortcuts', 'Shortcuts'], ['feedback', 'Help & Feedback'], ['about', 'About Aura']];
 const AI_DEFAULTS = {
-  gemini: { model: 'gemini-3-flash-preview', models: ['gemini-3-flash-preview', 'gemini-flash-lite-latest', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.1-pro-preview'], keyUrl: 'https://aistudio.google.com/apikey', label: 'Google AI Studio' },
-  openai: { model: 'gpt-6.2-sol', models: ['gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.1-terra', 'gpt-6-luna'], keyUrl: 'https://platform.openai.com/api-keys', label: 'OpenAI Platform' },
-  anthropic: { model: 'claude-sonnet-5-5', models: ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5', 'claude-fable-5-2'], keyUrl: 'https://console.anthropic.com/settings/keys', label: 'Anthropic Console' }
+  gemini: { model: 'gemini-3-flash-preview', models: ['gemini-3-flash-preview', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-pro'], keyUrl: 'https://aistudio.google.com/apikey', label: 'Google AI Studio' },
+  openai: { model: 'gpt-4o-mini', models: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini', 'o3-mini'], keyUrl: 'https://platform.openai.com/api-keys', label: 'OpenAI Platform' },
+  anthropic: { model: 'claude-sonnet-4-20250514', models: ['claude-sonnet-4-20250514', 'claude-3-7-sonnet-20250219', 'claude-3-5-haiku-20241022'], keyUrl: 'https://console.anthropic.com/settings/keys', label: 'Anthropic Console' }
 };
 const SPACE_PATHS = {
   home: 'M4.5 11L12 4.5l7.5 6.5M6.5 9.5v10h11v-10', briefcase: 'M4 8h16v11H4zM9 8V5.5h6V8M4 13h16',
@@ -110,8 +110,8 @@ function draw() {
   h += `<section id="shortcuts"><h2>Shortcuts</h2><p>Shown at the end of each tab row when the pointer is over the sidebar.</p><div class="keys">
     ${K('⌘T', 'New tab (Daily)')}${K('⌘W', 'Close tab')}${K('⌘⇧T', 'Reopen closed tab')}${K('⌘1 to ⌘9', 'Go to tab 1 to 9, top to bottom')}${K('⌃1 to ⌃4', 'Switch Space')}
     ${K('⌘K', 'Find: address, tabs or a save described in words')}${K('⌘L', 'Edit the address')}${K('⌘F', 'Find in page')}${K('⌘[ and ⌘]', 'Back and forward')}${K('⌘R', 'Reload')}
-    ${K('⌘S', 'Save the whole view')}${K('⌘⇧S', 'Save this look')}${K('⌥⌘T', 'Save a typeface')}${K('⌥⌘C', 'Save a colour')}${K('⌘⇧A', 'Save an area')}${K('⌘I', 'This page panel')}${K('⇧⌘I', 'Inspiration Zone')}${K('⌘⇧O', 'Library')}
-    ${K('⌘D', 'Pin or unpin the tab')}${K('⌘⇧1 / 2 / 3', 'Sidebar: sticky, collapsed, hidden')}${K('⌘\\', 'Show or hide the sidebar')}${K('⌘⇧N', 'New Space')}
+    ${K('⌘S', 'Save to Library…')}${K('⌘⇧S', 'Save website')}${K('⌥⌘T', 'Save a typeface')}${K('⌥⌘C', 'Save a colour')}${K('⌘⇧A', 'Save an area')}${K('⌘I', 'This page panel')}${K('⌘J', 'Aura Farming (AI)')}${K('⇧⌘I', 'Inspiration Zone')}${K('⌘⇧O', 'Library')}
+    ${K('⌘D', 'Pin or unpin the tab')}${K('⌘⇧\\', 'Toggle Split View')}${K('⌥⌘B', 'Toggle toolbar')}${K('⌘⇧1 / 2 / 3', 'Sidebar: sticky, collapsed, hidden')}${K('⌘\\', 'Show or hide the sidebar')}${K('⌘⇧N', 'New Space')}
     ${K('⌘Y', 'History')}${K('⌥⌘L', 'Downloads')}${K('⌥⌘I', 'Developer tools')}${K('⌘,', 'Settings')}</div></section>`;
 
   h += `<section id="feedback"><h2>Help &amp; Feedback</h2><p>Request a new feature, suggest an improvement, or report a bug in Aura Version 2.</p>

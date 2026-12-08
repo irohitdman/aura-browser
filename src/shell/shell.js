@@ -648,7 +648,7 @@ function pickCmd(i, newTab) {
   if (r.kind === 'save') return act('internal', { page: 'library', hash: '#' + r.id });
   if (r.kind === 'cmd') return runAction(r.action);
   const inPlace = cmdMode === 'address' || (S.page && internalOf(S.page.url) === 'newtab');
-  act('navigate', { url: r.url, newTab: newTab ? !inPlace : !inPlace });
+  act('navigate', { url: r.url, newTab: newTab ? inPlace : !inPlace });
 }
 
 function runAction(a) {
