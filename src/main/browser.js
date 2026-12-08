@@ -8,7 +8,7 @@ const { READ_LOOK, PICK_TYPE, PICK_AREA, PICK_COLOUR, PICK_ILLUSTRATION, PICK_IM
 const { lookToCss, KINDS } = require('./library');
 const { classifyWebsite, typefaceProfile } = require('./typefaces');
 const { computeSplitFrames } = require('./split');
-const { askAi, buildSelectionPrompt, buildPageSummaryPrompt } = require('./ai');
+const { askAi, buildSelectionPrompt, buildPageSummaryPrompt, DEFAULT_MODELS } = require('./ai');
 const { PipManager } = require('./pip');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -175,6 +175,7 @@ class Browser {
     });
     this.shell.setBackgroundColor(t.body);
     this.win.contentView.addChildView(this.shell);
+    this._shellOnTop = false;
     let shown = false;
     const ensureShown = () => {
       if (shown || !this.win) return;
@@ -278,13 +279,24 @@ class Browser {
     };
     for (const [id, t] of this.tabs) {
       let rect = null;
-      if (!this.rt.overlay && !(this.rt.revealSide && this.d.ui.toolbar === false)) {
+      if (!this.rt.overlay) {
         if (split && id === split[0]) rect = f.left;
         else if (split && id === split[1]) rect = f.right;
         else if (!split && cur && id === cur.id) rect = f.left;
       }
       t.view.setVisible(!!rect);
       if (rect) setRect(t.view, rect);
+    }
+    const isRevealLive = !!(this.rt.revealSide && this.d.ui.toolbar === false && !this.rt.overlay);
+    if (isRevealLive !== this._shellOnTop) {
+      this._shellOnTop = isRevealLive;
+      if (isRevealLive) {
+        this.shell.setBackgroundColor('#00000000');
+        this.win.contentView.addChildView(this.shell);
+      } else {
+        this.shell.setBackgroundColor(this.theme().body);
+        this.win.contentView.addChildView(this.shell, 0);
+      }
     }
     if (process.platform === 'darwin' && this.rt.htmlFull) {
       this.win.setWindowButtonVisibility(false);
@@ -300,9 +312,9 @@ class Browser {
       if (this.rt.revealSide) { this.rt.revealSide = false; if (!this.rt.overlay) this.rt.still = null; this.layout(); }
       return;
     }
-    let leftAt = 0, capturing = false;
-    this.edgeTimer = setInterval(async () => {
-      if (capturing || !this.win || this.win.isMinimized() || !this.win.isVisible()) return;
+    let leftAt = 0;
+    this.edgeTimer = setInterval(() => {
+      if (!this.win || this.win.isMinimized() || !this.win.isVisible()) return;
       if (this.d.ui.sidebar !== 'hidden') { this.syncEdgeWatch(); return; }
       const p = screen.getCursorScreenPoint();
       const b = this.win.getContentBounds();
@@ -315,21 +327,9 @@ class Browser {
       else leftAt = 0;
       if (this.rt.overlay) return;
       if (side !== this.rt.revealSide) {
-        if (side && this.d.ui.toolbar === false) {
-          const t = this.currentTab();
-          if (t && !t.view.webContents.isDestroyed()) {
-            capturing = true;
-            try { this.rt.still = (await t.view.webContents.capturePage()).toDataURL(); } catch (e) { this.rt.still = null; }
-            capturing = false;
-          }
-          this.rt.revealSide = true;
-          this.push(true);
-          setTimeout(() => { if (this.rt.revealSide) this.layout(); }, 35);
-        } else {
-          if (!side) this.rt.still = null;
-          this.rt.revealSide = side;
-          this.layout();
-        }
+        if (!side) this.rt.still = null;
+        this.rt.revealSide = side;
+        this.layout(true);
       }
     }, 70);
   }
@@ -531,33 +531,6 @@ class Browser {
     });
   }
 
-  async refreshRevealStill(t) {
-    if (!this.win || !t || t.view.webContents.isDestroyed()) return;
-    if (!(this.rt.revealSide && this.d.ui.toolbar === false)) return;
-    const f = this.frame();
-    const rect = f.left || f;
-    const i = rect.r ? 1 : 0;
-    t.view.setBounds({
-      x: Math.round(rect.x + i),
-      y: Math.round(rect.y + i),
-      width: Math.max(40, Math.round(rect.width - 2 * i)),
-      height: Math.max(40, Math.round(rect.height - 2 * i))
-    });
-    try {
-      let img = await t.view.webContents.capturePage();
-      if (img.isEmpty()) {
-        t.view.setVisible(true);
-        await new Promise(r => setTimeout(r, 40));
-        img = await t.view.webContents.capturePage();
-      }
-      if (this.rt.revealSide && this.d.ui.toolbar === false && this.currentTab() === t && !img.isEmpty()) {
-        this.rt.still = img.toDataURL();
-        this.push(true);
-      }
-    } catch (e) {}
-    this.layout();
-  }
-
   activate(id) {
     const l = this.locate(id);
     if (!l) return;
@@ -571,11 +544,7 @@ class Browser {
     l.item.ts = Date.now();
     const t = this.ensureView(l.item, l.space);
     this.rt.flashTab = null;
-    if (this.rt.revealSide && this.d.ui.toolbar === false) {
-      this.refreshRevealStill(t);
-    } else {
-      this.layout();
-    }
+    this.layout(true);
     if (!this.rt.overlay && !(this.rt.revealSide && this.d.ui.toolbar === false)) t.view.webContents.focus();
     this.state.save();
   }
@@ -1147,12 +1116,13 @@ class Browser {
     }
 
     const priorTurns = messages.slice(0, -1);
+    const activeModel = ai.model || DEFAULT_MODELS[ai.provider || 'gemini'] || DEFAULT_MODELS.gemini;
     this.rt.aura = {
       loading: true,
       mode: cleanQ ? 'qa' : 'summary',
       title: (cur && cur.title) || 'Page summary',
       url: (cur && cur.url) || '',
-      model: ai.model || 'gemini-2.5-flash',
+      model: activeModel,
       messages,
       question: cleanQ,
       result: '',
@@ -1167,12 +1137,12 @@ class Browser {
         pageText = await t.view.webContents.executeJavaScript('document.body ? document.body.innerText.slice(0, 12000) : ""', false).catch(() => '');
       }
       const { system, prompt } = buildPageSummaryPrompt(cur && cur.title, cur && cur.url, pageText || (cur && cur.url) || '', cleanQ, priorTurns);
-      const result = await askAi({ provider: ai.provider, model: ai.model, apiKey: ai.apiKey, system, prompt });
-      const nextMsgs = [...messages, { id: 'a_' + Date.now(), role: 'assistant', text: result, model: ai.model || 'gemini-2.5-flash', ts: Date.now() }];
+      const result = await askAi({ provider: ai.provider, model: activeModel, apiKey: ai.apiKey, system, prompt });
+      const nextMsgs = [...messages, { id: 'a_' + Date.now(), role: 'assistant', text: result, model: activeModel, ts: Date.now() }];
       this.rt.aura = Object.assign({}, this.rt.aura, { loading: false, messages: nextMsgs, result, error: '' });
     } catch (e) {
       const errMsg = e.message || 'AI request failed';
-      const nextMsgs = [...messages, { id: 'a_' + Date.now(), role: 'assistant', text: '', error: errMsg, model: ai.model || 'gemini-2.5-flash', ts: Date.now() }];
+      const nextMsgs = [...messages, { id: 'a_' + Date.now(), role: 'assistant', text: '', error: errMsg, model: activeModel, ts: Date.now() }];
       this.rt.aura = Object.assign({}, this.rt.aura, { loading: false, messages: nextMsgs, error: errMsg });
     }
     this.push(true);
@@ -1189,12 +1159,13 @@ class Browser {
     const prev = (this.rt.aura && Array.isArray(this.rt.aura.messages)) ? [...this.rt.aura.messages] : [];
     const snippet = clean.slice(0, 140) + (clean.length > 140 ? '…' : '');
     const messages = [...prev, { id: 'u_' + Date.now(), role: 'user', text: `${label}: "${snippet}"`, question: `${label}: ${clean}`, ts: Date.now() }];
+    const activeModel = ai.model || DEFAULT_MODELS[ai.provider || 'gemini'] || DEFAULT_MODELS.gemini;
     this.rt.aura = {
       loading: true,
       mode: action,
       title: label + ' selection',
       url: (cur && cur.url) || '',
-      model: ai.model || 'gemini-2.5-flash',
+      model: activeModel,
       messages,
       text: clean.slice(0, 400),
       result: '',
@@ -1205,12 +1176,12 @@ class Browser {
     this.push(true);
     try {
       const { system, prompt } = buildSelectionPrompt(action, clean, ai.translateTo || 'English');
-      const result = await askAi({ provider: ai.provider, model: ai.model, apiKey: ai.apiKey, system, prompt });
-      const nextMsgs = [...messages, { id: 'a_' + Date.now(), role: 'assistant', text: result, model: ai.model || 'gemini-2.5-flash', ts: Date.now() }];
+      const result = await askAi({ provider: ai.provider, model: activeModel, apiKey: ai.apiKey, system, prompt });
+      const nextMsgs = [...messages, { id: 'a_' + Date.now(), role: 'assistant', text: result, model: activeModel, ts: Date.now() }];
       this.rt.aura = Object.assign({}, this.rt.aura, { loading: false, messages: nextMsgs, result, error: '' });
     } catch (e) {
       const errMsg = e.message || 'AI request failed';
-      const nextMsgs = [...messages, { id: 'a_' + Date.now(), role: 'assistant', text: '', error: errMsg, model: ai.model || 'gemini-2.5-flash', ts: Date.now() }];
+      const nextMsgs = [...messages, { id: 'a_' + Date.now(), role: 'assistant', text: '', error: errMsg, model: activeModel, ts: Date.now() }];
       this.rt.aura = Object.assign({}, this.rt.aura, { loading: false, messages: nextMsgs, error: errMsg });
     }
     this.push(true);
@@ -1261,7 +1232,7 @@ class Browser {
       split: this.activeSplit(), splitRatio: sp.splitRatio || 0.5,
       ui: this.d.ui, settings: { search: this.d.settings.search, searchName: (SEARCH[this.d.settings.search] || SEARCH.google).name, aiConfigured: !!(this.d.settings.ai && this.d.settings.ai.apiKey) },
       theme: this.theme(), frame: f, full: this.win && this.win.isFullScreen(),
-      rt: { overlay: this.rt.overlay, still: (this.rt.overlay || (this.rt.revealSide && this.d.ui.toolbar === false)) ? this.rt.still : null, revealSide: this.rt.revealSide, revealBar: this.rt.revealBar, revealLights: this.rt.revealLights, flash: this.rt.flash, downloads: this.rt.downloadsActive, renameFolder: this.rt.renameFolder, focusDaily: this.rt.focusDaily, aura: this.rt.aura, splitDragging: !!this.rt.splitDragging, picking: !!this.rt.picking, pickedCode: this.rt.pickedCode || null },
+      rt: { overlay: this.rt.overlay, still: this.rt.overlay ? this.rt.still : null, revealSide: this.rt.revealSide, revealBar: this.rt.revealBar, revealLights: this.rt.revealLights, flash: this.rt.flash, downloads: this.rt.downloadsActive, renameFolder: this.rt.renameFolder, focusDaily: this.rt.focusDaily, aura: this.rt.aura, splitDragging: !!this.rt.splitDragging, picking: !!this.rt.picking, pickedCode: this.rt.pickedCode || null },
       page: cur ? {
         id: cur.id, url: wc ? wc.getURL() || cur.url : cur.url, title: cur.title,
         back: !!(wc && wc.navigationHistory.canGoBack()), fwd: !!(wc && wc.navigationHistory.canGoForward()),

@@ -24,17 +24,43 @@ const { installExtension } = require('./extensions');
 const { DailyService } = require('./daily');
 
 let B = null;
+let sharedServices = null;
+const windows = new Set();
 const pending = [];
 
+function createWindow() {
+  if (!sharedServices) return null;
+  const br = new Browser(sharedServices);
+  windows.add(br);
+  br.open();
+  if (br.win) {
+    br.win.on('focus', () => { B = br; });
+    br.win.on('closed', () => {
+      windows.delete(br);
+      if (B === br) B = [...windows].find(w => w.win && !w.win.isDestroyed()) || null;
+    });
+  }
+  B = br;
+  return br;
+}
+
+function browserForShell(wc) {
+  return [...windows].find(w => w.shell && !w.shell.webContents.isDestroyed() && w.shell.webContents === wc) || null;
+}
+
+function browserForWeb(wc) {
+  return [...windows].find(w => w.tabs && [...w.tabs.values()].some(t => t.view && !t.view.webContents.isDestroyed() && t.view.webContents === wc)) || B;
+}
+
 function focusOrOpenWindow() {
-  if (!B) return;
+  if (!sharedServices) return;
   if (process.platform === 'darwin') {
     if (typeof app.setActivationPolicy === 'function') app.setActivationPolicy('regular');
     if (app.dock) app.dock.show().catch(() => {});
     app.show();
     app.focus({ steal: true });
   }
-  if (!B.win || B.win.isDestroyed()) { B.open(); return; }
+  if (!B || !B.win || B.win.isDestroyed()) { createWindow(); return; }
   if (B.win.isMinimized()) B.win.restore();
   if (!B.win.isVisible()) B.win.show();
   B.win.focus();
@@ -64,14 +90,15 @@ app.whenReady().then(() => {
     if (app.dock) app.dock.show().catch(() => {});
   }
   const state = openState();
-  B = new Browser({ state, library: new Library(), history: new History(), downloads: new Downloads(), passwords: new Passwords() });
-  B.daily = new DailyService(() => B && B.broadcastInternal('daily'));
-  B.daily.startSchedule();
+  sharedServices = { state, library: new Library(), history: new History(), downloads: new Downloads(), passwords: new Passwords() };
+  const daily = new DailyService(() => { for (const w of windows) w.broadcastInternal('daily'); });
+  sharedServices.daily = daily;
+  daily.startSchedule();
+  createWindow();
   B.protocolHandler(session.defaultSession);
   buildMenu();
   wireIpc();
-  B.open();
-  pending.splice(0).forEach(u => B.newTab({ url: u }));
+  pending.splice(0).forEach(u => B && B.newTab({ url: u }));
   if (!app.isPackaged && process.env.NODE_ENV === 'development' && process.env.AURA_DRIVE) startDriver(process.env.AURA_DRIVE);
   nativeTheme.on('updated', () => { if (B.d.ui.theme === 'system') { B.push(); B.broadcastInternal('theme'); } });
   app.on('activate', () => focusOrOpenWindow());
@@ -98,10 +125,7 @@ function buildMenu() {
     ] },
     { label: 'File', submenu: [
       { label: 'New Tab', accelerator: 'CmdOrCtrl+T', click: go(() => B.newTab()) },
-      { label: 'New Window', accelerator: 'CmdOrCtrl+N', click: () => {
-        const win = new Browser({ state: B.state, library: B.library, history: B.history, downloads: B.downloads, passwords: B.passwords });
-        win.open();
-      } },
+      { label: 'New Window', accelerator: 'CmdOrCtrl+N', click: () => createWindow() },
       { label: 'New Space', accelerator: 'CmdOrCtrl+Shift+N', click: go(() => shellCmd('newspace')) },
       { label: 'New Folder', click: go(() => B.folderCreate()) },
       { label: 'Open Location…', accelerator: 'CmdOrCtrl+L', click: go(() => shellCmd('address')) },
@@ -296,13 +320,19 @@ async function verifyMacUser(reason = 'reveal saved password') {
 
 // ---------- IPC ----------
 function wireIpc() {
-  const fromShell = (e) => B && B.shell && e.sender === B.shell.webContents;
   const fromInternal = (e) => { try { return new URL(e.senderFrame.url).protocol === 'aura:'; } catch (_) { return false; } };
 
-  ipcMain.handle('pip', (e, action) => (B && B.pip && B.pip.pipWin && !B.pip.pipWin.isDestroyed() && e.sender === B.pip.pipWin.webContents ? B.pip.control(action) : null));
+  ipcMain.handle('pip', (e, action) => {
+    for (const w of windows) {
+      if (w.pip && w.pip.pipWin && !w.pip.pipWin.isDestroyed() && e.sender === w.pip.pipWin.webContents) return w.pip.control(action);
+    }
+    return null;
+  });
   ipcMain.handle('shell', async (e, type, a = {}) => {
-    if (!fromShell(e)) return null;
-    const wcx = B.wc();
+    const br = browserForShell(e.sender);
+    if (!br) return null;
+    B = br;
+    const wcx = br.wc();
     switch (type) {
       case 'navigate': return B.navigate(a.url, a);
       case 'back': return wcx && wcx.navigationHistory.goBack();
@@ -624,11 +654,13 @@ function wireIpc() {
     return B.passwords.forOrigin(origin);
   });
   ipcMain.on('web:pw-offer', (e, a) => {
-    const origin = e.senderFrame && e.senderFrame.origin;
-    if (!origin || !/^https:/.test(origin) || !a || !a.password) return;
-    if (B.passwords.isNever(origin) || B.passwords.has(origin, a.username || '', a.password)) return;
-    if (!B.passwords.ok()) return;
-    B.flash({ icon: 'key', title: 'Save password?', text: (a.username ? a.username + ' on ' : '') + new URL(origin).hostname, pw: { origin, username: a.username || '', password: a.password } }, 20000);
+    if (!e.senderFrame || e.senderFrame !== e.sender.mainFrame) return;
+    const br = browserForWeb(e.sender);
+    const origin = e.senderFrame.origin;
+    if (!br || !origin || !/^https:/.test(origin) || !a || !a.password) return;
+    if (br.passwords.isNever(origin) || br.passwords.has(origin, a.username || '', a.password)) return;
+    if (!br.passwords.ok()) return;
+    br.flash({ icon: 'key', title: 'Save password?', text: (a.username ? a.username + ' on ' : '') + new URL(origin).hostname, pw: { origin, username: a.username || '', password: a.password } }, 20000);
   });
 }
 

@@ -466,6 +466,7 @@ function layout() {
   const f = S.frame;
   const ui = S.ui;
   const isReveal = ui.sidebar === 'hidden' && !!S.rt.revealSide && ui.toolbar === false;
+  document.documentElement.classList.toggle('reveal-live', !!(isReveal && !(S.rt && S.rt.overlay)));
   const sideShown = ui.sidebar === 'full' || (ui.sidebar === 'hidden' && !!S.rt.revealSide);
   $('#side').classList.toggle('off', !sideShown);
   $('#side').classList.toggle('reveal', isReveal);
