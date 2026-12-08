@@ -324,7 +324,10 @@ function wireIpc() {
 
   ipcMain.handle('pip', (e, action) => {
     for (const w of windows) {
-      if (w.pip && w.pip.pipWin && !w.pip.pipWin.isDestroyed() && e.sender === w.pip.pipWin.webContents) return w.pip.control(action);
+      if (!w.pip) continue;
+      const fromOverlay = w.pip.overlayView && !w.pip.overlayView.webContents.isDestroyed() && e.sender === w.pip.overlayView.webContents;
+      const fromAudio = w.pip.pipWin && !w.pip.pipWin.isDestroyed() && w.pip.pipWin.webContents && e.sender === w.pip.pipWin.webContents;
+      if (fromOverlay || fromAudio) return w.pip.control(action);
     }
     return null;
   });

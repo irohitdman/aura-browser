@@ -1,17 +1,17 @@
-// Universal Picture-in-Picture manager: native Video PiP + floating Audio Mini-Player.
+// Universal Picture-in-Picture manager: rounded Arc-style Video PiP + floating Audio Mini-Player.
 const path = require('path');
-const { BrowserWindow, screen } = require('electron');
+const { BaseWindow, BrowserWindow, WebContentsView, screen } = require('electron');
 
-const MEDIA_ENTER_JS = `(async () => {
+const MEDIA_ENTER_JS = `(() => {
   const vids = [...document.querySelectorAll('video')].filter(v => !v.paused && !v.ended && v.readyState >= 2 && v.videoWidth > 0);
   if (vids.length) {
     const v = vids.sort((a, b) => (b.clientWidth * b.clientHeight) - (a.clientWidth * a.clientHeight))[0];
-    try {
-      v.disablePictureInPicture = false;
-      v.removeAttribute('disablepictureinpicture');
-      if (document.pictureInPictureElement !== v) await v.requestPictureInPicture();
-      return { kind: 'video' };
-    } catch (e) {}
+    return {
+      kind: 'video',
+      host: location.hostname,
+      playing: !v.paused && !v.ended,
+      progress: v.duration > 0 ? v.currentTime / v.duration : 0
+    };
   }
   const auds = [...document.querySelectorAll('audio, video')].filter(m => !m.paused && !m.ended);
   const ms = navigator.mediaSession && navigator.mediaSession.metadata;
@@ -26,9 +26,56 @@ const MEDIA_ENTER_JS = `(async () => {
   };
 })()`;
 
-const EXIT_VIDEO_PIP_JS = `(() => {
-  if (document.pictureInPictureElement) return document.exitPictureInPicture().catch(() => {});
+const VIDEO_PIP_ENTER_CSS_JS = `(() => {
+  const vids = [...document.querySelectorAll('video')].filter(v => v.readyState >= 2 && v.videoWidth > 0);
+  if (!vids.length) return false;
+  const v = vids.sort((a, b) => (b.clientWidth * b.clientHeight) - (a.clientWidth * a.clientHeight))[0];
+  v.setAttribute('data-aura-pip-video', '1');
+  let st = document.getElementById('__aura_pip_style__');
+  if (!st) {
+    st = document.createElement('style');
+    st.id = '__aura_pip_style__';
+    st.textContent = 'html,body{overflow:hidden!important;background:#000!important;}body *{visibility:hidden!important;}video[data-aura-pip-video="1"]{visibility:visible!important;position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:100vw!important;max-height:100vh!important;margin:0!important;padding:0!important;object-fit:cover!important;z-index:2147483647!important;background:#000!important;transform:none!important;}';
+    (document.head || document.documentElement).appendChild(st);
+  }
+  let el = v.parentElement;
+  while (el && el !== document.documentElement) {
+    if (!el.hasAttribute('data-aura-pip-prev')) {
+      el.setAttribute('data-aura-pip-prev', el.getAttribute('style') || '');
+    }
+    el.style.setProperty('transform', 'none', 'important');
+    el.style.setProperty('filter', 'none', 'important');
+    el.style.setProperty('perspective', 'none', 'important');
+    el.style.setProperty('contain', 'none', 'important');
+    el.style.setProperty('clip-path', 'none', 'important');
+    el.style.setProperty('overflow', 'visible', 'important');
+    el = el.parentElement;
+  }
+  return true;
 })()`;
+
+const VIDEO_PIP_EXIT_CSS_JS = `(() => {
+  const st = document.getElementById('__aura_pip_style__');
+  if (st) st.remove();
+  document.querySelectorAll('[data-aura-pip-video]').forEach(el => el.removeAttribute('data-aura-pip-video'));
+  document.querySelectorAll('[data-aura-pip-prev]').forEach(el => {
+    const prev = el.getAttribute('data-aura-pip-prev');
+    el.removeAttribute('data-aura-pip-prev');
+    if (prev) el.setAttribute('style', prev);
+    else el.removeAttribute('style');
+  });
+})()`;
+
+const VIDEO_PIP_PROGRESS_JS = `(() => {
+  const v = document.querySelector('video[data-aura-pip-video="1"]') || [...document.querySelectorAll('video')].find(x => x.readyState >= 1);
+  if (!v) return null;
+  return {
+    playing: !v.paused && !v.ended,
+    progress: v.duration > 0 ? Math.max(0, Math.min(1, v.currentTime / v.duration)) : 0
+  };
+})()`;
+
+const EXIT_VIDEO_PIP_JS = VIDEO_PIP_EXIT_CSS_JS;
 
 function mediaControlJs(action) {
   return `(() => {
@@ -40,6 +87,15 @@ function mediaControlJs(action) {
       }
       return false;
     };
+    if (act.startsWith('seek:')) {
+      const ratio = Math.max(0, Math.min(1, Number(act.slice(5)) || 0));
+      const v = document.querySelector('video[data-aura-pip-video="1"]') || [...document.querySelectorAll('video')].find(x => x.duration > 0);
+      if (v && v.duration > 0) {
+        v.currentTime = v.duration * ratio;
+        return { progress: ratio, playing: !v.paused && !v.ended };
+      }
+      return {};
+    }
     if (act === 'playpause') {
       const media = [...document.querySelectorAll('audio, video')].filter(m => m.readyState >= 1 || !m.paused);
       const playing = media.some(m => !m.paused && !m.ended);
@@ -66,15 +122,19 @@ function mediaControlJs(action) {
 }
 
 class PipManager {
-  constructor({ onFocusTab }) {
+  constructor({ onFocusTab, onDetachTab, onRestoreTab }) {
     this.onFocusTab = onFocusTab;
+    this.onDetachTab = onDetachTab;
+    this.onRestoreTab = onRestoreTab;
     this.pipWin = null;
+    this.overlayView = null;
     this.tab = null;
     this.kind = null;
+    this.progressTimer = null;
   }
 
   async enterOnBlur(tabs, activeId) {
-    if (!tabs || !tabs.size) return;
+    if (!tabs || !tabs.size || this.pipWin) return;
     const active = activeId ? tabs.get(activeId) : null;
     let target = (active && active.audible) ? active : null;
     if (!target) {
@@ -95,6 +155,7 @@ class PipManager {
       this.tab = target;
       this.kind = 'video';
       this.closeAudioWindow();
+      await this.openVideoWindow(target, res);
       return;
     }
 
@@ -110,11 +171,117 @@ class PipManager {
     }
   }
 
-  async exitOnFocus() {
-    if (this.kind === 'video' && this.tab && !this.tab.view.webContents.isDestroyed()) {
-      await this.tab.view.webContents.executeJavaScript(EXIT_VIDEO_PIP_JS, true).catch(() => {});
+  async openVideoWindow(target, meta) {
+    if (this.pipWin && !this.pipWin.isDestroyed()) return;
+    await target.view.webContents.executeJavaScript(VIDEO_PIP_ENTER_CSS_JS, true).catch(() => {});
+
+    const wa = screen.getPrimaryDisplay().workArea;
+    const w = 320, h = 180;
+    this.pipWin = new BaseWindow({
+      width: w,
+      height: h,
+      minWidth: 260,
+      minHeight: 146,
+      x: Math.round(wa.x + wa.width - w - 16),
+      y: Math.round(wa.y + wa.height - h - 16),
+      frame: false,
+      transparent: true,
+      roundedCorners: true,
+      resizable: true,
+      maximizable: false,
+      minimizable: false,
+      fullscreenable: false,
+      alwaysOnTop: true,
+      skipTaskbar: true,
+      hasShadow: true,
+      show: false
+    });
+    this.pipWin.setAspectRatio(16 / 9);
+    this.pipWin.setAlwaysOnTop(true, 'floating');
+    this.pipWin.setVisibleOnAllWorkspaces(true, { skipTransformProcessType: true });
+
+    if (this.onDetachTab) this.onDetachTab(target);
+    this.pipWin.contentView.addChildView(target.view);
+    target.view.setVisible(true);
+    target.view.setBounds({ x: 0, y: 0, width: w, height: h });
+    target.view.setBorderRadius(16);
+
+    this.overlayView = new WebContentsView({
+      webPreferences: {
+        preload: path.join(__dirname, '..', 'preload', 'pip.js'),
+        contextIsolation: true,
+        nodeIntegration: false
+      }
+    });
+    this.overlayView.setBackgroundColor('#00000000');
+    this.pipWin.contentView.addChildView(this.overlayView);
+    this.overlayView.setBounds({ x: 0, y: 0, width: w, height: h });
+    this.overlayView.setBorderRadius(16);
+    this.overlayView.webContents.loadFile(path.join(__dirname, '..', 'pages', 'pip-video.html'));
+
+    this.overlayView.webContents.once('did-finish-load', () => {
+      if (!this.pipWin || this.pipWin.isDestroyed()) return;
+      this.overlayView.webContents.send('pip-meta', meta);
+      this.pipWin.showInactive();
+    });
+
+    this.pipWin.on('resize', () => {
+      if (!this.pipWin || this.pipWin.isDestroyed()) return;
+      const [W, H] = this.pipWin.getContentSize();
+      if (this.tab && this.tab.view) {
+        this.tab.view.setBounds({ x: 0, y: 0, width: W, height: H });
+        this.tab.view.setBorderRadius(16);
+      }
+      if (this.overlayView) {
+        this.overlayView.setBounds({ x: 0, y: 0, width: W, height: H });
+        this.overlayView.setBorderRadius(16);
+      }
+    });
+
+    this.pipWin.on('closed', () => {
+      clearInterval(this.progressTimer);
+      this.progressTimer = null;
+      this.overlayView = null;
+      this.pipWin = null;
+    });
+
+    clearInterval(this.progressTimer);
+    this.progressTimer = setInterval(async () => {
+      if (!this.tab || this.tab.view.webContents.isDestroyed() || !this.overlayView || this.overlayView.webContents.isDestroyed()) return;
+      const st = await this.tab.view.webContents.executeJavaScript(VIDEO_PIP_PROGRESS_JS, true).catch(() => null);
+      if (st && this.overlayView && !this.overlayView.webContents.isDestroyed()) {
+        this.overlayView.webContents.send('pip-meta', st);
+      }
+    }, 500);
+  }
+
+  async closeVideoWindow() {
+    clearInterval(this.progressTimer);
+    this.progressTimer = null;
+    const t = this.tab;
+    const win = this.pipWin;
+    if (t && !t.view.webContents.isDestroyed()) {
+      await t.view.webContents.executeJavaScript(VIDEO_PIP_EXIT_CSS_JS, true).catch(() => {});
+      if (win && !win.isDestroyed()) {
+        try { win.contentView.removeChildView(t.view); } catch (_) {}
+      }
+      if (this.onRestoreTab) this.onRestoreTab(t);
     }
-    this.closeAudioWindow();
+    if (this.overlayView && win && !win.isDestroyed()) {
+      try { win.contentView.removeChildView(this.overlayView); } catch (_) {}
+      try { this.overlayView.webContents.close(); } catch (_) {}
+    }
+    this.overlayView = null;
+    if (win && !win.isDestroyed()) win.close();
+    this.pipWin = null;
+  }
+
+  async exitOnFocus() {
+    if (this.kind === 'video') {
+      await this.closeVideoWindow();
+    } else {
+      this.closeAudioWindow();
+    }
     this.tab = null;
     this.kind = null;
   }
@@ -162,13 +329,14 @@ class PipManager {
   }
 
   closeAudioWindow() {
-    if (this.pipWin && !this.pipWin.isDestroyed()) this.pipWin.close();
-    this.pipWin = null;
+    if (this.kind === 'audio' && this.pipWin && !this.pipWin.isDestroyed()) this.pipWin.close();
+    if (this.kind === 'audio') this.pipWin = null;
   }
 
   async control(action) {
     if (action === 'close') {
-      this.closeAudioWindow();
+      if (this.kind === 'video') await this.closeVideoWindow();
+      else this.closeAudioWindow();
       this.tab = null;
       this.kind = null;
       return true;

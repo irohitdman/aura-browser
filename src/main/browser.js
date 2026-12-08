@@ -28,6 +28,18 @@ class Browser {
       onFocusTab: (id) => {
         if (id) this.activate(id);
         if (this.win) { if (this.win.isMinimized()) this.win.restore(); this.win.focus(); }
+      },
+      onDetachTab: (t) => {
+        if (this.win && !this.win.isDestroyed() && t && t.view) {
+          try { this.win.contentView.removeChildView(t.view); } catch (_) {}
+        }
+      },
+      onRestoreTab: (t) => {
+        if (this.win && !this.win.isDestroyed() && t && t.view && !t.view.webContents.isDestroyed()) {
+          this.win.contentView.addChildView(t.view);
+          if (this._shellOnTop && this.shell) this.win.contentView.addChildView(this.shell);
+          this.layout(true);
+        }
       }
     });
     this.pushTimer = null;
@@ -278,6 +290,7 @@ class Browser {
       view.setBorderRadius(Math.max(0, rect.r - i));
     };
     for (const [id, t] of this.tabs) {
+      if (this.pip && this.pip.kind === 'video' && this.pip.tab === t) continue;
       let rect = null;
       if (!this.rt.overlay) {
         if (split && id === split[0]) rect = f.left;
@@ -632,6 +645,7 @@ class Browser {
   sleep(id) {
     const t = this.tabs.get(id);
     if (!t) return;
+    if (this.pip && this.pip.tab === t) return;
     const wasCur = this.current() && this.current().id === id;
     this.win.contentView.removeChildView(t.view); t.view.webContents.close(); this.tabs.delete(id);
     if (wasCur) {
