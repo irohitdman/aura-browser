@@ -26,20 +26,30 @@ const { DailyService } = require('./daily');
 let B = null;
 const pending = [];
 
+function focusOrOpenWindow() {
+  if (!B) return;
+  if (process.platform === 'darwin') app.show();
+  if (!B.win) { B.open(); return; }
+  if (B.win.isMinimized()) B.win.restore();
+  if (!B.win.isVisible()) B.win.show();
+  B.win.focus();
+}
+
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', (_e, argv) => {
   const url = argv.find(a => /^https?:\/\//.test(a));
-  if (B && B.win) { if (url) B.newTab({ url }); if (B.win.isMinimized()) B.win.restore(); B.win.focus(); }
+  focusOrOpenWindow();
+  if (url && B && B.win) B.newTab({ url });
 });
 // Links opened from other apps when Aura is the default browser.
 app.on('open-url', (e, url) => {
   e.preventDefault();
-  if (B && B.win) { B.newTab({ url }); B.win.focus(); } else pending.push(url);
+  if (B) { focusOrOpenWindow(); B.newTab({ url }); } else pending.push(url);
 });
 app.on('open-file', (e, file) => {
   e.preventDefault();
   const url = 'file://' + file;
-  if (B && B.win) B.newTab({ url }); else pending.push(url);
+  if (B) { focusOrOpenWindow(); B.newTab({ url }); } else pending.push(url);
 });
 
 app.whenReady().then(() => {
@@ -54,7 +64,7 @@ app.whenReady().then(() => {
   pending.splice(0).forEach(u => B.newTab({ url: u }));
   if (!app.isPackaged && process.env.NODE_ENV === 'development' && process.env.AURA_DRIVE) startDriver(process.env.AURA_DRIVE);
   nativeTheme.on('updated', () => { if (B.d.ui.theme === 'system') { B.push(); B.broadcastInternal('theme'); } });
-  app.on('activate', () => { if (!B.win) B.open(); });
+  app.on('activate', () => focusOrOpenWindow());
 });
 
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });

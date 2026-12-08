@@ -151,11 +151,20 @@ class Browser {
   // ---------- window ----------
   open() {
     const b = this.d.bounds || {};
+    const displays = screen.getAllDisplays();
     const area = screen.getPrimaryDisplay().workArea;
+    const width = Math.max(760, b.width || Math.min(1440, area.width));
+    const height = Math.max(480, b.height || Math.min(900, area.height));
+    const hasSavedPos = Number.isFinite(b.x) && Number.isFinite(b.y);
+    const onScreen = hasSavedPos && displays.some(d => {
+      const wa = d.workArea;
+      return b.x + width > wa.x + 80 && b.x < wa.x + wa.width - 80 && b.y + height > wa.y + 40 && b.y < wa.y + wa.height - 40;
+    });
     const t = this.theme();
     this.win = new BaseWindow({
-      width: b.width || Math.min(1440, area.width), height: b.height || Math.min(900, area.height),
-      x: b.x, y: b.y, minWidth: 760, minHeight: 480,
+      width, height,
+      ...(onScreen ? { x: b.x, y: b.y } : {}),
+      minWidth: 760, minHeight: 480,
       titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 12 },
       backgroundColor: t.body, title: 'Aura', show: false
     });
@@ -166,7 +175,17 @@ class Browser {
     this.shell.setBackgroundColor(t.body);
     this.win.contentView.addChildView(this.shell);
     this.shell.webContents.loadFile(path.join(SRC, 'shell', 'index.html'));
-    this.shell.webContents.on('did-finish-load', () => { this.push(true); this.win.show(); });
+    let shown = false;
+    const ensureShown = () => {
+      if (shown || !this.win) return;
+      shown = true;
+      this.push(true);
+      this.win.show();
+      this.win.focus();
+    };
+    this.shell.webContents.once('did-finish-load', ensureShown);
+    this.shell.webContents.once('did-fail-load', ensureShown);
+    setTimeout(ensureShown, 1200);
     if (process.argv.includes('--dev')) this.shell.webContents.openDevTools({ mode: 'detach' });
 
     let saveTimer = null;
