@@ -440,6 +440,9 @@ class Browser {
           setTimeout(() => { if (!t.look) this.readLook(t).catch(() => {}); }, 1500);
         }
       }
+      if (this.rt.revealSide && this.d.ui.toolbar === false && this.currentTab() === t) {
+        this.refreshRevealStill(t);
+      }
       rearmPick(400);
     });
     wc.on('did-fail-load', (_e, code, desc, url, isMain) => {
@@ -467,6 +470,33 @@ class Browser {
     });
   }
 
+  async refreshRevealStill(t) {
+    if (!this.win || !t || t.view.webContents.isDestroyed()) return;
+    if (!(this.rt.revealSide && this.d.ui.toolbar === false)) return;
+    const f = this.frame();
+    const rect = f.left || f;
+    const i = rect.r ? 1 : 0;
+    t.view.setBounds({
+      x: Math.round(rect.x + i),
+      y: Math.round(rect.y + i),
+      width: Math.max(40, Math.round(rect.width - 2 * i)),
+      height: Math.max(40, Math.round(rect.height - 2 * i))
+    });
+    try {
+      let img = await t.view.webContents.capturePage();
+      if (img.isEmpty()) {
+        t.view.setVisible(true);
+        await new Promise(r => setTimeout(r, 40));
+        img = await t.view.webContents.capturePage();
+      }
+      if (this.rt.revealSide && this.d.ui.toolbar === false && this.currentTab() === t && !img.isEmpty()) {
+        this.rt.still = img.toDataURL();
+        this.push(true);
+      }
+    } catch (e) {}
+    this.layout();
+  }
+
   activate(id) {
     const l = this.locate(id);
     if (!l) return;
@@ -480,8 +510,12 @@ class Browser {
     l.item.ts = Date.now();
     const t = this.ensureView(l.item, l.space);
     this.rt.flashTab = null;
-    this.layout();
-    if (!this.rt.overlay) t.view.webContents.focus();
+    if (this.rt.revealSide && this.d.ui.toolbar === false) {
+      this.refreshRevealStill(t);
+    } else {
+      this.layout();
+    }
+    if (!this.rt.overlay && !(this.rt.revealSide && this.d.ui.toolbar === false)) t.view.webContents.focus();
     this.state.save();
   }
 
