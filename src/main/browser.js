@@ -204,6 +204,8 @@ class Browser {
     this.win.on('move', saveBounds);
     this.win.on('show', () => this.layout(true));
     this.win.on('restore', () => this.layout(true));
+    this.win.on('maximize', () => this.layout(true));
+    this.win.on('unmaximize', () => this.layout(true));
     this.win.on('enter-full-screen', () => this.layout(true));
     this.win.on('leave-full-screen', () => this.layout(true));
     this.win.on('focus', () => { this.pip.exitOnFocus(); this.push(); });

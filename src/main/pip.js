@@ -126,21 +126,23 @@ class PipManager {
       return;
     }
     const wa = screen.getPrimaryDisplay().workArea;
-    const w = 376, h = 84;
+    const w = 392, h = 100;
     this.pipWin = new BrowserWindow({
       width: w,
       height: h,
-      x: Math.round(wa.x + wa.width - w - 20),
-      y: Math.round(wa.y + wa.height - h - 20),
+      x: Math.round(wa.x + wa.width - w - 12),
+      y: Math.round(wa.y + wa.height - h - 12),
       frame: false,
       transparent: true,
+      backgroundColor: '#00000000',
+      roundedCorners: true,
       resizable: false,
       maximizable: false,
       minimizable: false,
       fullscreenable: false,
       alwaysOnTop: true,
       skipTaskbar: true,
-      hasShadow: true,
+      hasShadow: false,
       show: false,
       webPreferences: {
         preload: path.join(__dirname, '..', 'preload', 'pip.js'),

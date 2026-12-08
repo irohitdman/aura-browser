@@ -28,7 +28,10 @@ const pending = [];
 
 function focusOrOpenWindow() {
   if (!B) return;
-  if (process.platform === 'darwin') app.show();
+  if (process.platform === 'darwin') {
+    if (app.dock) app.dock.show().catch(() => {});
+    app.show();
+  }
   if (!B.win) { B.open(); return; }
   if (B.win.isMinimized()) B.win.restore();
   if (!B.win.isVisible()) B.win.show();
