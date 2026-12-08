@@ -169,10 +169,12 @@ function renderSide() {
   const p = S.page || {};
   if (noBar) {
     const w = wellHtml();
-    const navHtml = `<div class="side-nav"><button class="snav-key ${p.back ? '' : 'dim'}" data-act="back" title="Back" aria-label="Back">${icon('back', 14)}</button>
+    const navHtml = `<button class="snav-key ${p.back ? '' : 'dim'}" data-act="back" title="Back" aria-label="Back">${icon('back', 14)}</button>
       <button class="snav-key ${p.fwd ? '' : 'dim'}" data-act="forward" title="Forward" aria-label="Forward">${icon('fwd', 14)}</button>
-      <button class="snav-key" data-act="reload" title="${p.loading ? 'Stop' : 'Reload'}" aria-label="${p.loading ? 'Stop loading' : 'Reload'}">${icon(p.loading ? 'stop' : 'reload', 13)}</button></div>`;
-    put($('#sideWellWrap'), 'sideWellWrap', `${navHtml}<div class="well ${w.cls}" role="button" tabindex="0" aria-label="Address bar" data-act="${w.cls === 'flash' && S.rt.flash && S.rt.flash.pw ? 'noop' : 'address'}">${w.html}</div>${p.loading ? '<span class="loadline"></span>' : ''}`);
+      <button class="snav-key" data-act="reload" title="${p.loading ? 'Stop' : 'Reload'}" aria-label="${p.loading ? 'Stop loading' : 'Reload'}">${icon(p.loading ? 'stop' : 'reload', 13)}</button>`;
+    put($('#stopNav'), 'stopNav', navHtml);
+    $('#stopSep').classList.remove('off');
+    put($('#sideWellWrap'), 'sideWellWrap', `<div class="well ${w.cls}" role="button" tabindex="0" aria-label="Address bar" data-act="${w.cls === 'flash' && S.rt.flash && S.rt.flash.pw ? 'noop' : 'address'}">${w.html}</div>${p.loading ? '<span class="loadline"></span>' : ''}`);
     const look = p.look;
     const sw = look && look.colours && look.colours.length ? look.colours.slice(0, 4) : null;
     const topFace = look && look.faces && look.faces.length ? look.faces[0] : null;
@@ -187,6 +189,8 @@ function renderSide() {
       <button class="key ${internalOf(p.url) === 'settings' ? 'on' : ''}" data-act="settings" title="Settings  ${isMac ? '⌘,' : ''}" aria-label="Settings">${icon('gear', 16)}</button>
       <button class="key ${pop === 'moreMenu' ? 'on' : ''}" data-act="moreMenu" title="Show Toolbar, Zoom & More" aria-label="More">${icon('more', 16)}</button>`);
   } else {
+    put($('#stopNav'), 'stopNav', '');
+    $('#stopSep').classList.add('off');
     ['sideWellWrap', 'sideTools', 'sideUtil'].forEach(id => put($('#' + id), id, ''));
   }
 }

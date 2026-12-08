@@ -75,7 +75,8 @@ body.mac:not(.full) #side.reveal .stop { padding-left: 4px; }
 .stop { height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex: none; padding-left: 4px; margin: 0 -2px 0 0; transition: padding-left .24s var(--ease); }
 .stop-drag { flex: 1; height: 100%; min-width: 12px; }
 body.mac:not(.full) .stop { padding-left: 72px; }
-.sbrand { display: flex; align-items: center; gap: 7px; min-width: 0; color: var(--ink); font-size: 14px; letter-spacing: -.02em; flex: none; }
+.sbrand { display: flex; align-items: center; gap: 7px; min-width: 0; color: var(--ink); font-size: 14px; letter-spacing: -.02em; flex-shrink: 1; }
+body.notoolbar .stop-drag { min-width: 4px; }
 .sbrand img.brand-mark, .sbrand svg.brand-mark { width: 24px; height: 24px; border-radius: 6px; flex: none; display: block; object-fit: cover; }
 .sbrand .brand-name { font-weight: 700; font-size: 14.5px; color: var(--ink); letter-spacing: -.025em; flex: none; }
 .sbrand .brand-sep { color: var(--mute); opacity: .45; font-weight: 400; flex: none; }
@@ -445,9 +446,11 @@ body.split-dragging #frame, body.split-dragging #frame2 { pointer-events: none; 
 .lightmode .pal i, .lightmode .col i { box-shadow: inset 0 0 0 1px rgba(0,0,0,.18); }
 
 /* ---------- toolbar-hidden (sidebar-only) mode ---------- */
-.side-wellwrap, .side-tools, .side-util { display: none; }
+.side-wellwrap, .side-tools, .side-util, .stop-nav { display: none; }
+.stop-sep { width: 1px; height: 15px; background: var(--line); flex: none; margin: 0 2px; }
+.stop-sep.off { display: none; }
+body.notoolbar .stop-nav { display: flex; align-items: center; gap: 1px; flex: none; }
 body.notoolbar .side-wellwrap { display: flex; align-items: center; gap: 6px; position: relative; flex: none; }
-body.notoolbar .side-nav { display: flex; align-items: center; gap: 1px; flex: none; }
 body.notoolbar .snav-key { width: 22px; height: 28px; border-radius: 7px; display: grid; place-items: center; color: var(--mute); flex: none; transition: background-color .15s ease, color .15s ease; }
 body.notoolbar .snav-key:hover { background: var(--keyhov); color: var(--ink); }
 body.notoolbar .snav-key.dim { opacity: .35; pointer-events: none; }
