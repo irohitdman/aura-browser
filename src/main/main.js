@@ -283,6 +283,7 @@ function wireIpc() {
   const fromShell = (e) => B && B.shell && e.sender === B.shell.webContents;
   const fromInternal = (e) => { try { return new URL(e.senderFrame.url).protocol === 'aura:'; } catch (_) { return false; } };
 
+  ipcMain.handle('pip', (_e, action) => (B && B.pip ? B.pip.control(action) : null));
   ipcMain.handle('shell', async (e, type, a = {}) => {
     if (!fromShell(e)) return null;
     const wcx = B.wc();

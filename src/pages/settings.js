@@ -51,6 +51,7 @@ function draw() {
     <div class="set"><span><b>Text size</b><small>Scale the browser interface and Aura pages for easier reading.</small></span>${seg('textSize', ui.textSize || 'sleek', [['sleek', 'Sleek'], ['normal', 'Normal'], ['large', 'Bumped Up']])}</div>
     <div class="set"><span><b>Sidebar</b><small>${ui.toolbar === false ? (isMac ? 'Toolbar hidden: toggles between Hidden and Sticky (⌘⇧1 / ⌘⇧3).' : 'Toolbar hidden: toggles between Hidden and Sticky.') : (isMac ? 'Click the sidebar icon to cycle Hidden → Collapsed → Sticky, or use ⌘⇧1–3.' : 'Click the sidebar icon to cycle Hidden → Collapsed → Sticky.')}</small></span>${seg('sidebar', ui.toolbar === false && ui.sidebar === 'icons' ? 'full' : ui.sidebar, ui.toolbar === false ? [['hidden', 'Hidden'], ['full', 'Sticky']] : [['hidden', 'Hidden'], ['icons', 'Collapsed'], ['full', 'Sticky']])}</div>
     <div class="set"><span><b>Toolbar</b><small>Hide the top bar to manage URL, navigation &amp; tools in the sidebar (${isMac ? '⌥⌘B' : 'Alt+Ctrl+B'}).</small></span>${seg('toolbar', ui.toolbar === false ? 'hide' : 'show', [['show', 'Show'], ['hide', 'Hide (Sidebar only)']])}</div>
+    <div class="set"><span><b>Auto Picture-in-Picture</b><small>Float playing videos or music in PiP when switching to another app.</small></span>${tog(s.autoPip !== false, 'settings.autoPip')}</div>
   </section>`;
 
   const ai = aiDraft || s.ai || { provider: 'gemini', model: '', apiKey: '', translateTo: 'English' };

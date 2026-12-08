@@ -9,6 +9,7 @@ const { lookToCss, KINDS } = require('./library');
 const { classifyWebsite, typefaceProfile } = require('./typefaces');
 const { computeSplitFrames } = require('./split');
 const { askAi, buildSelectionPrompt, buildPageSummaryPrompt } = require('./ai');
+const { PipManager } = require('./pip');
 
 const ROOT = path.join(__dirname, '..', '..');
 const SRC = path.join(__dirname, '..');
@@ -23,6 +24,12 @@ class Browser {
     this.tabs = new Map();       // item id -> { view, space, loading, audible, look, find }
     this.sessions = new Map();   // space id -> session
     this.rt = { overlay: false, revealSide: false, revealBar: false, revealLights: false, flash: null, downloadsActive: 0, focusAddress: 0, aura: null };
+    this.pip = new PipManager({
+      onFocusTab: (id) => {
+        if (id) this.activate(id);
+        if (this.win) { if (this.win.isMinimized()) this.win.restore(); this.win.focus(); }
+      }
+    });
     this.pushTimer = null;
     this.win = null;
   }
@@ -152,8 +159,16 @@ class Browser {
     this.win.on('move', saveBounds);
     this.win.on('enter-full-screen', () => this.layout());
     this.win.on('leave-full-screen', () => this.layout());
-    this.win.on('focus', () => this.push());
+    this.win.on('focus', () => { this.pip.exitOnFocus(); this.push(); });
+    this.win.on('blur', () => {
+      setTimeout(() => {
+        if (this.win && !this.win.isFocused() && !this.rt.overlay && this.d.settings.autoPip !== false) {
+          this.pip.enterOnBlur(this.tabs, this.sp().activeId);
+        }
+      }, 90);
+    });
     this.win.on('closed', () => {
+      this.pip.closeAudioWindow();
       this.win = null;
       this.tabs.clear();
       clearInterval(this.edgeTimer);

@@ -27,6 +27,7 @@ function defaults() {
       newTab: 'daily',
       extensions: [],
       keepHistory: true,
+      autoPip: true,
       askDefault: true,
       onboarded: false,
       ai: { provider: 'gemini', model: 'gemini-2.5-flash', apiKey: '', translateTo: 'English' }
