@@ -463,10 +463,20 @@ const SHELL_SHIM = `
     try { return (target && target.contentDocument && target.contentDocument.body && target.contentDocument.body.innerText || '').slice(0, 12000); } catch (e) { return ''; }
   }
 
-  async function runPreviewAi(payload) {
+  async function runPreviewAi(payload, opts = {}) {
     state.ui.panel = true;
     state.ui.panelMode = 'aura';
-    state.rt.aura = { loading: true, mode: payload.mode || 'summary', title: payload.title || 'Aura Farming', text: payload.text || '', result: '', error: '' };
+    const prev = (state.rt.aura && Array.isArray(state.rt.aura.messages)) ? [...state.rt.aura.messages] : [];
+    const msgs = prev;
+    if (opts && opts.retry && msgs.length) {
+      if (msgs[msgs.length - 1].role === 'assistant') msgs.pop();
+    } else {
+      const userText = payload.kind === 'selection'
+        ? (payload.title || 'Selection') + ': "' + String(payload.text || '').slice(0, 120) + '"'
+        : (String(payload.question || '').trim() || 'Summarize this page');
+      msgs.push({ id: 'u_' + Date.now(), role: 'user', text: userText, question: payload.question || '', ts: Date.now() });
+    }
+    state.rt.aura = { loading: true, mode: payload.mode || 'summary', title: payload.title || 'Aura Farming', text: payload.text || '', model: 'gemini-2.5-flash', messages: msgs, result: '', error: '' };
     await push();
     try {
       const res = await fetch('/api/ai', {
@@ -476,9 +486,11 @@ const SHELL_SHIM = `
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'AI error');
-      state.rt.aura = { ...state.rt.aura, loading: false, result: data.result, error: '' };
+      const nextMsgs = [...msgs, { id: 'a_' + Date.now(), role: 'assistant', text: data.result, model: 'gemini-2.5-flash', ts: Date.now() }];
+      state.rt.aura = { ...state.rt.aura, loading: false, messages: nextMsgs, result: data.result, error: '' };
     } catch (e) {
-      state.rt.aura = { ...state.rt.aura, loading: false, error: e.message };
+      const nextMsgs = [...msgs, { id: 'a_' + Date.now(), role: 'assistant', text: '', error: e.message, model: 'gemini-2.5-flash', ts: Date.now() }];
+      state.rt.aura = { ...state.rt.aura, loading: false, messages: nextMsgs, error: e.message };
     }
     await push();
   }
@@ -632,7 +644,7 @@ const SHELL_SHIM = `
               }
             };
             state.ui.panel = true;
-            state.ui.panelMode = arg.mode === 'look' ? 'look' : 'code';
+            state.ui.panelMode = 'look';
           }
           push();
         };
@@ -645,6 +657,18 @@ const SHELL_SHIM = `
       else if (type === 'auraFarm') {
         const cur = currentItem();
         return runPreviewAi({ kind: 'page', mode: arg.question ? 'qa' : 'summary', title: (cur && cur.title) || 'Page summary', url: (cur && cur.url) || '', pageText: activeIframeText(), question: arg.question || '' });
+      }
+      else if (type === 'auraClear') {
+        const cur = currentItem();
+        state.rt.aura = { loading: false, mode: 'qa', title: (cur && cur.title) || 'Aura Farming', messages: [], error: '' };
+        return push();
+      }
+      else if (type === 'auraRetry') {
+        const cur = currentItem();
+        const msgs = (state.rt.aura && state.rt.aura.messages) || [];
+        const lastUser = [...msgs].reverse().find(m => m.role === 'user');
+        const q = lastUser ? (lastUser.question || '') : '';
+        return runPreviewAi({ kind: 'page', mode: q ? 'qa' : 'summary', title: (cur && cur.title) || 'Page summary', url: (cur && cur.url) || '', pageText: activeIframeText(), question: q }, { retry: true });
       }
       else if (type === 'auraSelection') {
         const label = { explain: 'Explain', summarize: 'Summarize', translate: 'Translate' }[arg.action] || 'Explain';

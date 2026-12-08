@@ -336,6 +336,8 @@ function wireIpc() {
       case 'pickElement': return B.pickElement(a.mode);
       case 'clearPicked': B.rt.picking = false; B.rt.pickedCode = null; B.unflash(); B.push(true); return;
       case 'auraFarm': return B.auraFarm(a.question || '');
+      case 'auraClear': return B.auraClear();
+      case 'auraRetry': return B.auraFarm('', { retry: true });
       case 'auraSelection': return B.auraSelection(a.action, a.text);
       case 'overlay': return B.overlay(!!a.on);
       case 'find': {

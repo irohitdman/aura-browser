@@ -285,78 +285,135 @@ function faceUrl(f) {
   if (/System/i.test(f.licence || '')) return '';
   return 'https://fontsinuse.com/search?terms=' + encodeURIComponent(f.family);
 }
+function renderMd(src) {
+  const inline = (s) => esc(s)
+    .replace(/`([^`]+)`/g, '<code class="md-code">$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+  const lines = String(src || '').replace(/\r\n/g, '\n').split('\n');
+  let out = '';
+  let listType = null;
+  let para = [];
+  const flushPara = () => {
+    if (para.length) { out += `<p class="md-p">${para.map(inline).join('<br>')}</p>`; para = []; }
+  };
+  const flushList = () => {
+    if (listType) { out += `</${listType}>`; listType = null; }
+  };
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) { flushPara(); flushList(); continue; }
+    const h = /^#{1,3}\s+(.+)$/.exec(line);
+    if (h) { flushPara(); flushList(); out += `<h4 class="md-h">${inline(h[1])}</h4>`; continue; }
+    const ul = /^[*\-•]\s+(.+)$/.exec(line);
+    if (ul) {
+      flushPara();
+      if (listType !== 'ul') { flushList(); listType = 'ul'; out += '<ul class="md-ul">'; }
+      out += `<li>${inline(ul[1])}</li>`;
+      continue;
+    }
+    const ol = /^\d+\.\s+(.+)$/.exec(line);
+    if (ol) {
+      flushPara();
+      if (listType !== 'ol') { flushList(); listType = 'ol'; out += '<ol class="md-ol">'; }
+      out += `<li>${inline(ol[1])}</li>`;
+      continue;
+    }
+    flushList();
+    para.push(line);
+  }
+  flushPara();
+  flushList();
+  return out;
+}
+
 function renderPanel() {
   const p = S.page || {};
   const look = p.look;
-  const mode = S.ui.panelMode === 'aura' ? 'aura' : S.ui.panelMode === 'code' ? 'code' : 'look';
+  const mode = S.ui.panelMode === 'aura' ? 'aura' : 'look';
+  const a = S.rt && S.rt.aura;
+  const msgs = (a && Array.isArray(a.messages) && a.messages.length)
+    ? a.messages
+    : (a && (a.result || a.error) ? [{ id: 'legacy', role: 'assistant', text: a.result || '', error: a.error || '', model: a.model || '' }] : []);
   const hd = `<div class="hd">
     <div class="ptabs" role="tablist">
       <button class="ptab ${mode === 'look' ? 'on' : ''}" data-act="panelMode" data-mode="look">Inspect</button>
-      <button class="ptab ${mode === 'code' ? 'on' : ''}" data-act="panelMode" data-mode="code">Code</button>
       <button class="ptab ${mode === 'aura' ? 'on' : ''}" data-act="panelMode" data-mode="aura">${icon('planet', 13)}Aura Farming</button>
     </div>
     <div style="display:flex;align-items:center;gap:4px">
-      <button class="key ${(S.rt && (S.rt.picking || S.rt.pickedCode)) ? 'on' : ''}" data-act="pickElement" aria-pressed="${!!(S.rt && (S.rt.picking || S.rt.pickedCode))}" title="${(S.rt && (S.rt.picking || S.rt.pickedCode)) ? 'Exit element inspect (back to full page)' : 'Point at element on page'}" aria-label="Point at element on page">${icon('area', 15)}</button>
+      ${mode === 'aura'
+        ? (msgs.length ? `<button class="aura-mbtn" data-act="auraClear" title="Clear conversation">Clear</button>` : '')
+        : `<button class="key ${(S.rt && (S.rt.picking || S.rt.pickedCode)) ? 'on' : ''}" data-act="pickElement" aria-pressed="${!!(S.rt && (S.rt.picking || S.rt.pickedCode))}" title="${(S.rt && (S.rt.picking || S.rt.pickedCode)) ? 'Exit element inspect (back to full page)' : 'Point at element on page'}" aria-label="Point at element on page">${icon('area', 15)}</button>`}
       <button class="key" data-act="panelClose" title="Close  ⌘I" aria-label="Close Inspect panel">${icon('x', 15)}</button>
     </div>
   </div>`;
 
-  if (mode === 'code') {
-    const picked = S.rt && S.rt.pickedCode;
-    const c = (look && look.code) || {};
-    const vars = Object.entries((look && look.vars) || {}).slice(0, 14);
-    const tokensBlock = vars.length
-      ? `:root {\n${vars.map(([k, v]) => `  ${k}: ${v};`).join('\n')}\n}`
-      : (look && look.colours ? `:root {\n${look.colours.map((cl, i) => `  --${cl.role.toLowerCase().replace(/[^a-z]+/g, '-')}-${i + 1}: ${cl.hex};`).join('\n')}\n}` : '');
-    const rulesBlock = c.cssRules ? `\n\n${c.cssRules}` : '';
-    const cssText = picked && picked.styles
-      ? `${picked.selector} {\n  display: ${picked.styles.display};\n  font-family: ${picked.styles.fontFamily};\n  font-size: ${picked.styles.fontSize};\n  color: ${picked.styles.color};\n  background: ${picked.styles.background};\n  padding: ${picked.styles.padding};\n  border-radius: ${picked.styles.borderRadius};\n}`
-      : ((tokensBlock + rulesBlock).trim() || '/* No CSS rules extracted */');
-    const domText = (picked && picked.html) || c.domTree || '/* Reading live DOM from page… */';
-    const comp = (picked && picked.styles) ? {
-      fontFamily: picked.styles.fontFamily,
-      background: picked.styles.background,
-      radius: picked.styles.borderRadius
-    } : (c.computed || {
-      fontFamily: (look && look.faces && look.faces[0] && look.faces[0].family) || '—',
-      background: (look && look.colours && look.colours[0] && look.colours[0].hex) || '—',
-      radius: (look && look.values && look.values.radius) || '—'
-    });
-    put($('#panel'), 'panel', `${hd}
-      <div class="body">
-        <div><h2>${picked ? esc(picked.selector) : 'DOM Structure'}<em>${picked ? `${picked.width} × ${picked.height}` : esc((look && look.host) || 'page')}</em></h2><pre class="codebox">${esc(domText)}</pre><button class="btn" style="margin-top:8px;width:100%" data-act="copy" data-text="${esc(domText)}">${icon('copy', 14)}Copy HTML</button></div>
-        <div><h2>${picked ? 'Computed CSS' : 'Stylesheet & Tokens'}</h2><pre class="codebox">${esc(cssText)}</pre><button class="btn" style="margin-top:8px;width:100%" data-act="copy" data-text="${esc(cssText)}">${icon('copy', 14)}Copy CSS</button></div>
-        <div><h2>Computed</h2><div class="vals"><div>Font<b>${esc(comp.fontFamily)}</b></div><div>Ground<b>${esc(comp.background)}</b></div><div>Radius<b>${esc(comp.radius)}</b></div></div><button class="btn" style="margin-top:10px;width:100%" data-act="devtools">Open Chrome DevTools</button></div>
-      </div>`);
-    return;
-  }
-
   if (mode === 'aura') {
-    const a = S.rt.aura;
-    const analysingBadge = () => `<span class="aura-planet" aria-hidden="true"><svg viewBox="0 0 48 48" width="24" height="24"><circle cx="24" cy="9" r="3.2" fill="#9EB8D9"/><circle cx="35" cy="13" r="3.2" fill="#DCEAFF"/><circle cx="39" cy="24" r="2.8" fill="#6EA8FF"/><circle cx="35" cy="35" r="3.2" fill="#9EB8D9"/><circle cx="24" cy="39" r="2.8" fill="#DCEAFF"/><circle cx="13" cy="35" r="3.2" fill="#6EA8FF"/><circle cx="9" cy="24" r="3.2" fill="#DCEAFF"/><circle cx="13" cy="13" r="2.8" fill="#9EB8D9"/></svg></span>`;
-    const thinkingBadge = () => `<span class="aura-think" aria-hidden="true"><svg viewBox="0 0 48 48" width="28" height="28"><rect class="td1" x="8" y="8" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".35"/><rect class="td2" x="17" y="6" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".95"/><rect class="td3" x="25" y="6" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".95"/><rect class="td4" x="34" y="8" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".35"/><rect class="td2" x="6" y="17" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".95"/><rect class="td3" x="17" y="17" width="5" height="5" rx="1.2" fill="#4ADE80" fill-opacity=".5"/><rect class="td4" x="26" y="17" width="5" height="5" rx="1.2" fill="#4ADE80" fill-opacity=".5"/><rect class="td1" x="36" y="17" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".95"/><rect class="td3" x="6" y="25" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".95"/><rect class="td4" x="17" y="26" width="5" height="5" rx="1.2" fill="#4ADE80" fill-opacity=".5"/><rect class="td1" x="26" y="26" width="5" height="5" rx="1.2" fill="#4ADE80" fill-opacity=".5"/><rect class="td2" x="36" y="25" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".95"/><rect class="td4" x="8" y="34" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".35"/><rect class="td1" x="17" y="36" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".95"/><rect class="td2" x="25" y="36" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".95"/><rect class="td3" x="34" y="34" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".35"/></svg></span>`;
-    let bodyHtml = `<div class="aurachips">
-      <button class="achip" data-act="auraPrompt" data-q="">${icon('planet', 13)}Summarize page</button>
-      <button class="achip" data-act="auraPrompt" data-q="Identify the visual style (e.g. Editorial Minimalism, Brutalist, Glassmorphic, Neomorphism), explain why the layout & typography work, and teach the key design vocabulary.">Design &amp; style lesson</button>
-      <button class="achip" data-act="auraPrompt" data-q="Write a detailed prompt to recreate this website's visual style and illustration aesthetic.">Style &amp; illustration prompt</button>
+    const cur = (S.tabs || []).find(x => x.id === S.activeId) || {};
+    const pageTitle = (a && a.title) || cur.title || p.title || 'Current page';
+    const analysingBadge = (sm) => `<span class="aura-planet${sm ? ' sm' : ''}" aria-hidden="true"><svg viewBox="0 0 48 48" width="${sm ? 16 : 24}" height="${sm ? 16 : 24}"><circle cx="24" cy="9" r="3.2" fill="#9EB8D9"/><circle cx="35" cy="13" r="3.2" fill="#DCEAFF"/><circle cx="39" cy="24" r="2.8" fill="#6EA8FF"/><circle cx="35" cy="35" r="3.2" fill="#9EB8D9"/><circle cx="24" cy="39" r="2.8" fill="#DCEAFF"/><circle cx="13" cy="35" r="3.2" fill="#6EA8FF"/><circle cx="9" cy="24" r="3.2" fill="#DCEAFF"/><circle cx="13" cy="13" r="2.8" fill="#9EB8D9"/></svg></span>`;
+    const thinkingBadge = () => `<span class="aura-think sm" aria-hidden="true"><svg viewBox="0 0 48 48" width="18" height="18"><rect class="td1" x="8" y="8" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".35"/><rect class="td2" x="17" y="6" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".95"/><rect class="td3" x="25" y="6" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".95"/><rect class="td4" x="34" y="8" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".35"/><rect class="td2" x="6" y="17" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".95"/><rect class="td3" x="17" y="17" width="5" height="5" rx="1.2" fill="#4ADE80" fill-opacity=".5"/><rect class="td4" x="26" y="17" width="5" height="5" rx="1.2" fill="#4ADE80" fill-opacity=".5"/><rect class="td1" x="36" y="17" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".95"/><rect class="td3" x="6" y="25" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".95"/><rect class="td4" x="17" y="26" width="5" height="5" rx="1.2" fill="#4ADE80" fill-opacity=".5"/><rect class="td1" x="26" y="26" width="5" height="5" rx="1.2" fill="#4ADE80" fill-opacity=".5"/><rect class="td2" x="36" y="25" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".95"/><rect class="td4" x="8" y="34" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".35"/><rect class="td1" x="17" y="36" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".95"/><rect class="td2" x="25" y="36" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".95"/><rect class="td3" x="34" y="34" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".35"/></svg></span>`;
+
+    const ctxBar = `<div class="aura-ctx"><span class="aura-ctx-dot"></span><span class="aura-ctx-title" title="${esc(pageTitle)}">${esc(pageTitle)}</span><span class="aura-ctx-tag">Page</span></div>`;
+    const chips = `<div class="aurachips">
+      <button class="achip" data-act="auraPrompt" data-q="">${icon('planet', 12)}Summarize</button>
       <button class="achip" data-act="auraPrompt" data-q="List the 4 most important takeaways from this page.">Key takeaways</button>
+      <button class="achip" data-act="auraPrompt" data-q="Identify the visual style (e.g. Editorial Minimalism, Brutalist, Glassmorphic, Neomorphism), explain why the layout & typography work, and teach the key design vocabulary.">Design lesson</button>
+      <button class="achip" data-act="auraPrompt" data-q="Write a detailed prompt to recreate this website's visual style and illustration aesthetic.">Style prompt</button>
     </div>`;
-    if (a && a.loading) {
-      bodyHtml += `<div class="auracard aura-thinking-card"><div class="aura-think-row">${thinkingBadge()}<div><b>Thinking…</b><small>Reading page and querying AI</small></div></div>${a.text ? `<div class="aq">“${esc(a.text)}”</div>` : ''}</div>`;
-    } else if (a && a.error) {
-      bodyHtml += `<div class="auracard"><div class="ak"><span class="ak-brand">${analysingBadge()}${esc(a.title || 'Aura Farming')}</span></div><div class="aerr">${esc(a.error)}</div><button class="btn" data-act="aiSettings">Open AI Settings</button></div>`;
-    } else if (a && a.result) {
-      bodyHtml += `<div class="auracard"><div class="ak"><span class="ak-brand">${analysingBadge()}${esc(a.title || 'Aura Farming')}</span><span>${esc(a.mode || 'summary')}</span></div>${a.text ? `<div class="aq">“${esc(a.text)}”</div>` : ''}<div class="ares">${esc(a.result)}</div>${a.text ? `<div class="aurachips"><button class="achip" data-act="auraSel" data-sact="explain">Explain</button><button class="achip" data-act="auraSel" data-sact="summarize">Summarize</button><button class="achip" data-act="auraSel" data-sact="translate">Translate</button></div>` : ''}</div>`;
-    } else {
-      bodyHtml += `<div class="auraguide">
-        <div class="aura-planet-head">${analysingBadge()}<div><b>Aura Farming</b><small>Design &amp; reading copilot</small></div></div>
+
+    let threadHtml = '';
+    if (!msgs.length && !(a && a.loading)) {
+      threadHtml = `<div class="auraguide">
+        <div class="aura-planet-head">${analysingBadge(false)}<div><b>Aura Farming</b><small>Design &amp; reading copilot</small></div></div>
         <div class="ag-item"><b>Visual Style &amp; Vocabulary</b><span>Identifies design movements (Minimal, Brutalist, Editorial, Neomorphic) and explains why they work.</span></div>
         <div class="ag-item"><b>Recreation &amp; Illustration Prompts</b><span>Turns any page's look and graphics into reusable AI prompts.</span></div>
-        <div class="ag-item"><b>Reading &amp; Selection Copilot</b><span>Summarizes pages, or select any text to Explain, Summarize, or Translate.</span></div>
+        <div class="ag-item"><b>Multi-Turn Page Chat</b><span>Ask follow-ups below or highlight any text on the page to Explain, Summarize, or Translate.</span></div>
       </div>`;
+    } else {
+      threadHtml = msgs.map((m, idx) => {
+        if (m.role === 'user') {
+          return `<div class="aura-msg user"><div class="aura-bubble">${esc(m.text)}</div></div>`;
+        }
+        const isLast = idx === msgs.length - 1;
+        if (m.error) {
+          return `<div class="aura-msg assistant">
+            <div class="aura-meta">${analysingBadge(true)}<b>Aura</b>${m.model ? `<span>${esc(m.model)}</span>` : ''}</div>
+            <div class="aerr">${esc(m.error)}</div>
+            <div class="aura-mactions">
+              <button class="aura-mbtn" data-act="auraRetry">Retry</button>
+              <button class="aura-mbtn" data-act="aiSettings">AI Settings</button>
+            </div>
+          </div>`;
+        }
+        return `<div class="aura-msg assistant">
+          <div class="aura-meta">${analysingBadge(true)}<b>Aura</b>${m.model ? `<span>${esc(m.model)}</span>` : ''}</div>
+          <div class="aura-md">${renderMd(m.text)}</div>
+          <div class="aura-mactions">
+            <button class="aura-mbtn" data-act="auraCopy" data-idx="${idx}">${icon('copy', 11)}Copy</button>
+            ${isLast ? `<button class="aura-mbtn" data-act="auraRetry">Retry</button>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+      if (a && a.loading) {
+        threadHtml += `<div class="aura-msg assistant thinking">
+          <div class="aura-think-row">${thinkingBadge()}<div><b>Thinking…</b><small>Reading page &amp; conversation</small></div></div>
+        </div>`;
+      }
     }
-    put($('#panel'), 'panel', `${hd}<div class="body">${bodyHtml}</div>
-      <form class="auraform" id="auraForm"><input id="auraIn" placeholder="Ask Aura about this page…" aria-label="Ask Aura about this page" autocomplete="off" spellcheck="false"><button type="submit">Ask</button></form>`);
+
+    put($('#panel'), 'panel', `${hd}
+      <div class="aura-top">${ctxBar}${chips}</div>
+      <div class="aura-thread">${threadHtml}</div>
+      <form class="auraform aura-composer" id="auraForm">
+        <input id="auraIn" placeholder="Ask a follow-up about this page…" aria-label="Ask Aura about this page" autocomplete="off" spellcheck="false">
+        <div class="aura-comp-foot">
+          <span class="aura-comp-ctx">@ Page</span>
+          <button type="submit">Ask ⏎</button>
+        </div>
+      </form>`);
+    const th = $('#panel .aura-thread');
+    if (th) th.scrollTop = th.scrollHeight;
     return;
   }
 
@@ -730,12 +787,24 @@ document.addEventListener('click', (e) => {
       else act('auraFarm', { question: '' });
       break;
     case 'auraPrompt': act('auraFarm', { question: b.dataset.q || '' }); break;
+    case 'auraClear': act('auraClear'); break;
+    case 'auraRetry': act('auraRetry'); break;
+    case 'auraCopy': {
+      const m = S.rt && S.rt.aura && Array.isArray(S.rt.aura.messages) && S.rt.aura.messages[Number(b.dataset.idx)];
+      if (m && m.text) {
+        act('copy', { text: m.text });
+        const orig = b.innerHTML;
+        b.textContent = 'Copied';
+        setTimeout(() => { b.innerHTML = orig; }, 1200);
+      }
+      break;
+    }
     case 'auraSel': if (S.rt.aura && S.rt.aura.text) act('auraSelection', { action: b.dataset.sact, text: S.rt.aura.text }); break;
     case 'splitToggle': act('splitToggle'); break;
     case 'pickElement':
       b.blur();
       if (S.rt && (S.rt.picking || S.rt.pickedCode)) act('clearPicked');
-      else act('pickElement', { mode: b.dataset.mode || (S.ui && S.ui.panelMode) || 'code' });
+      else act('pickElement', { mode: b.dataset.mode || 'look' });
       break;
     case 'clearPicked': act('clearPicked'); break;
     case 'splitPreset': {

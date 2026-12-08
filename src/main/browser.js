@@ -1096,47 +1096,99 @@ class Browser {
   }
 
   // ---------- AI: Aura Farming & selection ----------
-  async auraFarm(question = '') {
+  auraClear() {
+    const cur = this.current();
+    this.rt.aura = { loading: false, mode: 'qa', title: (cur && cur.title) || 'Aura Farming', url: (cur && cur.url) || '', messages: [], error: '' };
+    this.push(true);
+  }
+
+  async auraFarm(question = '', opts = {}) {
     const t = this.currentTab();
     const cur = this.current();
     this.d.ui.panel = true;
     this.d.ui.panelMode = 'aura';
-    this.rt.aura = { loading: true, mode: question ? 'qa' : 'summary', title: (cur && cur.title) || 'Page summary', question, text: '', result: '', error: '' };
+    const ai = this.d.settings.ai || {};
+    const prev = (this.rt.aura && Array.isArray(this.rt.aura.messages)) ? [...this.rt.aura.messages] : [];
+    let cleanQ = String(question || '').trim();
+    let messages = prev;
+
+    if (opts && opts.retry && messages.length) {
+      if (messages[messages.length - 1].role === 'assistant') messages.pop();
+      const lastUser = [...messages].reverse().find(m => m.role === 'user');
+      cleanQ = lastUser ? String(lastUser.question || '').trim() : cleanQ;
+    } else {
+      const displayQ = cleanQ || 'Summarize this page';
+      messages.push({ id: 'u_' + Date.now(), role: 'user', text: displayQ, question: cleanQ, ts: Date.now() });
+    }
+
+    const priorTurns = messages.slice(0, -1);
+    this.rt.aura = {
+      loading: true,
+      mode: cleanQ ? 'qa' : 'summary',
+      title: (cur && cur.title) || 'Page summary',
+      url: (cur && cur.url) || '',
+      model: ai.model || 'gemini-2.5-flash',
+      messages,
+      question: cleanQ,
+      result: '',
+      error: ''
+    };
     this.state.save();
     this.layout();
+    this.push(true);
     try {
       let pageText = '';
       if (t && !t.view.webContents.isDestroyed()) {
         pageText = await t.view.webContents.executeJavaScript('document.body ? document.body.innerText.slice(0, 12000) : ""', false).catch(() => '');
       }
-      const ai = this.d.settings.ai || {};
-      const { system, prompt } = buildPageSummaryPrompt(cur && cur.title, cur && cur.url, pageText || (cur && cur.url) || '', question);
+      const { system, prompt } = buildPageSummaryPrompt(cur && cur.title, cur && cur.url, pageText || (cur && cur.url) || '', cleanQ, priorTurns);
       const result = await askAi({ provider: ai.provider, model: ai.model, apiKey: ai.apiKey, system, prompt });
-      this.rt.aura = Object.assign({}, this.rt.aura, { loading: false, result, error: '' });
+      const nextMsgs = [...messages, { id: 'a_' + Date.now(), role: 'assistant', text: result, model: ai.model || 'gemini-2.5-flash', ts: Date.now() }];
+      this.rt.aura = Object.assign({}, this.rt.aura, { loading: false, messages: nextMsgs, result, error: '' });
     } catch (e) {
-      this.rt.aura = Object.assign({}, this.rt.aura, { loading: false, error: e.message || 'AI request failed' });
+      const errMsg = e.message || 'AI request failed';
+      const nextMsgs = [...messages, { id: 'a_' + Date.now(), role: 'assistant', text: '', error: errMsg, model: ai.model || 'gemini-2.5-flash', ts: Date.now() }];
+      this.rt.aura = Object.assign({}, this.rt.aura, { loading: false, messages: nextMsgs, error: errMsg });
     }
-    this.push();
+    this.push(true);
   }
 
   async auraSelection(action, selectedText) {
     const clean = String(selectedText || '').trim();
     if (!clean) return;
+    const cur = this.current();
     this.d.ui.panel = true;
     this.d.ui.panelMode = 'aura';
+    const ai = this.d.settings.ai || {};
     const label = { explain: 'Explain', summarize: 'Summarize', translate: 'Translate' }[action] || 'Explain';
-    this.rt.aura = { loading: true, mode: action, title: label + ' selection', text: clean.slice(0, 400), result: '', error: '' };
+    const prev = (this.rt.aura && Array.isArray(this.rt.aura.messages)) ? [...this.rt.aura.messages] : [];
+    const snippet = clean.slice(0, 140) + (clean.length > 140 ? '…' : '');
+    const messages = [...prev, { id: 'u_' + Date.now(), role: 'user', text: `${label}: "${snippet}"`, question: `${label}: ${clean}`, ts: Date.now() }];
+    this.rt.aura = {
+      loading: true,
+      mode: action,
+      title: label + ' selection',
+      url: (cur && cur.url) || '',
+      model: ai.model || 'gemini-2.5-flash',
+      messages,
+      text: clean.slice(0, 400),
+      result: '',
+      error: ''
+    };
     this.state.save();
     this.layout();
+    this.push(true);
     try {
-      const ai = this.d.settings.ai || {};
       const { system, prompt } = buildSelectionPrompt(action, clean, ai.translateTo || 'English');
       const result = await askAi({ provider: ai.provider, model: ai.model, apiKey: ai.apiKey, system, prompt });
-      this.rt.aura = Object.assign({}, this.rt.aura, { loading: false, result, error: '' });
+      const nextMsgs = [...messages, { id: 'a_' + Date.now(), role: 'assistant', text: result, model: ai.model || 'gemini-2.5-flash', ts: Date.now() }];
+      this.rt.aura = Object.assign({}, this.rt.aura, { loading: false, messages: nextMsgs, result, error: '' });
     } catch (e) {
-      this.rt.aura = Object.assign({}, this.rt.aura, { loading: false, error: e.message || 'AI request failed' });
+      const errMsg = e.message || 'AI request failed';
+      const nextMsgs = [...messages, { id: 'a_' + Date.now(), role: 'assistant', text: '', error: errMsg, model: ai.model || 'gemini-2.5-flash', ts: Date.now() }];
+      this.rt.aura = Object.assign({}, this.rt.aura, { loading: false, messages: nextMsgs, error: errMsg });
     }
-    this.push();
+    this.push(true);
   }
 
   // ---------- popovers ----------

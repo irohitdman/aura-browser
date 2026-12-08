@@ -181,18 +181,22 @@ function buildSelectionPrompt(action, text, targetLang = 'English') {
 /**
  * Build system and user prompts for Aura Farming full-page summary / Q&A.
  */
-function buildPageSummaryPrompt(title, url, text, question = '') {
+function buildPageSummaryPrompt(title, url, text, question = '', history = []) {
   const clean = String(text || '').trim().slice(0, 12000);
   const system = 'You are Aura Farming, an analytical design & reading assistant inside Aura Browser. Be crisp, concrete, and insightful.';
+  const turns = Array.isArray(history)
+    ? history.filter(m => m && m.text && !m.error).slice(-6).map(m => `${m.role === 'user' ? 'User' : 'Aura'}: ${String(m.text).slice(0, 1200)}`).join('\n\n')
+    : '';
+  const historyBlock = turns ? `\n\nPrevious conversation:\n${turns}` : '';
   if (question && question.trim()) {
     return {
       system,
-      prompt: `Page: ${title || url}\nURL: ${url}\n\nQuestion: ${question.trim()}\n\nPage content:\n${clean}`
+      prompt: `Page: ${title || url}\nURL: ${url}${historyBlock}\n\nQuestion: ${question.trim()}\n\nPage content:\n${clean}`
     };
   }
   return {
     system,
-    prompt: `Page: ${title || url}\nURL: ${url}\n\nProvide:\n1. A 2-sentence summary\n2. 3 key takeaways\n3. Design & UX notes (if relevant)\n\nPage content:\n${clean}`
+    prompt: `Page: ${title || url}\nURL: ${url}${historyBlock}\n\nProvide:\n1. A 2-sentence summary\n2. 3 key takeaways\n3. Design & UX notes (if relevant)\n\nPage content:\n${clean}`
   };
 }
 
