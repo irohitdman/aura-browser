@@ -21,6 +21,10 @@
   "build": {
     "appId": "app.aura.browser.v2",
     "productName": "Aura",
+    "compression": "maximum",
+    "dmg": {
+      "format": "ULFO"
+    },
     "directories": {
       "output": "dist"
     },

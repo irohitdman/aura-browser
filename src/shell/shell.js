@@ -187,9 +187,7 @@ function renderSide() {
       <button class="key ${internalOf(p.url) === 'settings' ? 'on' : ''}" data-act="settings" title="Settings  ${isMac ? '⌘,' : ''}" aria-label="Settings">${icon('gear', 16)}</button>
       <button class="key ${pop === 'moreMenu' ? 'on' : ''}" data-act="moreMenu" title="Show Toolbar, Zoom & More" aria-label="More">${icon('more', 16)}</button>`);
   } else {
-    put($('#sideWellWrap'), 'sideWellWrap', '');
-    put($('#sideTools'), 'sideTools', '');
-    put($('#sideUtil'), 'sideUtil', '');
+    ['sideWellWrap', 'sideTools', 'sideUtil'].forEach(id => put($('#' + id), id, ''));
   }
 }
 
@@ -197,21 +195,7 @@ function renderStrip() {
   let n = 0;
   const k = (it, pinned) => { n++; return `<button class="tkey ${pinned ? 'pinned' : ''} ${it.on ? 'on' : ''} ${it.live ? '' : 'asleep'}" data-act="activate" data-id="${it.id}" title="${esc(titleOf(it))}">${fav(it)}${n <= 9 ? `<span class="num">${n}</span>` : ''}</button>`; };
   const sb = sidebarMeta();
-  const noBar = S.ui.toolbar === false;
-  const p = S.page || {};
-  const look = p.look;
-  const sw = look && look.colours && look.colours.length ? look.colours.slice(0, 2) : null;
-  let h = `<div class="sttop"><button class="sbk" data-act="cycleSidebar" title="Sidebar: ${sb.label} · Click for ${sb.nextLabel}" aria-label="Sidebar: ${sb.label} · Click for ${sb.nextLabel}">${icon(sb.icon, 19)}</button></div>`;
-  if (noBar) {
-    h += `<button class="st-well" data-act="address" title="Command bar & Address (${isMac ? '⌘K' : 'Ctrl+K'})" aria-label="Address bar">${isMac ? '⌘K' : 'URL'}</button>
-      <div class="st-nav">
-        <button class="${p.back ? '' : 'dim'}" data-act="back" title="Back" aria-label="Back">${icon('back', 12)}</button><i></i>
-        <button class="${p.fwd ? '' : 'dim'}" data-act="forward" title="Forward" aria-label="Forward">${icon('fwd', 12)}</button>
-      </div>
-      <button class="st-dots ${S.ui.panel ? 'on' : ''}" data-act="panel" title="Inspect & Aura Farming (${isMac ? '⌘I' : 'Ctrl+I'})" aria-label="Inspect">${sw ? sw.map(c => `<i style="background:${esc(c.hex)}"></i>`).join('') : icon('area', 14)}</button>
-      <span class="sep"></span>`;
-  }
-  h += `<div class="sc">`;
+  let h = `<div class="sttop"><button class="sbk" data-act="cycleSidebar" title="Sidebar: ${sb.label} · Click for ${sb.nextLabel}" aria-label="Sidebar: ${sb.label} · Click for ${sb.nextLabel}">${icon(sb.icon, 19)}</button></div><div class="sc">`;
   S.pins.forEach(p => { h += k(p, true); });
   if (S.pins.length) h += `<span class="sep"></span>`;
   S.folders.forEach(f => { h += `<div class="sfold"><button class="fic" data-act="folder" data-id="${f.id}" title="${esc(f.name)}">${icon(f.open ? 'folderOpen' : 'folder', 18)}</button>${f.open ? f.items.map(it => k(it)).join('') : ''}</div>`; });
@@ -225,13 +209,6 @@ function renderStrip() {
     sysToday.forEach(it => { h += k(it); });
   }
   h += `</div>`;
-  if (noBar) {
-    h += `<span class="sep"></span><div class="st-util">
-      <button class="key ${internalOf(p.url) === 'library' ? 'on' : ''}" data-act="library" title="Library" aria-label="Library">${icon('library', 16)}</button>
-      <button class="key ${internalOf(p.url) === 'settings' ? 'on' : ''}" data-act="settings" title="Settings" aria-label="Settings">${icon('gear', 16)}</button>
-      <button class="key ${pop === 'moreMenu' ? 'on' : ''}" data-act="moreMenu" title="Show Toolbar & More" aria-label="More">${icon('more', 16)}</button>
-    </div>`;
-  }
   h += `<div class="sspaces">${S.spaces.map(sp => `<button class="spi ${sp.id === S.active ? 'on' : ''}" data-act="space" data-id="${sp.id}" title="${esc(sp.name)}" aria-label="${esc(sp.name)}">${icon(sp.icon, 19)}</button>`).join('')}</div>`;
   h += `<button class="sbk" data-act="nmenu" title="New" aria-label="New tab, folder or Space">${icon('plus', 18)}</button>`;
   put($('#strip'), 'strip', h);
