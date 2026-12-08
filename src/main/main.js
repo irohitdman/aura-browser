@@ -57,6 +57,7 @@ app.on('open-file', (e, file) => {
 });
 
 app.whenReady().then(() => {
+  if (process.platform === 'darwin' && app.dock) app.dock.show().catch(() => {});
   const state = openState();
   B = new Browser({ state, library: new Library(), history: new History(), downloads: new Downloads(), passwords: new Passwords() });
   B.daily = new DailyService(() => B && B.broadcastInternal('daily'));

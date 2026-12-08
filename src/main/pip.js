@@ -151,7 +151,7 @@ class PipManager {
       }
     });
     this.pipWin.setAlwaysOnTop(true, 'floating');
-    this.pipWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+    this.pipWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
     this.pipWin.loadFile(path.join(__dirname, '..', 'pages', 'pip.html'));
     this.pipWin.webContents.once('did-finish-load', () => {
       if (this.pipWin && !this.pipWin.isDestroyed()) {
