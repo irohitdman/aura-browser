@@ -102,9 +102,9 @@ class PipManager {
       this.tab = target;
       this.kind = 'audio';
       this.openAudioWindow({
-        title: res.title || target.item.title || 'Playing',
+        title: res.title || (target.item && target.item.title) || target.view.webContents.getTitle() || 'Playing',
         artist: res.artist || '',
-        artwork: res.artwork || target.item.fav || '',
+        artwork: res.artwork || (target.item && target.item.fav) || '',
         playing: true
       });
     }
@@ -126,15 +126,14 @@ class PipManager {
       return;
     }
     const wa = screen.getPrimaryDisplay().workArea;
-    const w = 392, h = 100;
+    const w = 408, h = 116;
     this.pipWin = new BrowserWindow({
       width: w,
       height: h,
-      x: Math.round(wa.x + wa.width - w - 12),
-      y: Math.round(wa.y + wa.height - h - 12),
+      x: Math.round(wa.x + wa.width - w - 8),
+      y: Math.round(wa.y + wa.height - h - 8),
       frame: false,
       transparent: true,
-      backgroundColor: '#00000000',
       roundedCorners: true,
       resizable: false,
       maximizable: false,
@@ -151,7 +150,7 @@ class PipManager {
       }
     });
     this.pipWin.setAlwaysOnTop(true, 'floating');
-    this.pipWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
+    this.pipWin.setVisibleOnAllWorkspaces(true, { skipTransformProcessType: true });
     this.pipWin.loadFile(path.join(__dirname, '..', 'pages', 'pip.html'));
     this.pipWin.webContents.once('did-finish-load', () => {
       if (this.pipWin && !this.pipWin.isDestroyed()) {

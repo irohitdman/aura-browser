@@ -29,10 +29,12 @@ const pending = [];
 function focusOrOpenWindow() {
   if (!B) return;
   if (process.platform === 'darwin') {
+    if (typeof app.setActivationPolicy === 'function') app.setActivationPolicy('regular');
     if (app.dock) app.dock.show().catch(() => {});
     app.show();
+    app.focus({ steal: true });
   }
-  if (!B.win) { B.open(); return; }
+  if (!B.win || B.win.isDestroyed()) { B.open(); return; }
   if (B.win.isMinimized()) B.win.restore();
   if (!B.win.isVisible()) B.win.show();
   B.win.focus();
@@ -57,7 +59,10 @@ app.on('open-file', (e, file) => {
 });
 
 app.whenReady().then(() => {
-  if (process.platform === 'darwin' && app.dock) app.dock.show().catch(() => {});
+  if (process.platform === 'darwin') {
+    if (typeof app.setActivationPolicy === 'function') app.setActivationPolicy('regular');
+    if (app.dock) app.dock.show().catch(() => {});
+  }
   const state = openState();
   B = new Browser({ state, library: new Library(), history: new History(), downloads: new Downloads(), passwords: new Passwords() });
   B.daily = new DailyService(() => B && B.broadcastInternal('daily'));

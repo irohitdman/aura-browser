@@ -153,8 +153,8 @@ class Browser {
     const b = this.d.bounds || {};
     const displays = screen.getAllDisplays();
     const area = screen.getPrimaryDisplay().workArea;
-    const width = Math.max(760, b.width || Math.min(1440, area.width));
-    const height = Math.max(480, b.height || Math.min(900, area.height));
+    const width = Math.max(760, Math.min(b.width || Math.min(1440, area.width), area.width));
+    const height = Math.max(480, Math.min(b.height || Math.min(900, area.height), area.height));
     const hasSavedPos = Number.isFinite(b.x) && Number.isFinite(b.y);
     const onScreen = hasSavedPos && displays.some(d => {
       const wa = d.workArea;
@@ -165,6 +165,7 @@ class Browser {
       width, height,
       ...(onScreen ? { x: b.x, y: b.y } : {}),
       minWidth: 760, minHeight: 480,
+      maximizable: true, minimizable: true, fullscreenable: true,
       titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 12 },
       backgroundColor: t.body, title: 'Aura', show: false
     });
