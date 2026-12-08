@@ -24,22 +24,23 @@
   button:hover { background: rgba(255, 255, 255, 0.1); color: #FFFFFF; }
   button.play { background: #26262A; color: #FFFFFF; width: 30px; height: 30px; border-radius: 999px; }
   button.play:hover { background: #34343A; }
-  button.close { width: 22px; height: 22px; color: #8A8A8A; margin-left: 2px; }
+  button.cta { width: auto; height: 28px; padding: 0 10px; border-radius: 999px; background: rgba(158, 184, 217, 0.16); border: 1px solid rgba(158, 184, 217, 0.35); color: #9EB8D9; font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; }
+  button.cta:hover { background: rgba(158, 184, 217, 0.26); color: #F2F2F2; }
+  button.close { width: 24px; height: 24px; color: #8A8A8A; margin-left: 2px; }
   svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 </style>
 </head>
 <body>
   <div class="card">
-    <img class="art" id="art" alt="" title="Return to tab">
-    <div class="meta" id="focusBtn" title="Return to tab">
+    <img class="art" id="art" alt="" title="Go to playing tab">
+    <div class="meta" id="focusBtn" title="Go to playing tab">
       <div class="title" id="title">Playing</div>
       <div class="artist" id="artist">Aura</div>
     </div>
     <div class="ctrls">
-      <button id="prevBtn" title="Previous" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M19 20L9 12l10-8v16z"/><path d="M5 19V5"/></svg></button>
       <button class="play" id="playBtn" title="Play / Pause" aria-label="Play or Pause"><svg id="playIc" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg></button>
-      <button id="nextBtn" title="Next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M5 4l10 8-10 8V4z"/><path d="M19 5v14"/></svg></button>
-      <button class="close" id="closeBtn" title="Close Mini Player" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+      <button class="cta" id="ctaBtn" title="Open playing tab" aria-label="Go to playing tab">Open Tab ↗</button>
+      <button class="close" id="closeBtn" title="Close PiP (keep playing in background)" aria-label="Close PiP"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
     </div>
   </div>
   <script>
@@ -60,8 +61,7 @@
     });
     document.getElementById('art').onclick = () => window.auraPip.act('focus');
     document.getElementById('focusBtn').onclick = () => window.auraPip.act('focus');
-    document.getElementById('prevBtn').onclick = () => window.auraPip.act('prev');
-    document.getElementById('nextBtn').onclick = () => window.auraPip.act('next');
+    document.getElementById('ctaBtn').onclick = () => window.auraPip.act('focus');
     document.getElementById('closeBtn').onclick = () => window.auraPip.act('close');
     document.getElementById('playBtn').onclick = async () => {
       const r = await window.auraPip.act('playpause');

@@ -126,7 +126,7 @@ class PipManager {
       return;
     }
     const wa = screen.getPrimaryDisplay().workArea;
-    const w = 332, h = 84;
+    const w = 376, h = 84;
     this.pipWin = new BrowserWindow({
       width: w,
       height: h,
