@@ -237,7 +237,7 @@ class Browser {
     }
     let leftAt = 0, capturing = false;
     this.edgeTimer = setInterval(async () => {
-      if (capturing || !this.win || !this.win.isFocused()) return;
+      if (capturing || !this.win || this.win.isMinimized() || !this.win.isVisible()) return;
       if (this.d.ui.sidebar !== 'hidden') { this.syncEdgeWatch(); return; }
       const p = screen.getCursorScreenPoint();
       const b = this.win.getContentBounds();
@@ -245,7 +245,7 @@ class Browser {
       const x = p.x - b.x;
       const revealW = this.d.ui.toolbar === false ? 386 : SIDEBAR_W;
       let side = this.rt.revealSide;
-      if (inside && x <= 6) { side = true; leftAt = 0; }
+      if (inside && x <= 14) { side = true; leftAt = 0; }
       else if (side && (x > revealW + 24 || !inside)) { if (!leftAt) leftAt = Date.now(); if (Date.now() - leftAt > 220) side = false; }
       else leftAt = 0;
       if (this.rt.overlay) return;

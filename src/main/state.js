@@ -49,6 +49,7 @@ function repairState(d) {
   d.ui = Object.assign({}, def.ui, d.ui);
   if (typeof d.ui.toolbar !== 'boolean') d.ui.toolbar = true;
   if (d.ui.toolbar === false && d.ui.sidebar === 'icons') d.ui.sidebar = 'full';
+  if (d.ui.toolbar === false && d.ui.sidebar === 'hidden') d.ui.sidebar = 'full';
   if (!['look', 'code', 'aura'].includes(d.ui.panelMode)) d.ui.panelMode = 'look';
   if (!['sleek', 'normal', 'large'].includes(d.ui.textSize)) d.ui.textSize = 'sleek';
   d.settings = Object.assign({}, def.settings, d.settings);
