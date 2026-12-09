@@ -264,7 +264,7 @@ class Browser {
     const [W, H] = this.win.getContentSize();
     const ui = this.d.ui;
     const fullW = this.sidebarWidth();
-    const sideW = ui.sidebar === 'full' ? fullW : ui.sidebar === 'icons' ? STRIP_W : (typeof this.rt.revealW === 'number' ? this.rt.revealW : 0);
+    const sideW = ui.sidebar === 'full' ? fullW : ui.sidebar === 'icons' ? STRIP_W : (this.rt.revealSide && ui.toolbar !== false ? fullW : 0);
     const barH = (this.rt.htmlFull || ui.toolbar === false) ? 0 : BAR_H;
     const panelW = ui.panel ? PANEL_W : 0;
     const sp = this.sp();
@@ -276,7 +276,9 @@ class Browser {
   layoutViews() {
     if (!this.win) return;
     const [W, H] = this.win.getContentSize();
-    this.shell.setBounds({ x: 0, y: 0, width: W, height: H });
+    const isRevealOverlay = !!(this.rt.revealSide && this.d.ui.toolbar === false && !this.rt.overlay);
+    const keepShellOnTop = isRevealOverlay || !!this._hidingRevealOverlay;
+    this.shell.setBounds({ x: 0, y: 0, width: keepShellOnTop ? Math.min(W, SIDEBAR_COMPACT_W + 32) : W, height: H });
     const f = this.frame();
     const cur = this.current();
     const split = this.activeSplit();
@@ -303,6 +305,16 @@ class Browser {
       }
       t.view.setVisible(!!rect);
       if (rect) setRect(t.view, rect);
+    }
+    if (keepShellOnTop !== !!this._shellOnTop) {
+      this._shellOnTop = keepShellOnTop;
+      if (keepShellOnTop) {
+        this.shell.setBackgroundColor('#00000000');
+        this.win.contentView.addChildView(this.shell);
+      } else {
+        this.shell.setBackgroundColor(this.theme().body);
+        this.win.contentView.addChildView(this.shell, 0);
+      }
     }
   }
 
@@ -366,7 +378,23 @@ class Browser {
       if (this.rt.overlay) return;
       if (side !== this.rt.revealSide) {
         if (!side) this.rt.still = null;
-        this.animateReveal(side);
+        if (this.d.ui.toolbar === false) {
+          clearTimeout(this.revealHideTimer);
+          this.rt.revealSide = side;
+          if (side) {
+            this._hidingRevealOverlay = false;
+            this.layout(true);
+          } else {
+            this._hidingRevealOverlay = true;
+            this.push(true);
+            this.revealHideTimer = setTimeout(() => {
+              this._hidingRevealOverlay = false;
+              this.layoutViews();
+            }, 220);
+          }
+        } else {
+          this.animateReveal(side);
+        }
       }
     }, 50);
   }

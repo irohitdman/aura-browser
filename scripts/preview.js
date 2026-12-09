@@ -384,7 +384,7 @@ const SHELL_SHIM = `
     const W = window.innerWidth, H = window.innerHeight;
     const ui = state.ui;
     const fullSideW = ui.toolbar === false ? 226 : 252;
-    const sideW = ui.sidebar === 'full' ? fullSideW : ui.sidebar === 'icons' ? 60 : (state.rt.revealSide ? fullSideW : 0);
+    const sideW = ui.sidebar === 'full' ? fullSideW : ui.sidebar === 'icons' ? 60 : (state.rt.revealSide && ui.toolbar !== false ? fullSideW : 0);
     const barH = state.ui.toolbar === false ? 0 : 40;
     const panelW = ui.panel ? 340 : 0;
     const GAP = 10;

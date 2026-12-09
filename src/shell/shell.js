@@ -469,10 +469,11 @@ function renderPanel() {
 function layout() {
   const f = S.frame;
   const ui = S.ui;
+  const isReveal = ui.sidebar === 'hidden' && !!S.rt.revealSide && ui.toolbar === false;
+  document.documentElement.classList.toggle('reveal-live', !!(isReveal && !(S.rt && S.rt.overlay)));
   const sideShown = ui.sidebar === 'full' || (ui.sidebar === 'hidden' && !!S.rt.revealSide);
-  document.documentElement.classList.remove('reveal-live');
   $('#side').classList.toggle('off', !sideShown);
-  $('#side').classList.remove('reveal');
+  $('#side').classList.toggle('reveal', isReveal);
   $('#strip').classList.toggle('off', ui.sidebar !== 'icons');
   const barShown = f.barH > 0;
   const bar = $('#bar');
