@@ -78,46 +78,78 @@ const VIDEO_PIP_PROGRESS_JS = `(() => {
 const EXIT_VIDEO_PIP_JS = VIDEO_PIP_EXIT_CSS_JS;
 
 function mediaControlJs(action) {
-  return `(() => {
+  return `(async () => {
     const act = ${JSON.stringify(action)};
     const clickFirst = (sels) => {
       for (const s of sels) {
         const el = document.querySelector(s);
-        if (el) { el.click(); return true; }
+        if (el) {
+          const label = ((el.getAttribute('aria-label') || '') + ' ' + (el.getAttribute('title') || '')).toLowerCase();
+          const wasPause = label.includes('pause') || label.includes('stop');
+          el.click();
+          return { clicked: true, playing: !wasPause };
+        }
       }
-      return false;
+      return { clicked: false };
     };
     if (act.startsWith('seek:')) {
       const ratio = Math.max(0, Math.min(1, Number(act.slice(5)) || 0));
       const v = document.querySelector('video[data-aura-pip-video="1"]') || [...document.querySelectorAll('video')].find(x => x.duration > 0);
       if (v && v.duration > 0) {
         v.currentTime = v.duration * ratio;
-        return { progress: ratio, playing: !v.paused && !v.ended };
+        return { handled: true, progress: ratio, playing: !v.paused && !v.ended };
       }
-      return {};
+      return { handled: false };
     }
     if (act === 'playpause') {
-      const media = [...document.querySelectorAll('audio, video')].filter(m => m.readyState >= 1 || !m.paused);
-      const playing = media.some(m => !m.paused && !m.ended);
-      if (media.length) {
-        media.forEach(m => { try { playing ? m.pause() : m.play(); } catch (e) {} });
-        return { playing: !playing };
+      const allMedia = [...document.querySelectorAll('audio, video')];
+      const activeMedia = allMedia.filter(m => !m.paused && !m.ended);
+      if (activeMedia.length) {
+        activeMedia.forEach(m => {
+          try {
+            m.setAttribute('data-aura-pip-media', '1');
+            m.pause();
+          } catch (e) {}
+        });
+        return { handled: true, playing: false };
       }
-      const clicked = clickFirst([
+      const marked = [...document.querySelectorAll('audio[data-aura-pip-media="1"], video[data-aura-pip-media="1"]')];
+      const candidates = marked.length
+        ? marked
+        : allMedia.filter(m => m.readyState >= 1 || m.currentSrc || m.src).slice(0, 1);
+      if (candidates.length) {
+        for (const m of candidates) {
+          try { await m.play(); } catch (e) {}
+        }
+        const nowPlaying = candidates.some(m => !m.paused && !m.ended);
+        if (nowPlaying) return { handled: true, playing: true };
+      }
+      const btnRes = clickFirst([
         '[data-testid="control-button-playpause"]',
+        '[data-testid*="play" i]',
+        '[data-testid*="pause" i]',
         '.ytp-play-button',
         'button[aria-label*="Pause" i]',
-        'button[aria-label*="Play" i]'
+        'button[aria-label*="Play" i]',
+        'button[title*="Pause" i]',
+        'button[title*="Play" i]',
+        '[role="button"][aria-label*="Pause" i]',
+        '[role="button"][aria-label*="Play" i]',
+        '[class*="play-pause" i]',
+        '[class*="playPause" i]'
       ]);
-      return { playing: clicked ? undefined : false };
+      if (btnRes.clicked) return { handled: true, playing: btnRes.playing };
+      return { handled: false };
     }
     if (act === 'prev') {
-      clickFirst(['[data-testid="control-button-skip-back"]', '.ytp-prev-button', 'button[aria-label*="Previous" i]']);
+      const r = clickFirst(['[data-testid="control-button-skip-back"]', '.ytp-prev-button', 'button[aria-label*="Previous" i]']);
+      return { handled: r.clicked };
     }
     if (act === 'next') {
-      clickFirst(['[data-testid="control-button-skip-forward"]', '.ytp-next-button', 'button[aria-label*="Next" i]']);
+      const r = clickFirst(['[data-testid="control-button-skip-forward"]', '.ytp-next-button', 'button[aria-label*="Next" i]']);
+      return { handled: r.clicked };
     }
-    return {};
+    return { handled: false };
   })()`;
 }
 
@@ -303,6 +335,10 @@ class PipManager {
   }
 
   async exitOnFocus() {
+    if (this._mutedWc && !this._mutedWc.isDestroyed()) {
+      try { this._mutedWc.setAudioMuted(false); } catch (_) {}
+      this._mutedWc = null;
+    }
     if (this.kind === 'video') {
       await this.closeVideoWindow();
     } else {
@@ -376,7 +412,30 @@ class PipManager {
       return true;
     }
     if (this.tab && !this.tab.view.webContents.isDestroyed()) {
-      const res = await this.tab.view.webContents.executeJavaScript(mediaControlJs(action), true).catch(() => ({}));
+      const wc = this.tab.view.webContents;
+      const script = mediaControlJs(action);
+      let res = null;
+      const frames = wc.mainFrame && Array.isArray(wc.mainFrame.framesInSubtree)
+        ? wc.mainFrame.framesInSubtree
+        : null;
+      if (frames && frames.length) {
+        for (const frame of frames) {
+          try {
+            const out = await frame.executeJavaScript(script, true);
+            if (out && out.handled) { res = out; break; }
+          } catch (_) {}
+        }
+      } else {
+        res = await wc.executeJavaScript(script, true).catch(() => null);
+      }
+
+      if (action === 'playpause' && (!res || !res.handled)) {
+        const nextMuted = !wc.isAudioMuted();
+        wc.setAudioMuted(nextMuted);
+        this._mutedWc = nextMuted ? wc : null;
+        res = { handled: true, playing: !nextMuted, mutedFallback: true };
+      }
+
       if (action === 'next' || action === 'prev') {
         setTimeout(async () => {
           if (!this.tab || this.tab.view.webContents.isDestroyed() || !this.pipWin || this.pipWin.isDestroyed()) return;
