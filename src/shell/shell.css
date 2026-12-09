@@ -78,7 +78,7 @@ body.mac:not(.full) #side.reveal .stop { padding-left: 4px; }
 body.mac:not(.full) .stop { padding-left: 72px; }
 .sbrand { display: flex; align-items: center; gap: 7px; min-width: 0; color: var(--ink); font-size: 14px; letter-spacing: -.02em; flex-shrink: 1; }
 body.notoolbar .stop-drag { min-width: 2px; }
-body.notoolbar .sbrand .brand-sep, body.notoolbar .sbrand .brand-space { display: none; }
+body.notoolbar .sbrand .brand-name, body.notoolbar .sbrand .brand-sep, body.notoolbar .sbrand .brand-space { display: none; }
 .sbrand img.brand-mark, .sbrand svg.brand-mark { width: 24px; height: 24px; border-radius: 6px; flex: none; display: block; object-fit: cover; }
 .sbrand .brand-name { font-weight: 700; font-size: 14.5px; color: var(--ink); letter-spacing: -.025em; flex: none; }
 .sbrand .brand-sep { color: var(--mute); opacity: .45; font-weight: 400; flex: none; }
