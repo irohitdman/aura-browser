@@ -556,9 +556,6 @@ class Browser {
           setTimeout(() => { if (!t.look) this.readLook(t).catch(() => {}); }, 1500);
         }
       }
-      if (this.rt.revealSide && this.d.ui.toolbar === false && this.currentTab() === t) {
-        this.refreshRevealStill(t);
-      }
       rearmPick(400);
     });
     wc.on('did-fail-load', (_e, code, desc, url, isMain) => {
