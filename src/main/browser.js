@@ -185,7 +185,7 @@ class Browser {
     this.shell = new WebContentsView({
       webPreferences: { preload: path.join(SRC, 'preload', 'shell.js'), contextIsolation: true, sandbox: true, nodeIntegration: false }
     });
-    this.shell.setBackgroundColor(t.body);
+    this.shell.setBackgroundColor('#00000000');
     this.win.contentView.addChildView(this.shell);
     this._shellOnTop = false;
     let shown = false;
@@ -307,12 +307,20 @@ class Browser {
       if (rect) setRect(t.view, rect);
     }
     if (keepShellOnTop !== !!this._shellOnTop) {
-      this._shellOnTop = keepShellOnTop;
       if (keepShellOnTop) {
-        this.shell.setBackgroundColor('#00000000');
-        this.win.contentView.addChildView(this.shell);
+        this.push(true);
+        clearTimeout(this._shellTopTimer);
+        this._shellTopTimer = setTimeout(() => {
+          if (!this.win || this.win.isDestroyed()) return;
+          if (!(this.rt.revealSide && this.d.ui.toolbar === false && !this.rt.overlay)) return;
+          this._shellOnTop = true;
+          this.shell.setBackgroundColor('#00000000');
+          this.win.contentView.addChildView(this.shell);
+        }, 24);
       } else {
-        this.shell.setBackgroundColor(this.theme().body);
+        clearTimeout(this._shellTopTimer);
+        this._shellOnTop = false;
+        this.shell.setBackgroundColor('#00000000');
         this.win.contentView.addChildView(this.shell, 0);
       }
     }
@@ -746,7 +754,7 @@ class Browser {
     else { sp.activeId = null; this.newTab({ focus: false }); }
     const t = this.theme();
     this.win.setBackgroundColor(t.body);
-    this.shell.setBackgroundColor(t.body);
+    this.shell.setBackgroundColor('#00000000');
     this.broadcastInternal('theme');
     this.state.save();
     this.layout();
