@@ -13,7 +13,7 @@ const { PipManager } = require('./pip');
 
 const ROOT = path.join(__dirname, '..', '..');
 const SRC = path.join(__dirname, '..');
-const SIDEBAR_W = 252, SIDEBAR_COMPACT_W = 272, STRIP_W = 60, BAR_H = 40, PANEL_W = 340, GAP = 10;
+const SIDEBAR_W = 252, SIDEBAR_OVERLAY_W = 272, STRIP_W = 60, BAR_H = 40, PANEL_W = 340, GAP = 10;
 const NEWTAB = 'aura://newtab/';
 const INTERNAL_TITLES = { newtab: 'Daily', welcome: 'Welcome', library: 'Library', history: 'History', downloads: 'Downloads', settings: 'Settings', error: 'Page didn’t load' };
 
@@ -257,7 +257,7 @@ class Browser {
     return [a, b];
   }
 
-  sidebarWidth() { return this.d.ui.toolbar === false ? SIDEBAR_COMPACT_W : SIDEBAR_W; }
+  sidebarWidth() { return SIDEBAR_W; }
 
   // Where the page sits. Panels push the page aside; Split View shows two panes side-by-side.
   frame() {
@@ -278,7 +278,7 @@ class Browser {
     const [W, H] = this.win.getContentSize();
     const isRevealOverlay = !!(this.rt.revealSide && this.d.ui.toolbar === false && !this.rt.overlay);
     const keepShellOnTop = isRevealOverlay || !!this._hidingRevealOverlay;
-    this.shell.setBounds({ x: 0, y: 0, width: keepShellOnTop ? Math.min(W, SIDEBAR_COMPACT_W + 32) : W, height: H });
+    this.shell.setBounds({ x: 0, y: 0, width: keepShellOnTop ? Math.min(W, SIDEBAR_OVERLAY_W + 32) : W, height: H });
     const f = this.frame();
     const cur = this.current();
     const split = this.activeSplit();
@@ -372,8 +372,9 @@ class Browser {
       const inside = p.x >= b.x - 2 && p.x <= b.x + b.width && p.y >= b.y - 2 && p.y <= b.y + b.height;
       const x = p.x - b.x;
       let side = this.rt.revealSide;
+      const hoverW = (this.d.ui.toolbar === false ? SIDEBAR_OVERLAY_W : this.sidebarWidth()) + 24;
       if (inside && x <= 14) { side = true; leftAt = 0; }
-      else if (side && (x > this.sidebarWidth() + 24 || !inside)) { if (!leftAt) leftAt = Date.now(); if (Date.now() - leftAt > 220) side = false; }
+      else if (side && (x > hoverW || !inside)) { if (!leftAt) leftAt = Date.now(); if (Date.now() - leftAt > 220) side = false; }
       else leftAt = 0;
       if (this.rt.overlay) return;
       if (side !== this.rt.revealSide) {
