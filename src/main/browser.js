@@ -13,7 +13,7 @@ const { PipManager } = require('./pip');
 
 const ROOT = path.join(__dirname, '..', '..');
 const SRC = path.join(__dirname, '..');
-const SIDEBAR_W = 252, SIDEBAR_COMPACT_W = 248, STRIP_W = 60, BAR_H = 40, PANEL_W = 340, GAP = 10;
+const SIDEBAR_W = 252, SIDEBAR_COMPACT_W = 272, STRIP_W = 60, BAR_H = 40, PANEL_W = 340, GAP = 10;
 const NEWTAB = 'aura://newtab/';
 const INTERNAL_TITLES = { newtab: 'Daily', welcome: 'Welcome', library: 'Library', history: 'History', downloads: 'Downloads', settings: 'Settings', error: 'Page didn’t load' };
 

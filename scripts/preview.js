@@ -383,7 +383,7 @@ const SHELL_SHIM = `
   async function buildSnapshot() {
     const W = window.innerWidth, H = window.innerHeight;
     const ui = state.ui;
-    const fullSideW = ui.toolbar === false ? 248 : 252;
+    const fullSideW = ui.toolbar === false ? 272 : 252;
     const sideW = ui.sidebar === 'full' ? fullSideW : ui.sidebar === 'icons' ? 60 : (state.rt.revealSide && ui.toolbar !== false ? fullSideW : 0);
     const barH = state.ui.toolbar === false ? 0 : 40;
     const panelW = ui.panel ? 340 : 0;
@@ -855,7 +855,7 @@ const SHELL_SHIM = `
       state.rt.revealSide = true;
       push();
     } else if (state.rt.revealSide) {
-      if (e.clientX <= 264) cancelHideSide();
+      if (e.clientX <= 292) cancelHideSide();
       else if (!state.rt.overlay) scheduleHideSide();
     }
   });
