@@ -23,7 +23,7 @@ class Browser {
     this.d = this.state.data;
     this.tabs = new Map();       // item id -> { view, space, loading, audible, look, find }
     this.sessions = new Map();   // space id -> session
-    this.rt = { overlay: false, revealSide: false, revealBar: false, revealLights: false, flash: null, downloadsActive: 0, focusAddress: 0, aura: null };
+    this.rt = { overlay: false, revealSide: false, revealW: 0, revealBar: false, revealLights: false, flash: null, downloadsActive: 0, focusAddress: 0, aura: null };
     this.pip = new PipManager({
       onFocusTab: (id) => {
         if (id) this.activate(id);
@@ -235,6 +235,7 @@ class Browser {
       this.win = null;
       this.tabs.clear();
       clearInterval(this.edgeTimer);
+      clearInterval(this.revealTimer);
       clearInterval(this.splitDragTimer);
       clearInterval(this.idleTimer);
     });
@@ -260,7 +261,7 @@ class Browser {
   frame() {
     const [W, H] = this.win.getContentSize();
     const ui = this.d.ui;
-    const sideW = ui.sidebar === 'full' ? SIDEBAR_W : ui.sidebar === 'icons' ? STRIP_W : (this.rt.revealSide && ui.toolbar !== false ? SIDEBAR_W : 0);
+    const sideW = ui.sidebar === 'full' ? SIDEBAR_W : ui.sidebar === 'icons' ? STRIP_W : (typeof this.rt.revealW === 'number' ? this.rt.revealW : 0);
     const barH = (this.rt.htmlFull || ui.toolbar === false) ? 0 : BAR_H;
     const panelW = ui.panel ? PANEL_W : 0;
     const sp = this.sp();
@@ -269,7 +270,7 @@ class Browser {
     return Object.assign({ x: f.left.x, y: f.left.y, width: f.left.width, height: f.left.height, r: f.left.r }, f);
   }
 
-  layout(immediate) {
+  layoutViews() {
     if (!this.win) return;
     const [W, H] = this.win.getContentSize();
     this.shell.setBounds({ x: 0, y: 0, width: W, height: H });
@@ -300,21 +301,40 @@ class Browser {
       t.view.setVisible(!!rect);
       if (rect) setRect(t.view, rect);
     }
-    const isRevealLive = !!(this.rt.revealSide && this.d.ui.toolbar === false && !this.rt.overlay);
-    if (isRevealLive !== this._shellOnTop) {
-      this._shellOnTop = isRevealLive;
-      if (isRevealLive) {
-        this.shell.setBackgroundColor('#00000000');
-        this.win.contentView.addChildView(this.shell);
-      } else {
-        this.shell.setBackgroundColor(this.theme().body);
-        this.win.contentView.addChildView(this.shell, 0);
-      }
-    }
+  }
+
+  layout(immediate) {
+    if (!this.win) return;
+    this.layoutViews();
     if (process.platform === 'darwin' && this.rt.htmlFull) {
       this.win.setWindowButtonVisibility(false);
     }
     this.push(immediate);
+  }
+
+  animateReveal(show) {
+    clearInterval(this.revealTimer);
+    this.revealTimer = null;
+    this.rt.revealSide = show;
+    const from = typeof this.rt.revealW === 'number' ? this.rt.revealW : (show ? 0 : SIDEBAR_W);
+    const to = show ? SIDEBAR_W : 0;
+    this.push(true);
+    if (from === to) { this.rt.revealW = to; this.layoutViews(); return; }
+    const start = Date.now();
+    const dur = 210;
+    this.revealTimer = setInterval(() => {
+      if (!this.win || this.win.isDestroyed()) { clearInterval(this.revealTimer); this.revealTimer = null; return; }
+      const p = Math.min(1, (Date.now() - start) / dur);
+      const ease = 1 - Math.pow(1 - p, 3);
+      this.rt.revealW = Math.round(from + (to - from) * ease);
+      this.layoutViews();
+      if (p >= 1) {
+        clearInterval(this.revealTimer);
+        this.revealTimer = null;
+        this.rt.revealW = to;
+        this.push(true);
+      }
+    }, 16);
   }
 
   // Hide mode: point at the left edge to reveal the sidebar; stop polling when not hidden to save CPU/RAM.
@@ -322,7 +342,9 @@ class Browser {
     clearInterval(this.edgeTimer);
     this.edgeTimer = null;
     if (this.d.ui.sidebar !== 'hidden') {
-      if (this.rt.revealSide) { this.rt.revealSide = false; if (!this.rt.overlay) this.rt.still = null; this.layout(); }
+      clearInterval(this.revealTimer);
+      this.revealTimer = null;
+      if (this.rt.revealSide || this.rt.revealW) { this.rt.revealSide = false; this.rt.revealW = 0; if (!this.rt.overlay) this.rt.still = null; this.layout(true); }
       return;
     }
     let leftAt = 0;
@@ -333,18 +355,16 @@ class Browser {
       const b = this.win.getContentBounds();
       const inside = p.x >= b.x - 2 && p.x <= b.x + b.width && p.y >= b.y - 2 && p.y <= b.y + b.height;
       const x = p.x - b.x;
-      const revealW = this.d.ui.toolbar === false ? 386 : SIDEBAR_W;
       let side = this.rt.revealSide;
       if (inside && x <= 14) { side = true; leftAt = 0; }
-      else if (side && (x > revealW + 24 || !inside)) { if (!leftAt) leftAt = Date.now(); if (Date.now() - leftAt > 220) side = false; }
+      else if (side && (x > SIDEBAR_W + 24 || !inside)) { if (!leftAt) leftAt = Date.now(); if (Date.now() - leftAt > 220) side = false; }
       else leftAt = 0;
       if (this.rt.overlay) return;
       if (side !== this.rt.revealSide) {
         if (!side) this.rt.still = null;
-        this.rt.revealSide = side;
-        this.layout(true);
+        this.animateReveal(side);
       }
-    }, 70);
+    }, 50);
   }
 
   // Sleep background tabs idle > 10 minutes to reduce Chromium renderer RAM.
