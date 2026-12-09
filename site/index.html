@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aura — A Mac browser for designers</title>
+  <meta name="description" content="Aura remembers what you save by how it looks. Built for Apple Silicon Macs with a floating hover sidebar, live palette and typography inspection, Aura Farming AI, and rounded Video PiP.">
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="Aura home">
+      <img src="assets/icon.png" alt="Aura icon" width="26" height="26">
+      <span>Aura</span>
+    </a>
+    <nav class="topnav" aria-label="Primary">
+      <a href="#why">Philosophy</a>
+      <a href="#features">Capabilities</a>
+      <a href="https://github.com/irohitdman/aura-browser-2" target="_blank" rel="noopener">GitHub</a>
+      <a class="btn-sm" href="#install">Download</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-copy">
+        <h1>A browser that remembers how the web looks.</h1>
+        <p class="lead">
+          Designers rarely remember a URL — they remember a palette, a typeface, or a layout that felt right. Aura extracts the visual DNA of every site you visit, tucks its interface out of the way until you reach for it, and keeps your references searchable by color, font, and feel.
+        </p>
+        <div class="cta-row">
+          <a class="btn-primary" href="https://github.com/irohitdman/aura-browser-2/releases/latest" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            <span>Download Aura for Mac</span>
+          </a>
+          <a class="btn-ghost" href="#install">Install guide</a>
+        </div>
+        <p class="meta-note">Version 2.0.0 · Apple Silicon (arm64) · Built on Electron &amp; Chromium</p>
+      </div>
+
+      <div class="stage-wrap">
+        <div class="stage-tabs" role="tablist" aria-label="Interactive Aura modes">
+          <button class="stage-tab is-active" role="tab" aria-selected="true" data-mode="overlay">Overlay Sidebar</button>
+          <button class="stage-tab" role="tab" aria-selected="false" data-mode="inspect">Designer Inspect</button>
+          <button class="stage-tab" role="tab" aria-selected="false" data-mode="aura">Aura Farming</button>
+          <button class="stage-tab" role="tab" aria-selected="false" data-mode="pip">Video PiP</button>
+        </div>
+
+        <div class="aura-window" id="stageWindow" data-mode="overlay">
+          <div class="win-canvas">
+            <div class="canvas-site">
+              <div class="site-head">
+                <span class="site-dot"></span>
+                <span class="site-url" id="stageUrl">youtube.com/watch?v=studio</span>
+              </div>
+              <div class="site-hero-mock">
+                <div class="mock-title">Editorial Motion &amp; Spatial Interfaces</div>
+                <div class="mock-sub">Live canvas stays unoccluded and playing while you navigate.</div>
+                <div class="mock-blocks">
+                  <div class="mock-block accent"></div>
+                  <div class="mock-block"></div>
+                  <div class="mock-block"></div>
+                </div>
+              </div>
+            </div>
+
+            <aside class="mock-sidebar" aria-label="Floating overlay sidebar preview">
+              <div class="ms-top">
+                <div class="ms-lights"><i></i><i></i><i></i></div>
+                <div class="ms-brand">
+                  <img src="assets/icon.png" alt="" width="16" height="16">
+                  <b>Aura</b><span>/</span><em>Work</em>
+                </div>
+                <div class="ms-nav">
+                  <span>‹</span><span>›</span><span>↻</span>
+                  <i class="ms-sep"></i>
+                  <span class="ms-tog">◧</span>
+                </div>
+              </div>
+              <div class="ms-url">youtube.com</div>
+              <div class="ms-pins">
+                <i><b style="background:#1DB954"></b></i>
+                <i><b style="background:#EA4335"></b></i>
+                <i><b style="background:#4285F4"></b></i>
+                <i><b style="background:#9EB8D9"></b></i>
+              </div>
+              <div class="ms-tabs">
+                <div class="ms-tab on">YouTube — Studio Talk</div>
+                <div class="ms-tab">Godly — Web Inspiration</div>
+                <div class="ms-tab">Geist Type Specimen</div>
+              </div>
+            </aside>
+
+            <aside class="mock-panel" aria-label="Inspect and Aura Farming panel preview">
+              <div class="mp-tabs">
+                <span class="mp-tab" data-panel="inspect">Inspect</span>
+                <span class="mp-tab" data-panel="aura">Aura Farming</span>
+              </div>
+              <div class="mp-body mp-inspect">
+                <div class="mp-label">Palette</div>
+                <div class="mp-swatches">
+                  <button class="mp-swatch" data-hex="#0B0B0C" type="button"><i style="background:#0B0B0C"></i><span>0B0B0C</span></button>
+                  <button class="mp-swatch" data-hex="#9EB8D9" type="button"><i style="background:#9EB8D9"></i><span>9EB8D9</span></button>
+                  <button class="mp-swatch" data-hex="#F2F2F4" type="button"><i style="background:#F2F2F4"></i><span>F2F2F4</span></button>
+                </div>
+                <div class="mp-label">Typography</div>
+                <div class="mp-type">
+                  <b>Geist Variable</b>
+                  <span>Display · -0.04em tracking</span>
+                </div>
+              </div>
+              <div class="mp-body mp-aura">
+                <div class="ma-user">Why does this layout feel calm?</div>
+                <div class="ma-ai">
+                  <b>Aura</b>
+                  <p>Wide margins, restrained <code>#9EB8D9</code> accents, and a single focal surface keep chrome subordinate to the work.</p>
+                </div>
+              </div>
+            </aside>
+
+            <div class="mock-pip" aria-label="Video Picture-in-Picture preview">
+              <div class="pip-top">
+                <span>↖</span>
+                <span>youtube.com</span>
+                <span>×</span>
+              </div>
+              <div class="pip-play">❚❚</div>
+              <div class="pip-bar"><i></i></div>
+            </div>
+          </div>
+        </div>
+        <p class="stage-caption" id="stageCaption">Toolbar hidden: hovering the left edge slides a 272px floating sidebar over your live video without resizing or freezing playback.</p>
+      </div>
+    </section>
+
+    <section class="why" id="why">
+      <div class="section-head">
+        <h2>Why we built Aura</h2>
+      </div>
+      <div class="why-grid">
+        <article class="why-col">
+          <h3>Your canvas comes first</h3>
+          <p>
+            Most browsers surround every page with permanent toolbars, extensions, and tab clutter. Aura lets you hide the top bar completely and collapse the sidebar, revealing a floating navigation card only when your cursor reaches the left edge.
+          </p>
+        </article>
+        <article class="why-col">
+          <h3>Visual memory over URLs</h3>
+          <p>
+            Bookmarks fail when you only remember that a site had warm slate blues and crisp neo-grotesque type. Aura reads colors, fonts, and visual style automatically, turning your Library into a searchable visual archive.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section class="features" id="features">
+      <div class="section-head">
+        <h2>What makes it different</h2>
+      </div>
+      <div class="feature-list">
+        <div class="feature-row">
+          <div class="f-name">Floating Overlay Sidebar</div>
+          <div class="f-desc">When the toolbar is hidden, Back, Forward, Refresh, and a clean vertical divider sit beside the sidebar toggle. Hovering the left edge slides out a 272px glass overlay while videos behind it keep playing uninterrupted.</div>
+          <div class="f-key">⌥⌘B · ⌘\</div>
+        </div>
+        <div class="feature-row">
+          <div class="f-name">Live Designer Inspector</div>
+          <div class="f-desc">Sample any page's palette, inspect extracted typefaces with origin metadata, point at specific areas, or copy CSS custom properties in one click.</div>
+          <div class="f-key">⌘I</div>
+        </div>
+        <div class="feature-row">
+          <div class="f-name">Aura Farming Copilot</div>
+          <div class="f-desc">Multi-turn page chat powered by Gemini, OpenAI, or Anthropic. Ask follow-ups, generate recreation prompts, or highlight text on any site to explain, summarize, or translate.</div>
+          <div class="f-key">⌘J</div>
+        </div>
+        <div class="feature-row">
+          <div class="f-name">Rounded Video &amp; Audio PiP</div>
+          <div class="f-desc">Switch to another app while watching a video or listening to music and Aura floats a compact, rounded mini-player with Play/Pause, scrubbing, Back-to-Tab, and background-safe Close.</div>
+          <div class="f-key">Auto on blur</div>
+        </div>
+        <div class="feature-row">
+          <div class="f-name">Isolated Spaces &amp; Split View</div>
+          <div class="f-desc">Separate work, research, and personal contexts into isolated sessions with custom icons and tints, or view two live tabs side-by-side with a draggable divider.</div>
+          <div class="f-key">⌃1–4 · ⌘⇧\</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="install" id="install">
+      <div class="install-box">
+        <div class="install-main">
+          <h2>Download &amp; install Aura</h2>
+          <p>
+            Open the Apple Silicon disk image, drag <code>Aura.app</code> into Applications, and launch. If macOS Gatekeeper flags the unsigned local build on first open, run the command below once in Terminal.
+          </p>
+          <div class="cta-row">
+            <a class="btn-primary" href="https://github.com/irohitdman/aura-browser-2/releases/latest" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              <span>Download Aura-2.0.0-arm64.dmg</span>
+            </a>
+            <a class="btn-ghost" href="https://github.com/irohitdman/aura-browser-2" target="_blank" rel="noopener">View source on GitHub</a>
+          </div>
+        </div>
+
+        <div class="install-cmd">
+          <div class="cmd-head">
+            <span>First-launch Gatekeeper command (if needed)</span>
+            <button class="copy-btn" id="copyGatekeeper" type="button">Copy</button>
+          </div>
+          <pre><code id="gatekeeperCode">xattr -cr /Applications/Aura.app && codesign --force --deep --sign - /Applications/Aura.app</code></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>Aura Version 2 · Built for designers on macOS</span>
+    <a href="https://github.com/irohitdman/aura-browser-2" target="_blank" rel="noopener">github.com/irohitdman/aura-browser-2</a>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
