@@ -67,10 +67,10 @@ kbd { font: 500 11.5px var(--ui); color: var(--mute); }
 
 /* ---------- sidebar ---------- */
 #side { position: absolute; left: 0; top: 0; bottom: 0; width: 252px; display: flex; flex-direction: column; gap: 10px; padding: 0 10px 10px 12px; transition: opacity .20s cubic-bezier(.22, 1, .36, 1), transform .22s cubic-bezier(.22, 1, .36, 1); will-change: transform, opacity; }
-#side.reveal { z-index: 12; left: 12px; top: 46px; bottom: 12px; width: 272px; padding: 10px 10px 10px 10px; border-radius: 16px; background: rgba(14, 14, 16, .95); -webkit-backdrop-filter: blur(32px) saturate(1.25); backdrop-filter: blur(32px) saturate(1.25); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 24px 64px rgba(0,0,0,.72), 0 4px 18px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08); }
+#side.reveal { z-index: 12; left: 12px; top: 46px; bottom: 12px; width: 272px; padding: 10px 10px 10px 10px; border-radius: 16px; background: rgba(14, 14, 16, .95); -webkit-backdrop-filter: blur(32px) saturate(1.25); backdrop-filter: blur(32px) saturate(1.25); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 10px 26px rgba(0,0,0,.38), 0 2px 8px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.08); }
 body.notoolbar #side.reveal { top: 12px; width: 272px; }
 body.mac:not(.full) #side.reveal .stop { padding-left: 4px; }
-.lightmode #side.reveal { background: rgba(246, 246, 249, .95); border-color: rgba(0,0,0,.12); box-shadow: 0 22px 56px rgba(0,0,0,.22), 0 4px 16px rgba(0,0,0,.10), inset 0 1px 0 rgba(255,255,255,.75); }
+.lightmode #side.reveal { background: rgba(246, 246, 249, .95); border-color: rgba(0,0,0,.12); box-shadow: 0 8px 20px rgba(0,0,0,.12), 0 2px 6px rgba(0,0,0,.06), inset 0 1px 0 rgba(255,255,255,.75); }
 #side.off { opacity: 0; pointer-events: none; transform: translateX(-28px); }
 .stop { height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex: none; padding-left: 4px; margin: 0 -2px 0 0; transition: padding-left .24s var(--ease); }
 .stop-drag { flex: 1; height: 100%; min-width: 12px; }
