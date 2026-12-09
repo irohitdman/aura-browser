@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aura V2 — Daylight Studio &amp; Orbital Ring</title>
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <style>
+    @font-face { font-family: "Geist"; src: url("assets/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+    @font-face { font-family: "Geist Mono"; src: url("assets/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+    :root { --bg: #F7F6F2; --plate: #FFFFFF; --well: #EFECE4; --line: rgba(20, 20, 22, 0.10); --ink: #141416; --mute: #5A5A62; --accent: #141416; --blue: #4E76A8; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Geist", -apple-system, sans-serif; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+    ::selection { background: rgba(78, 118, 168, 0.22); }
+    a { color: inherit; text-decoration: none; }
+    .topbar { max-width: 1180px; margin: 0 auto; padding: 20px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; letter-spacing: -0.02em; }
+    .brand img { border-radius: 7px; }
+    .vswitch { display: inline-flex; gap: 4px; background: var(--well); border: 1px solid var(--line); padding: 3px; border-radius: 999px; }
+    .vswitch a { padding: 5px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 500; color: var(--mute); }
+    .vswitch a.on { background: var(--ink); color: #fff; }
+    .btn-dl { padding: 9px 16px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 600; font-size: 13.5px; }
+    main { max-width: 1120px; margin: 0 auto; padding: 24px 28px 80px; }
+    .hero { text-align: center; padding: 36px 0 48px; display: flex; flex-direction: column; align-items: center; }
+    .hero h1 { margin: 0 0 18px; font-size: clamp(2.6rem, 5.2vw, 4.4rem); line-height: 1.03; letter-spacing: -0.045em; font-weight: 600; max-width: 15ch; text-wrap: balance; }
+    .hero p { margin: 0 0 28px; font-size: 1.08rem; color: var(--mute); max-width: 54ch; }
+    .cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 44px; }
+    .btn-primary { display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 22px; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 600; font-size: 15px; }
+    .btn-ghost { display: inline-flex; align-items: center; height: 46px; padding: 0 18px; border-radius: 12px; background: var(--plate); border: 1px solid var(--line); font-weight: 500; font-size: 14.5px; }
+    .orbit-stage { position: relative; width: 100%; max-width: 820px; height: 420px; border-radius: 22px; background: #0B0B0C; color: #F2F2F2; border: 1px solid rgba(20,20,22,0.14); box-shadow: 0 24px 64px rgba(20, 20, 22, 0.14); display: grid; place-items: center; overflow: hidden; }
+    .orbit-ring { position: relative; width: 320px; height: 320px; border-radius: 50%; border: 1px dashed rgba(158, 184, 217, 0.28); display: grid; place-items: center; }
+    .orbit-core { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+    .orbit-core img { width: 44px; height: 44px; border-radius: 12px; }
+    .orbit-core b { font-size: 15px; letter-spacing: -0.02em; }
+    .orbit-core span { font-size: 12px; color: #9A9AA3; }
+    .sat { position: absolute; width: 46px; height: 46px; border-radius: 13px; background: #161618; border: 1px solid rgba(255,255,255,0.12); display: grid; place-items: center; font-family: "Geist Mono", monospace; font-size: 11px; color: #9EB8D9; box-shadow: 0 10px 24px rgba(0,0,0,0.45); }
+    .s1 { top: -23px; left: 137px; } .s2 { top: 24px; right: 24px; } .s3 { top: 137px; right: -23px; } .s4 { bottom: 24px; right: 24px; }
+    .s5 { bottom: -23px; left: 137px; } .s6 { bottom: 24px; left: 24px; } .s7 { top: 137px; left: -23px; } .s8 { top: 24px; left: 24px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; padding: 52px 0; border-top: 1px solid var(--line); margin-top: 56px; }
+    .gitem h2 { margin: 0 0 8px; font-size: 1.05rem; letter-spacing: -0.02em; }
+    .gitem p { margin: 0; font-size: 0.94rem; color: var(--mute); }
+    .install-strip { border-top: 1px solid var(--line); padding-top: 40px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; }
+    .install-strip code { font-family: "Geist Mono", monospace; font-size: 12px; background: var(--well); border: 1px solid var(--line); padding: 10px 14px; border-radius: 10px; max-width: 100%; overflow-x: auto; }
+    @media (max-width: 820px) { .grid-3 { grid-template-columns: 1fr; } .orbit-stage { height: 360px; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="v2.html"><img src="assets/icon.png" alt="Aura" width="26" height="26"><span>Aura</span></a>
+    <nav class="vswitch" aria-label="Landing versions">
+      <a href="index.html">V1</a>
+      <a class="on" href="v2.html">V2</a>
+      <a href="v3.html">V3</a>
+      <a href="v4.html">V4</a>
+    </nav>
+    <a class="btn-dl" href="https://github.com/irohitdman/aura-browser-2/releases/latest" target="_blank" rel="noopener">Download</a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Built for how designers remember.</h1>
+      <p>Aura pairs a calm, toolbar-free Mac workspace with an Orbital Inspiration Ring, live palette &amp; typography extraction, Aura Farming AI, and rounded Video PiP.</p>
+      <div class="cta-row">
+        <a class="btn-primary" href="https://github.com/irohitdman/aura-browser-2/releases/latest" target="_blank" rel="noopener">Download Aura 2.0.0 (.dmg)</a>
+        <a class="btn-ghost" href="https://github.com/irohitdman/aura-browser-2" target="_blank" rel="noopener">GitHub Repository</a>
+      </div>
+      <div class="orbit-stage">
+        <div class="orbit-ring">
+          <div class="orbit-core">
+            <img src="assets/icon.png" alt="Aura">
+            <b>Orbital Inspiration</b>
+            <span>13 curated design sources · ⇧⌘I</span>
+          </div>
+          <div class="sat s1">AWW</div><div class="sat s2">FWA</div><div class="sat s3">GDL</div><div class="sat s4">OPL</div>
+          <div class="sat s5">DRB</div><div class="sat s6">TYPE</div><div class="sat s7">SITE</div><div class="sat s8">ABZ</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid-3">
+      <div class="gitem"><h2>272px Hover Overlay</h2><p>Hide the top toolbar and reveal a floating frosted sidebar over your live playing video without freezing frames.</p></div>
+      <div class="gitem"><h2>Designer Inspect &amp; Library</h2><p>Capture any site's palette and fonts automatically, then search your Visual Library by color, typeface, or mood.</p></div>
+      <div class="gitem"><h2>Aura Farming &amp; PiP</h2><p>Ask multi-turn questions about any open page, or switch apps and keep watching in a compact rounded Video PiP.</p></div>
+    </section>
+
+    <section class="install-strip">
+      <div><strong>Apple Silicon (arm64)</strong><br><span style="color:var(--mute);font-size:13.5px;">If Gatekeeper prompts on first open, run once in Terminal:</span></div>
+      <code>xattr -cr /Applications/Aura.app && codesign --force --deep --sign - /Applications/Aura.app</code>
+    </section>
+  </main>
+</body>
+</html>

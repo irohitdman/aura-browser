@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aura V3 — Visual DNA &amp; Specimen Archive</title>
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <style>
+    @font-face { font-family: "Geist"; src: url("assets/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+    @font-face { font-family: "Geist Mono"; src: url("assets/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+    :root { --bg: #0B0B0B; --plate: #161616; --well: #0F0F0F; --line: #232323; --ink: #F2F2F2; --mute: #9A9A9A; --accent: #9EB8D9; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Geist", -apple-system, sans-serif; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    .topbar { max-width: 1180px; margin: 0 auto; padding: 20px 28px; display: flex; align-items: center; justify-content: space-between; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; }
+    .brand img { border-radius: 7px; }
+    .vswitch { display: inline-flex; gap: 4px; background: var(--plate); border: 1px solid var(--line); padding: 3px; border-radius: 999px; }
+    .vswitch a { padding: 5px 11px; border-radius: 999px; font-size: 12.5px; color: var(--mute); }
+    .vswitch a.on { background: var(--ink); color: #0B0B0B; font-weight: 600; }
+    .btn-dl { padding: 9px 16px; border-radius: 10px; background: var(--accent); color: #0B0B0B; font-weight: 600; font-size: 13.5px; }
+    main { max-width: 1180px; margin: 0 auto; padding: 20px 28px 80px; }
+    .banner { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 28px; padding: 28px 0 42px; border-bottom: 1px solid var(--line); }
+    .banner h1 { margin: 0; font-size: clamp(2.4rem, 4.6vw, 3.9rem); line-height: 1.04; letter-spacing: -0.04em; max-width: 14ch; }
+    .banner-right { max-width: 44ch; display: flex; flex-direction: column; gap: 18px; }
+    .banner-right p { margin: 0; color: var(--mute); }
+    .spec-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; padding: 36px 0; }
+    .cell { background: var(--plate); border: 1px solid var(--line); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; }
+    .c-pal { grid-column: span 5; }
+    .c-type { grid-column: span 7; }
+    .c-chat { grid-column: span 7; }
+    .c-pip { grid-column: span 5; }
+    .clabel { font-family: "Geist Mono", monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); }
+    .swrow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .sw { border-radius: 10px; border: 1px solid var(--line); overflow: hidden; background: var(--well); }
+    .sw i { display: block; height: 54px; }
+    .sw span { display: block; padding: 6px 8px; font-family: "Geist Mono", monospace; font-size: 11px; color: var(--mute); }
+    .specimen { font-size: clamp(2.2rem, 3.6vw, 3.2rem); font-weight: 600; letter-spacing: -0.04em; line-height: 1.05; }
+    .chat-bub { align-self: flex-end; background: #1D2129; padding: 9px 13px; border-radius: 13px 13px 4px 13px; font-size: 13.5px; }
+    .chat-ans { font-size: 13.5px; color: var(--mute); line-height: 1.55; }
+    .chat-ans b { color: var(--ink); display: block; margin-bottom: 4px; }
+    .pip-card { width: 100%; height: 152px; border-radius: 16px; background: linear-gradient(155deg, #273244, #14151B); border: 1px solid rgba(255,255,255,0.16); padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; }
+    .pip-card .pt { display: flex; justify-content: space-between; font-size: 12px; color: rgba(255,255,255,0.88); }
+    .pip-card .pb { height: 4px; border-radius: 999px; background: rgba(255,255,255,0.22); overflow: hidden; }
+    .pip-card .pb i { display: block; width: 52%; height: 100%; background: #fff; }
+    .dl-bar { border-top: 1px solid var(--line); padding-top: 28px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+    .dl-bar code { font-family: "Geist Mono", monospace; font-size: 12px; color: var(--accent); background: var(--plate); border: 1px solid var(--line); padding: 10px 14px; border-radius: 10px; }
+    @media (max-width: 900px) { .c-pal, .c-type, .c-chat, .c-pip { grid-column: span 12; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="v3.html"><img src="assets/icon.png" alt="Aura" width="26" height="26"><span>Aura</span></a>
+    <nav class="vswitch" aria-label="Landing versions">
+      <a href="index.html">V1</a>
+      <a href="v2.html">V2</a>
+      <a class="on" href="v3.html">V3</a>
+      <a href="v4.html">V4</a>
+    </nav>
+    <a class="btn-dl" href="https://github.com/irohitdman/aura-browser-2/releases/latest" target="_blank" rel="noopener">Download .dmg</a>
+  </header>
+
+  <main>
+    <section class="banner">
+      <h1>Save websites by color, typeface, and feel.</h1>
+      <div class="banner-right">
+        <p>Aura inspects every site you open on macOS—extracting palettes, font stacks, and design vocabulary into a searchable Visual Library.</p>
+        <div><a class="btn-dl" href="https://github.com/irohitdman/aura-browser-2/releases/latest" target="_blank" rel="noopener">Download Aura 2.0.0 for Apple Silicon</a></div>
+      </div>
+    </section>
+
+    <section class="spec-grid">
+      <div class="cell c-pal">
+        <div class="clabel">Live Palette Extraction · ⌘I</div>
+        <div class="swrow">
+          <div class="sw"><i style="background:#0B0B0B"></i><span>#0B0B0B</span></div>
+          <div class="sw"><i style="background:#161616"></i><span>#161616</span></div>
+          <div class="sw"><i style="background:#9EB8D9"></i><span>#9EB8D9</span></div>
+          <div class="sw"><i style="background:#F2F2F2"></i><span>#F2F2F2</span></div>
+        </div>
+      </div>
+      <div class="cell c-type">
+        <div class="clabel">Typography Specimen · Copy as CSS</div>
+        <div class="specimen">Geist Variable — Tight editorial tracking.</div>
+      </div>
+      <div class="cell c-chat">
+        <div class="clabel">Aura Farming Multi-Turn Copilot · ⌘J</div>
+        <div class="chat-bub">Summarize the visual direction of this site</div>
+        <div class="chat-ans"><b>Aura</b>Swiss-grid discipline on `#0B0B0B` obsidian ground with `#9EB8D9` slate-blue accents and zero ornamental clutter.</div>
+      </div>
+      <div class="cell c-pip">
+        <div class="clabel">Rounded Video PiP · Auto on Blur</div>
+        <div class="pip-card">
+          <div class="pt"><span>↖</span><span>youtube.com</span><span>×</span></div>
+          <div style="text-align:center;font-size:18px;">❚❚</div>
+          <div class="pb"><i></i></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="dl-bar">
+      <span style="color:var(--mute);font-size:13.5px;">Terminal Gatekeeper fix for unsigned local builds:</span>
+      <code>xattr -cr /Applications/Aura.app && codesign --force --deep --sign - /Applications/Aura.app</code>
+    </section>
+  </main>
+</body>
+</html>

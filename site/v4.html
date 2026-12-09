@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aura V4 — Pure Focus Floating Sidebar</title>
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <style>
+    @font-face { font-family: "Geist"; src: url("assets/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+    @font-face { font-family: "Geist Mono"; src: url("assets/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+    :root { --bg: #0B0B0B; --plate: #141416; --well: #0F0F12; --line: rgba(255,255,255,0.09); --ink: #F2F2F2; --mute: #9A9A9A; --accent: #9EB8D9; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font-family: "Geist", -apple-system, sans-serif; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    .shell { display: flex; min-height: 100vh; padding: 14px; gap: 28px; }
+    .sidebar { width: 272px; flex: none; background: var(--plate); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 12px 32px rgba(0,0,0,0.34); }
+    .stop { display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 30px; }
+    .lights { display: flex; gap: 5px; }
+    .lights i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+    .lights i:nth-child(1) { background: #FF5F57; } .lights i:nth-child(2) { background: #FEBC2E; } .lights i:nth-child(3) { background: #28C840; }
+    .sbrand { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+    .sbrand img { border-radius: 5px; }
+    .sbrand span { color: var(--mute); }
+    .snav { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--mute); }
+    .snav i { width: 1px; height: 13px; background: var(--line); display: block; }
+    .surl { height: 34px; border-radius: 9px; background: var(--well); border: 1px solid var(--line); padding: 0 10px; display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: var(--mute); }
+    .slist { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .sitem { padding: 8px 10px; border-radius: 9px; font-size: 13px; color: var(--mute); }
+    .sitem.on { background: rgba(255,255,255,0.08); color: var(--ink); font-weight: 500; }
+    .canvas { flex: 1; min-width: 0; border-radius: 14px; border: 1px solid var(--line); background: #0F0F10; padding: 28px 48px 48px; display: flex; flex-direction: column; justify-content: space-between; }
+    .chead { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .vswitch { display: inline-flex; gap: 4px; background: var(--plate); border: 1px solid var(--line); padding: 3px; border-radius: 999px; }
+    .vswitch a { padding: 5px 11px; border-radius: 999px; font-size: 12.5px; color: var(--mute); }
+    .vswitch a.on { background: var(--ink); color: #0B0B0B; font-weight: 600; }
+    .cmain { max-width: 680px; margin: auto 0; padding: 40px 0; }
+    .cmain h1 { margin: 0 0 18px; font-size: clamp(2.6rem, 5vw, 4.3rem); line-height: 1.03; letter-spacing: -0.045em; }
+    .cmain p { margin: 0 0 28px; font-size: 1.08rem; color: var(--mute); max-width: 52ch; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .btn-dl { display: inline-flex; align-items: center; height: 46px; padding: 0 22px; border-radius: 12px; background: var(--accent); color: #0B0B0B; font-weight: 600; font-size: 15px; }
+    .btn-gh { display: inline-flex; align-items: center; height: 46px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--plate); font-size: 14.5px; }
+    .cfoot { border-top: 1px solid var(--line); padding-top: 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; font-size: 12.5px; color: var(--mute); }
+    .cfoot code { font-family: "Geist Mono", monospace; color: var(--accent); }
+    @media (max-width: 860px) { .shell { flex-direction: column; } .sidebar { width: 100%; } .canvas { padding: 22px; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Aura floating overlay sidebar">
+      <div class="stop">
+        <div class="lights"><i></i><i></i><i></i></div>
+        <div class="sbrand"><img src="assets/icon.png" alt="Aura" width="18" height="18"><b>Aura</b><span>/ Work</span></div>
+        <div class="snav"><span>‹</span><span>›</span><span>↻</span><i></i><span>◧</span></div>
+      </div>
+      <div class="surl"><span>aura.design</span><span>⌘K</span></div>
+      <div class="slist">
+        <div class="sitem on">Aura — Browser for Designers</div>
+        <div class="sitem">Visual Library · ⌘⇧O</div>
+        <div class="sitem">Designer Inspect · ⌘I</div>
+        <div class="sitem">Aura Farming AI · ⌘J</div>
+        <div class="sitem">Rounded Video PiP</div>
+      </div>
+      <a class="btn-dl" style="width:100%;justify-content:center;height:38px;font-size:13.5px;" href="https://github.com/irohitdman/aura-browser-2/releases/latest" target="_blank" rel="noopener">Download .dmg</a>
+    </aside>
+
+    <main class="canvas">
+      <div class="chead">
+        <span style="font-family:'Geist Mono',monospace;font-size:12px;color:var(--mute);">Toolbar Hidden · 272px Overlay</span>
+        <nav class="vswitch" aria-label="Landing versions">
+          <a href="index.html">V1</a>
+          <a href="v2.html">V2</a>
+          <a href="v3.html">V3</a>
+          <a class="on" href="v4.html">V4</a>
+        </nav>
+      </div>
+
+      <div class="cmain">
+        <h1>Zero chrome until you reach for it.</h1>
+        <p>Aura strips away permanent toolbars so your work owns the screen. Hover the left edge for a 272px floating overlay, inspect any site's palette and type, or ask Aura Farming AI.</p>
+        <div class="cta-row">
+          <a class="btn-dl" href="https://github.com/irohitdman/aura-browser-2/releases/latest" target="_blank" rel="noopener">Download Aura 2.0.0 for Mac</a>
+          <a class="btn-gh" href="https://github.com/irohitdman/aura-browser-2" target="_blank" rel="noopener">GitHub</a>
+        </div>
+      </div>
+
+      <footer class="cfoot">
+        <span>Apple Silicon (arm64) · Built on Electron &amp; Chromium</span>
+        <code>xattr -cr /Applications/Aura.app && codesign --force --deep --sign - /Applications/Aura.app</code>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>
