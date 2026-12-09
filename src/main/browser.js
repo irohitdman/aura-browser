@@ -13,7 +13,7 @@ const { PipManager } = require('./pip');
 
 const ROOT = path.join(__dirname, '..', '..');
 const SRC = path.join(__dirname, '..');
-const SIDEBAR_W = 226, STRIP_W = 60, BAR_H = 40, PANEL_W = 340, GAP = 10;
+const SIDEBAR_W = 252, SIDEBAR_COMPACT_W = 226, STRIP_W = 60, BAR_H = 40, PANEL_W = 340, GAP = 10;
 const NEWTAB = 'aura://newtab/';
 const INTERNAL_TITLES = { newtab: 'Daily', welcome: 'Welcome', library: 'Library', history: 'History', downloads: 'Downloads', settings: 'Settings', error: 'Page didn’t load' };
 
@@ -257,11 +257,14 @@ class Browser {
     return [a, b];
   }
 
+  sidebarWidth() { return this.d.ui.toolbar === false ? SIDEBAR_COMPACT_W : SIDEBAR_W; }
+
   // Where the page sits. Panels push the page aside; Split View shows two panes side-by-side.
   frame() {
     const [W, H] = this.win.getContentSize();
     const ui = this.d.ui;
-    const sideW = ui.sidebar === 'full' ? SIDEBAR_W : ui.sidebar === 'icons' ? STRIP_W : (typeof this.rt.revealW === 'number' ? this.rt.revealW : 0);
+    const fullW = this.sidebarWidth();
+    const sideW = ui.sidebar === 'full' ? fullW : ui.sidebar === 'icons' ? STRIP_W : (typeof this.rt.revealW === 'number' ? this.rt.revealW : 0);
     const barH = (this.rt.htmlFull || ui.toolbar === false) ? 0 : BAR_H;
     const panelW = ui.panel ? PANEL_W : 0;
     const sp = this.sp();
@@ -316,8 +319,9 @@ class Browser {
     clearInterval(this.revealTimer);
     this.revealTimer = null;
     this.rt.revealSide = show;
-    const from = typeof this.rt.revealW === 'number' ? this.rt.revealW : (show ? 0 : SIDEBAR_W);
-    const to = show ? SIDEBAR_W : 0;
+    const fullW = this.sidebarWidth();
+    const from = typeof this.rt.revealW === 'number' ? this.rt.revealW : (show ? 0 : fullW);
+    const to = show ? fullW : 0;
     this.push(true);
     if (from === to) { this.rt.revealW = to; this.layoutViews(); return; }
     const start = Date.now();
@@ -357,7 +361,7 @@ class Browser {
       const x = p.x - b.x;
       let side = this.rt.revealSide;
       if (inside && x <= 14) { side = true; leftAt = 0; }
-      else if (side && (x > SIDEBAR_W + 24 || !inside)) { if (!leftAt) leftAt = Date.now(); if (Date.now() - leftAt > 220) side = false; }
+      else if (side && (x > this.sidebarWidth() + 24 || !inside)) { if (!leftAt) leftAt = Date.now(); if (Date.now() - leftAt > 220) side = false; }
       else leftAt = 0;
       if (this.rt.overlay) return;
       if (side !== this.rt.revealSide) {
