@@ -231,6 +231,14 @@ class Library {
     for (const s of this.all()) c[s.kind] = (c[s.kind] || 0) + 1;
     return c;
   }
+
+  flushTrash() {
+    for (const [id, entry] of this.trash.entries()) {
+      clearTimeout(entry.timer);
+      try { fs.rmSync(path.join(this.root, id), { recursive: true, force: true }); } catch (_) {}
+    }
+    this.trash.clear();
+  }
 }
 
 function lookToCss(look, name) {

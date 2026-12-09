@@ -1,7 +1,7 @@
 // Aura: a browser for designers. Main process entry.
 const path = require('path');
 const fs = require('fs');
-const { app, protocol, ipcMain, Menu, shell, clipboard, dialog, session, nativeTheme, nativeImage, systemPreferences } = require('electron');
+const { app, protocol, ipcMain, Menu, shell, clipboard, dialog, session, nativeTheme, nativeImage, systemPreferences, screen } = require('electron');
 const { execFile } = require('child_process');
 
 app.setName('Aura Version 2');
@@ -54,6 +54,7 @@ function browserForWeb(wc) {
 
 function focusOrOpenWindow() {
   if (!sharedServices) return;
+  if (B && B.pip) B.pip.exitOnFocus();
   if (process.platform === 'darwin') {
     if (typeof app.setActivationPolicy === 'function') app.setActivationPolicy('regular');
     if (app.dock) app.dock.show().catch(() => {});
@@ -100,16 +101,27 @@ app.whenReady().then(() => {
   wireIpc();
   pending.splice(0).forEach(u => B && B.newTab({ url: u }));
   if (!app.isPackaged && process.env.NODE_ENV === 'development' && process.env.AURA_DRIVE) startDriver(process.env.AURA_DRIVE);
-  nativeTheme.on('updated', () => { if (B.d.ui.theme === 'system') { B.push(); B.broadcastInternal('theme'); } });
+  nativeTheme.on('updated', () => { if (B && B.win && !B.win.isDestroyed() && B.d.ui.theme === 'system') { B.push(); B.broadcastInternal('theme'); } });
   app.on('activate', () => focusOrOpenWindow());
+  if (process.platform === 'darwin') {
+    app.on('did-become-active', () => {
+      if (B && B.pip && B.pip.pipWin && !B.pip.pipWin.isDestroyed()) {
+        const pb = B.pip.pipWin.getBounds();
+        const pt = screen.getCursorScreenPoint();
+        const overPip = pt.x >= pb.x && pt.x <= pb.x + pb.width && pt.y >= pb.y && pt.y <= pb.y + pb.height;
+        if (overPip) return;
+      }
+      focusOrOpenWindow();
+    });
+  }
 });
 
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
-app.on('before-quit', () => { if (B) B.state.save(true); });
+app.on('before-quit', () => { if (B) { B.state.save(true); if (B.library) B.library.flushTrash(); } });
 
 // ---------- shortcuts ----------
 function buildMenu() {
-  const go = (fn) => () => { if (B && B.win) fn(); };
+  const go = (fn) => () => { if (B && B.win && !B.win.isDestroyed()) fn(); };
   const wc = () => B.wc();
   const spaceKeys = [1, 2, 3, 4].map(n => ({ label: 'Space ' + n, accelerator: 'Ctrl+' + n, click: go(() => { const s = B.d.spaces[n - 1]; if (s) B.switchSpace(s.id); }) }));
   const tabKeys = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => ({ label: 'Tab ' + n, accelerator: 'CmdOrCtrl+' + n, visible: false, click: go(() => { const list = B.orderedItems(); const it = n === 9 ? list[list.length - 1] : list[n - 1]; if (it) B.activate(it.id); }) }));
@@ -431,9 +443,12 @@ function wireIpc() {
   });
 
   ipcMain.on('web:mouseup', () => { if (B) B.setSplitDrag(false); });
-  ipcMain.on('web:aura-selection', (_e, a) => {
-    if (!B || !a || !a.text) return;
-    B.auraSelection(a.action || 'explain', a.text);
+  ipcMain.on('web:aura-selection', (e, a) => {
+    if (!e.senderFrame || e.senderFrame !== e.sender.mainFrame || !a || !a.text) return;
+    const br = [...windows].find(w => w.tabs && [...w.tabs.values()].some(t => t.view && !t.view.webContents.isDestroyed() && t.view.webContents === e.sender));
+    if (!br) return;
+    const act = ['explain', 'summarize', 'translate'].includes(a.action) ? a.action : 'explain';
+    br.auraSelection(act, a.text);
   });
   // Internal pages: Daily, Library, History, Downloads, Settings.
   ipcMain.handle('aura', async (e, type, a = {}) => {

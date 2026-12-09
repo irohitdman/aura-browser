@@ -67,23 +67,28 @@ function repairState(d) {
 
 function openState() {
   const { JsonStore } = require('./store');
-  const st = new JsonStore('state', defaults());
-  repairState(st.data);
   let safeStorage = null;
   try { safeStorage = require('electron').safeStorage; } catch (_) {}
   const canEnc = () => !!(safeStorage && safeStorage.isEncryptionAvailable && safeStorage.isEncryptionAvailable());
+  const st = new JsonStore('state', defaults(), {
+    serialize: (data) => {
+      const aiCfg = data && data.settings && data.settings.ai;
+      const plain = aiCfg && typeof aiCfg.apiKey === 'string' ? aiCfg.apiKey : '';
+      if (!plain || plain.startsWith('enc:') || !canEnc()) return data;
+      return {
+        ...data,
+        settings: {
+          ...data.settings,
+          ai: { ...aiCfg, apiKey: 'enc:' + safeStorage.encryptString(plain).toString('base64') }
+        }
+      };
+    }
+  });
+  repairState(st.data);
   const ai = st.data.settings && st.data.settings.ai;
   if (ai && typeof ai.apiKey === 'string' && ai.apiKey.startsWith('enc:') && canEnc()) {
     try { ai.apiKey = safeStorage.decryptString(Buffer.from(ai.apiKey.slice(4), 'base64')); } catch (_) { ai.apiKey = ''; }
   }
-  const origSave = st.save.bind(st);
-  st.save = (immediate) => {
-    const aiCfg = st.data.settings && st.data.settings.ai;
-    const plain = aiCfg && typeof aiCfg.apiKey === 'string' ? aiCfg.apiKey : '';
-    const shouldEnc = !!(plain && !plain.startsWith('enc:') && canEnc());
-    if (shouldEnc) aiCfg.apiKey = 'enc:' + safeStorage.encryptString(plain).toString('base64');
-    try { return origSave(immediate); } finally { if (shouldEnc) aiCfg.apiKey = plain; }
-  };
   return st;
 }
 

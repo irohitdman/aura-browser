@@ -7,8 +7,12 @@
 </div>
 <script src="common.js"></script>
 <script>
+let pollTimer = null;
 async function load() {
   const rows = await A.call('dl:list');
+  const hasLive = !!(rows && rows.some(d => d.state === 'progressing' || d.state === 'paused'));
+  clearTimeout(pollTimer);
+  if (hasLive) pollTimer = setTimeout(load, 1000);
   if (!rows || !rows.length) { $('#list').innerHTML = `<div class="empty">${icon('download', 24)}<b>No downloads</b><span>Files you download show up here.</span></div>`; return; }
   $('#list').innerHTML = rows.map(d => {
     const pct = d.total ? Math.round(d.received / d.total * 100) : 0;
@@ -25,6 +29,5 @@ document.addEventListener('click', async (e) => {
   if (e.target.closest('#clear')) { await A.call('dl:clear'); load(); }
 });
 A.on(w => { if (w === 'downloads') load(); });
-setInterval(load, 1000);
 load();
 </script></body></html>

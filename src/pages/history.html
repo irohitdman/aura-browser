@@ -19,7 +19,8 @@ async function load() {
     const label = d.toDateString() === new Date().toDateString() ? 'Today' : d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     if (label !== day) { day = label; h += `<div class="day lab">${esc(label)}</div>`; }
     let host = ''; try { host = new URL(v.url).hostname.replace(/^www\./, ''); } catch (e) {}
-    h += `<a class="item" href="${esc(v.url)}" data-url="${esc(v.url)}"><span class="tm">${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span><span class="fv">${icon('globe', 14)}</span><span class="tt trunc"><b class="trunc">${esc(v.title || v.url)}</b><span class="trunc">${esc(host)}</span></span><button class="x" data-del="${esc(v.url)}" title="Remove">${icon('x', 13)}</button></a>`;
+    const safeHref = /^(https?|aura):/i.test(v.url || '') ? v.url : '#';
+    h += `<a class="item" href="${esc(safeHref)}" data-url="${esc(safeHref)}"><span class="tm">${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span><span class="fv">${icon('globe', 14)}</span><span class="tt trunc"><b class="trunc">${esc(v.title || v.url)}</b><span class="trunc">${esc(host)}</span></span><button class="x" data-del="${esc(v.url)}" title="Remove">${icon('x', 13)}</button></a>`;
   }
   $('#list').innerHTML = h;
 }

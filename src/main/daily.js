@@ -488,7 +488,9 @@ class DailyService {
   save() {
     try {
       fs.mkdirSync(path.dirname(this.file), { recursive: true });
-      fs.writeFileSync(this.file, JSON.stringify(this.cache, null, 2));
+      const tmp = this.file + '.tmp';
+      fs.writeFileSync(tmp, JSON.stringify(this.cache, null, 2));
+      fs.renameSync(tmp, this.file);
     } catch (_) {}
   }
 

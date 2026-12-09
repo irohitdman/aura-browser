@@ -27,7 +27,13 @@ class Browser {
     this.pip = new PipManager({
       onFocusTab: (id) => {
         if (id) this.activate(id);
-        if (this.win) { if (this.win.isMinimized()) this.win.restore(); this.win.focus(); }
+        if (process.platform === 'darwin') app.focus({ steal: true });
+        if (this.win && !this.win.isDestroyed()) {
+          if (this.win.isMinimized()) this.win.restore();
+          if (!this.win.isVisible()) this.win.show();
+          this.win.focus();
+          this.layout(true);
+        }
       },
       onDetachTab: (t) => {
         if (this.win && !this.win.isDestroyed() && t && t.view) {
@@ -39,6 +45,7 @@ class Browser {
           this.win.contentView.addChildView(t.view);
           if (this._shellOnTop && this.shell) this.win.contentView.addChildView(this.shell);
           this.layout(true);
+          setImmediate(() => this.layout(true));
         }
       }
     });
@@ -178,7 +185,7 @@ class Browser {
       ...(onScreen ? { x: b.x, y: b.y } : {}),
       minWidth: 760, minHeight: 480,
       maximizable: true, minimizable: true, fullscreenable: true,
-      titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 12 },
+      ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 12 } } : {}),
       backgroundColor: t.body, title: 'Aura', show: false
     });
     if (process.platform !== 'darwin') this.win.setMenuBarVisibility(false);
@@ -189,8 +196,10 @@ class Browser {
     this.win.contentView.addChildView(this.shell);
     this._shellOnTop = false;
     let shown = false;
+    let showFallbackTimer = null;
     const ensureShown = () => {
-      if (shown || !this.win) return;
+      clearTimeout(showFallbackTimer);
+      if (shown || !this.win || this.win.isDestroyed()) return;
       shown = true;
       this.push(true);
       this.win.show();
@@ -200,7 +209,7 @@ class Browser {
     this.shell.webContents.once('did-finish-load', ensureShown);
     this.shell.webContents.once('did-fail-load', ensureShown);
     this.shell.webContents.loadFile(path.join(SRC, 'shell', 'index.html'));
-    setTimeout(ensureShown, 1200);
+    showFallbackTimer = setTimeout(ensureShown, 1200);
     if (process.argv.includes('--dev')) this.shell.webContents.openDevTools({ mode: 'detach' });
 
     let saveTimer = null;
@@ -222,18 +231,24 @@ class Browser {
     this.win.on('unmaximize', () => this.layout(true));
     this.win.on('enter-full-screen', () => this.layout(true));
     this.win.on('leave-full-screen', () => this.layout(true));
-    this.win.on('focus', () => { this.pip.exitOnFocus(); this.push(); });
+    this.win.on('focus', async () => { await this.pip.exitOnFocus(); this.layout(true); });
     this.win.on('blur', () => {
       setTimeout(() => {
-        if (this.win && !this.win.isFocused() && !this.rt.overlay && this.d.settings.autoPip !== false) {
-          this.pip.enterOnBlur(this.tabs, this.sp().activeId);
+        const canPip = () => !!(this.win && !this.win.isDestroyed() && !this.win.isFocused() && !this.rt.overlay);
+        if (canPip() && this.d.settings.autoPip !== false) {
+          this.pip.enterOnBlur(this.tabs, this.sp().activeId, canPip);
         }
       }, 90);
     });
     this.win.on('closed', () => {
-      this.pip.closeAudioWindow();
+      this.pip.exitOnFocus();
       this.win = null;
       this.tabs.clear();
+      clearTimeout(showFallbackTimer);
+      clearTimeout(this.pushTimer);
+      clearTimeout(this.flashTimer);
+      clearTimeout(this.revealHideTimer);
+      clearTimeout(this._shellTopTimer);
       clearInterval(this.edgeTimer);
       clearInterval(this.revealTimer);
       clearInterval(this.splitDragTimer);

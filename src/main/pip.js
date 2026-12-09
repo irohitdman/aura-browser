@@ -131,49 +131,61 @@ class PipManager {
     this.tab = null;
     this.kind = null;
     this.progressTimer = null;
+    this.entering = false;
   }
 
-  async enterOnBlur(tabs, activeId) {
-    if (!tabs || !tabs.size || this.pipWin) return;
-    const active = activeId ? tabs.get(activeId) : null;
-    let target = (active && active.audible) ? active : null;
-    if (!target) {
-      for (const t of tabs.values()) {
-        if (t.audible && !t.view.webContents.isDestroyed()) { target = t; break; }
-      }
-    }
-    if (!target && active && !active.view.webContents.isDestroyed()) target = active;
-    if (!target) return;
-
-    let res = null;
+  async enterOnBlur(tabs, activeId, shouldContinue = () => true) {
+    if (!tabs || !tabs.size || this.pipWin || this.entering) return;
+    this.entering = true;
     try {
-      res = await target.view.webContents.executeJavaScript(MEDIA_ENTER_JS, true);
-    } catch (e) { res = null; }
-    if (!res) return;
+      const active = activeId ? tabs.get(activeId) : null;
+      let target = (active && active.audible) ? active : null;
+      if (!target) {
+        for (const t of tabs.values()) {
+          if (t.audible && !t.view.webContents.isDestroyed()) { target = t; break; }
+        }
+      }
+      if (!target && active && !active.view.webContents.isDestroyed()) target = active;
+      if (!target) return;
 
-    if (res.kind === 'video') {
-      this.tab = target;
-      this.kind = 'video';
-      this.closeAudioWindow();
-      await this.openVideoWindow(target, res);
-      return;
-    }
+      let res = null;
+      try {
+        res = await target.view.webContents.executeJavaScript(MEDIA_ENTER_JS, true);
+      } catch (e) { res = null; }
+      if (!res || !shouldContinue() || this.pipWin) return;
 
-    if (res.kind === 'audio' && (target.audible || res.hasMedia)) {
-      this.tab = target;
-      this.kind = 'audio';
-      this.openAudioWindow({
-        title: res.title || (target.item && target.item.title) || target.view.webContents.getTitle() || 'Playing',
-        artist: res.artist || '',
-        artwork: res.artwork || (target.item && target.item.fav) || '',
-        playing: true
-      });
+      if (res.kind === 'video') {
+        this.tab = target;
+        this.kind = 'video';
+        this.closeAudioWindow();
+        await this.openVideoWindow(target, res, shouldContinue);
+        return;
+      }
+
+      if (res.kind === 'audio' && (target.audible || res.hasMedia)) {
+        this.tab = target;
+        this.kind = 'audio';
+        this.openAudioWindow({
+          title: res.title || (target.item && target.item.title) || target.view.webContents.getTitle() || 'Playing',
+          artist: res.artist || '',
+          artwork: res.artwork || (target.item && target.item.fav) || '',
+          playing: true
+        });
+      }
+    } finally {
+      this.entering = false;
     }
   }
 
-  async openVideoWindow(target, meta) {
+  async openVideoWindow(target, meta, shouldContinue = () => true) {
     if (this.pipWin && !this.pipWin.isDestroyed()) return;
     await target.view.webContents.executeJavaScript(VIDEO_PIP_ENTER_CSS_JS, true).catch(() => {});
+    if (!shouldContinue() || target.view.webContents.isDestroyed()) {
+      await target.view.webContents.executeJavaScript(VIDEO_PIP_EXIT_CSS_JS, true).catch(() => {});
+      this.tab = null;
+      this.kind = null;
+      return;
+    }
 
     const wa = screen.getPrimaryDisplay().workArea;
     const w = 320, h = 180;
@@ -210,6 +222,7 @@ class PipManager {
       webPreferences: {
         preload: path.join(__dirname, '..', 'preload', 'pip.js'),
         contextIsolation: true,
+        sandbox: true,
         nodeIntegration: false
       }
     });
@@ -241,8 +254,16 @@ class PipManager {
     this.pipWin.on('closed', () => {
       clearInterval(this.progressTimer);
       this.progressTimer = null;
+      const t = this.tab;
+      this.tab = null;
+      this.kind = null;
       this.overlayView = null;
       this.pipWin = null;
+      if (t && !t.view.webContents.isDestroyed()) {
+        t.view.webContents.executeJavaScript(VIDEO_PIP_EXIT_CSS_JS, true).catch(() => {});
+        try { t.view.setBorderRadius(0); } catch (_) {}
+        if (this.onRestoreTab) this.onRestoreTab(t);
+      }
     });
 
     clearInterval(this.progressTimer);
@@ -260,20 +281,24 @@ class PipManager {
     this.progressTimer = null;
     const t = this.tab;
     const win = this.pipWin;
+    const ov = this.overlayView;
+    this.tab = null;
+    this.kind = null;
+    this.pipWin = null;
+    this.overlayView = null;
     if (t && !t.view.webContents.isDestroyed()) {
       await t.view.webContents.executeJavaScript(VIDEO_PIP_EXIT_CSS_JS, true).catch(() => {});
       if (win && !win.isDestroyed()) {
         try { win.contentView.removeChildView(t.view); } catch (_) {}
       }
+      try { t.view.setBorderRadius(0); } catch (_) {}
       if (this.onRestoreTab) this.onRestoreTab(t);
     }
-    if (this.overlayView && win && !win.isDestroyed()) {
-      try { win.contentView.removeChildView(this.overlayView); } catch (_) {}
-      try { this.overlayView.webContents.close(); } catch (_) {}
+    if (ov && win && !win.isDestroyed()) {
+      try { win.contentView.removeChildView(ov); } catch (_) {}
+      try { ov.webContents.close(); } catch (_) {}
     }
-    this.overlayView = null;
     if (win && !win.isDestroyed()) win.close();
-    this.pipWin = null;
   }
 
   async exitOnFocus() {
@@ -313,6 +338,7 @@ class PipManager {
       webPreferences: {
         preload: path.join(__dirname, '..', 'preload', 'pip.js'),
         contextIsolation: true,
+        sandbox: true,
         nodeIntegration: false
       }
     });
