@@ -205,6 +205,7 @@ class PipManager {
       fullscreenable: false,
       alwaysOnTop: true,
       skipTaskbar: true,
+      focusable: false,
       hasShadow: true,
       show: false
     });
@@ -333,6 +334,7 @@ class PipManager {
       fullscreenable: false,
       alwaysOnTop: true,
       skipTaskbar: true,
+      focusable: false,
       hasShadow: false,
       show: false,
       webPreferences: {

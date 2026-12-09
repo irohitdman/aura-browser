@@ -56,10 +56,8 @@ function focusOrOpenWindow() {
   if (!sharedServices) return;
   if (B && B.pip) B.pip.exitOnFocus();
   if (process.platform === 'darwin') {
-    if (typeof app.setActivationPolicy === 'function') app.setActivationPolicy('regular');
     if (app.dock) app.dock.show().catch(() => {});
     app.show();
-    app.focus({ steal: true });
   }
   if (!B || !B.win || B.win.isDestroyed()) { createWindow(); return; }
   if (B.win.isMinimized()) B.win.restore();
@@ -103,17 +101,6 @@ app.whenReady().then(() => {
   if (!app.isPackaged && process.env.NODE_ENV === 'development' && process.env.AURA_DRIVE) startDriver(process.env.AURA_DRIVE);
   nativeTheme.on('updated', () => { if (B && B.win && !B.win.isDestroyed() && B.d.ui.theme === 'system') { B.push(); B.broadcastInternal('theme'); } });
   app.on('activate', () => focusOrOpenWindow());
-  if (process.platform === 'darwin') {
-    app.on('did-become-active', () => {
-      if (B && B.pip && B.pip.pipWin && !B.pip.pipWin.isDestroyed()) {
-        const pb = B.pip.pipWin.getBounds();
-        const pt = screen.getCursorScreenPoint();
-        const overPip = pt.x >= pb.x && pt.x <= pb.x + pb.width && pt.y >= pb.y && pt.y <= pb.y + pb.height;
-        if (overPip) return;
-      }
-      focusOrOpenWindow();
-    });
-  }
 });
 
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
