@@ -514,6 +514,7 @@ function render(s) {
   document.body.classList.toggle('mac', isMac);
   document.body.classList.toggle('full', !!(S && S.full));
   document.body.classList.toggle('notoolbar', S.ui.toolbar === false);
+  document.body.classList.toggle('side-hidden', S.ui.sidebar === 'hidden');
   if (S && S.rt && S.rt.splitDragging === false && splitDrag) {
     splitDrag = false;
     document.body.classList.remove('split-dragging');

@@ -68,7 +68,7 @@ kbd { font: 500 11.5px var(--ui); color: var(--mute); }
 /* ---------- sidebar ---------- */
 #side { position: absolute; left: 0; top: 0; bottom: 0; width: 252px; display: flex; flex-direction: column; gap: 10px; padding: 0 10px 10px 12px; transition: opacity .22s cubic-bezier(.22, 1, .36, 1), transform .24s cubic-bezier(.22, 1, .36, 1); will-change: transform, opacity; }
 #side.reveal { z-index: 12; left: 12px; top: 46px; bottom: 12px; width: 272px; padding: 10px 10px 10px 10px; border-radius: 16px; background: #141416; border: 1px solid rgba(255,255,255,.07); box-shadow: 0 12px 32px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.07); }
-body.notoolbar #side.reveal { top: 12px; width: 272px; }
+body.notoolbar #side.reveal, body.notoolbar.side-hidden #side { left: 12px; top: 12px; bottom: 12px; width: 272px; padding: 10px; border-radius: 16px; }
 body.mac:not(.full) #side.reveal .stop { padding-left: 4px; }
 .lightmode #side.reveal { background: #F6F6F9; border-color: rgba(0,0,0,.05); box-shadow: 0 12px 32px rgba(0,0,0,.08), inset 0 1px 0 rgba(255,255,255,.75); }
 #side.off { opacity: 0; pointer-events: none; transform: translateX(-100%); }
@@ -77,7 +77,12 @@ body.mac:not(.full) #side.reveal .stop { padding-left: 4px; }
 body.mac:not(.full) .stop { padding-left: 72px; }
 .sbrand { display: flex; align-items: center; gap: 7px; min-width: 0; color: var(--ink); font-size: 14px; letter-spacing: -.02em; flex-shrink: 1; }
 body.notoolbar .stop-drag { min-width: 2px; }
-body.notoolbar .sbrand .brand-name, body.notoolbar .sbrand .brand-sep, body.notoolbar .sbrand .brand-space { display: none; }
+body.notoolbar #side:not(.reveal) .sbrand .brand-name,
+body.notoolbar #side:not(.reveal) .sbrand .brand-sep,
+body.notoolbar #side:not(.reveal) .sbrand .brand-space { display: none; }
+body.notoolbar #side.reveal .sbrand .brand-name,
+body.notoolbar #side.reveal .sbrand .brand-sep,
+body.notoolbar #side.reveal .sbrand .brand-space { display: inline; }
 .sbrand img.brand-mark, .sbrand svg.brand-mark { width: 24px; height: 24px; border-radius: 6px; flex: none; display: block; object-fit: cover; }
 .sbrand .brand-name { font-weight: 700; font-size: 14.5px; color: var(--ink); letter-spacing: -.025em; flex: none; }
 .sbrand .brand-sep { color: var(--mute); opacity: .45; font-weight: 400; flex: none; }
@@ -250,6 +255,7 @@ body.mac:not(.full) #strip .sttop { height: 34px; margin-bottom: 2px; }
 
 /* ---------- page frame & Split View ---------- */
 #frame, #frame2 { position: absolute; border-radius: 12px; border: 1px solid var(--line); overflow: hidden; background: var(--well); box-shadow: none; transition: border-color .15s ease; }
+body.notoolbar.side-hidden, body.notoolbar.side-hidden #frame, body.notoolbar.side-hidden #frame2, body.notoolbar.side-hidden #still { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
 html.reveal-live, html.reveal-live body, html.reveal-live #frame, html.reveal-live #frame2, html.reveal-live #still { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
 #frame.calm { border-color: transparent; border-radius: 0; }
 #frame.split-focus, #frame2.split-focus { border-color: var(--accent30); }
