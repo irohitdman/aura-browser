@@ -4,17 +4,33 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { normalizeFamily, typefaceProfile } = require('../src/main/typefaces');
+const { cleanFamilyName, normalizeFamily, typefaceProfile } = require('../src/main/typefaces');
 const { todayKey, curateItems } = require('../src/main/daily');
 
 test('normalizeFamily strips weight and style suffixes and resolves commercial foundries', () => {
   assert.equal(normalizeFamily('NB Architect Light'), 'NB Architect');
   assert.equal(normalizeFamily('PP Neue Montreal SemiBold Italic'), 'PP Neue Montreal');
+  assert.equal(cleanFamilyName('__Inter_e66fe9'), 'Inter');
+  assert.equal(normalizeFamily('BentonSansRE'), 'Benton Sans');
+  assert.equal(normalizeFamily('RelayCond'), 'Relay');
 
   const nb = typefaceProfile({ family: 'NB Architect Light', stack: '"NB Architect Light", sans-serif' });
   assert.equal(nb.baseFamily, 'NB Architect');
   assert.ok(nb.url.includes('neubauladen.com'));
   assert.ok(Array.isArray(nb.freeAlternatives) && nb.freeAlternatives.length >= 2);
+
+  const sup = typefaceProfile({ family: 'supply', stack: '"supply", sans-serif' });
+  assert.equal(sup.sourceLabel, 'Pangram Pangram');
+  assert.ok(!/serif/i.test(sup.classification));
+
+  const firjar = typefaceProfile({ family: 'Firjar', stack: '"Firjar", sans-serif' });
+  assert.ok(/Sans-serif/.test(firjar.classification));
+  assert.equal(firjar.sourceLabel, 'Find font');
+  assert.ok(!/fontsinuse\.com\/search/.test(firjar.url));
+
+  const benton = typefaceProfile({ family: 'BentonSansRE', stack: '"BentonSansRE", sans-serif' });
+  assert.equal(benton.sourceLabel, 'Adobe Fonts');
+  assert.ok(/Sans-serif/.test(benton.classification));
 });
 
 test('todayKey returns YYYY-MM-DD for local date', () => {
@@ -64,6 +80,24 @@ test('Library.remove stashes deleted item and Library.restore brings it back', (
     assert.ok(restored);
     assert.equal(restored.id, rec.id);
     assert.ok(lib.get(rec.id));
+    // Auto-tags (3d, interactive) + custom userTags + note update
+    const web3d = lib.add({
+      kind: 'website',
+      title: 'Sculptural Shader Lab',
+      url: 'https://sculpt.example',
+      host: 'sculpt.example',
+      look: { values: { motion: 'WebGL' }, techTags: ['3d', 'webgl', 'interactive'] }
+    });
+    assert.ok(web3d.tags.includes('3d'));
+    assert.ok(web3d.tags.includes('interactive'));
+    assert.equal(lib.search('3d', 'website').length, 1);
+    assert.equal(lib.search('3d interactive', 'website')[0].id, web3d.id);
+    lib.update(web3d.id, { note: 'Great shader lighting' });
+    lib.update(web3d.id, { userTags: ['portfolio', 'hero'] });
+    const updated = lib.get(web3d.id);
+    assert.equal(updated.note, 'Great shader lighting');
+    assert.deepEqual(updated.userTags, ['portfolio', 'hero']);
+    assert.equal(lib.search('portfolio', 'website')[0].id, web3d.id);
     // Clean up pending trash timer
     if (lib.trash && lib.trash.get(rec.id)) clearTimeout(lib.trash.get(rec.id).timer);
   } finally {

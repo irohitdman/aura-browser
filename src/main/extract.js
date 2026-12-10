@@ -13,7 +13,7 @@ const READ_LOOK = `(() => {
   const W = innerWidth, H = innerHeight;
   const bg = new Map(), fg = new Map(), accents = new Map(), fonts = new Map(), radii = new Map();
   const bump = (m, k, v) => { if (k) m.set(k, (m.get(k) || 0) + v); };
-  let measure = 0, canvases = 0, webgl = false, videos = 0, anims = 0;
+  let measure = 0, canvases = 0, bigCanvases = 0, webgl = false, has3dCss = false, videos = 0, anims = 0;
 
   // Page background first: html, then body.
   const rootBg = toHex(getComputedStyle(document.documentElement).backgroundColor) || toHex(getComputedStyle(document.body || document.documentElement).backgroundColor) || '#FFFFFF';
@@ -31,7 +31,18 @@ const READ_LOOK = `(() => {
     const b = toHex(cs.backgroundColor);
     if (b) bump(bg, b, area);
     const tag = el.tagName;
-    if (tag === 'CANVAS') { canvases++; try { if (el.getContext && (el.getContext('webgl2') || el.getContext('webgl'))) webgl = true; } catch (e) {} }
+    if (tag === 'CANVAS') {
+      canvases++;
+      if (r.width >= 200 && r.height >= 140) bigCanvases++;
+      if ((el.getAttribute('data-engine') || '').toLowerCase().includes('three')) webgl = true;
+      try { if (el.getContext && (el.getContext('webgl2') || el.getContext('webgl') || el.getContext('experimental-webgl'))) webgl = true; } catch (e) {}
+    }
+    if (tag === 'SPLINE-VIEWER' || tag === 'MODEL-VIEWER') webgl = true;
+    if (tag === 'IFRAME') {
+      const isrc = (el.getAttribute('src') || '').toLowerCase();
+      if (/spline|sketchfab|three|rive|shader/.test(isrc)) webgl = true;
+    }
+    if (cs.transformStyle === 'preserve-3d') has3dCss = true;
     if (tag === 'VIDEO') videos++;
     if (cs.animationName && cs.animationName !== 'none') anims++;
     const rad = parseFloat(cs.borderTopLeftRadius);
@@ -44,14 +55,15 @@ const READ_LOOK = `(() => {
     let own = '';
     for (const n of el.childNodes) if (n.nodeType === 3) own += n.textContent;
     own = own.trim();
-    if (own.length > 1) {
+    if (own.length > 0) {
       const len = Math.min(own.length, 400);
       bump(fg, toHex(cs.color), len);
       const fam = cs.fontFamily.split(',')[0].replace(/["']/g, '').trim();
       const size = Math.round(parseFloat(cs.fontSize) * 2) / 2;
       const weight = cs.fontWeight;
       const key = fam;
-      const f = fonts.get(key) || { family: fam, stack: cs.fontFamily, chars: 0, uses: {} };
+      const f = fonts.get(key) || { family: fam, stack: cs.fontFamily, chars: 0, uses: {}, sample: '' };
+      if (!f.sample && own.length >= 2 && !/^[\s\W_]+$/.test(own)) f.sample = own.slice(0, 48);
       f.chars += len * (size / 14);
       const role = /^H[1-3]$/.test(tag) || size >= 24 ? 'Headings' : (/^(CODE|PRE|KBD|SAMP)$/.test(tag) || /mono/i.test(fam)) ? 'Code' : size <= 12.5 ? 'Labels' : 'Body';
       const uk = role + '|' + weight + '|' + size;
@@ -62,12 +74,38 @@ const READ_LOOK = `(() => {
   }
   try { anims += document.getAnimations ? document.getAnimations().length : 0; } catch (e) {}
 
-  // Where fonts come from.
-  const sheets = [...document.querySelectorAll('link[rel=stylesheet],style')].map(s => s.href || s.textContent.slice(0, 4000)).join(' ');
-  const google = /fonts\\.(googleapis|gstatic)\\.com/.test(sheets);
+  // Where fonts come from (per-family, never page-wide boolean).
+  const sheets = [...document.querySelectorAll('link[rel=stylesheet],style')].map(s => s.href || s.textContent.slice(0, 8000)).join(' ');
+  const googleFamilies = new Set();
+  const fontshareFamilies = new Set();
+  const adobeFamilies = new Set();
+  const addSheetUrl = (href) => {
+    try {
+      const u = new URL(href, location.href);
+      if (/fonts\\.googleapis\\.com/i.test(u.hostname)) {
+        u.searchParams.getAll('family').forEach(raw => {
+          raw.split('|').forEach(seg => {
+            const name = seg.split(':')[0].replace(/\\+/g, ' ').trim().toLowerCase();
+            if (name) googleFamilies.add(name);
+          });
+        });
+      } else if (/api\\.fontshare\\.com/i.test(u.hostname)) {
+        u.searchParams.getAll('f[]').concat(u.searchParams.getAll('f')).forEach(raw => {
+          const name = raw.split('@')[0].replace(/[-+]/g, ' ').trim().toLowerCase();
+          if (name) fontshareFamilies.add(name);
+        });
+      } else if (/use\\.typekit\\.net/i.test(u.hostname)) {
+        adobeFamilies.add('*');
+      }
+    } catch (e) {}
+  };
+  document.querySelectorAll('link[rel=stylesheet]').forEach(l => { if (l.href) addSheetUrl(l.href); });
+  let mImport;
+  const impRe = /url\\(["']?(https?:\\/\\/[^"')]+)["']?\\)/gi;
+  while ((mImport = impRe.exec(sheets))) addSheetUrl(mImport[1]);
   const loaded = new Set();
   const fontSources = new Map();
-  try { document.fonts.forEach(f => { if (f.status === 'loaded') loaded.add(f.family.replace(/["']/g, '')); }); } catch (e) {}
+  try { document.fonts.forEach(f => { if (f.status === 'loaded') loaded.add(f.family.replace(/["']/g, '').trim()); }); } catch (e) {}
   try {
     for (const sheet of document.styleSheets) {
       let rules; try { rules = sheet.cssRules; } catch (e) { continue; }
@@ -76,7 +114,13 @@ const READ_LOOK = `(() => {
           const fam = (rule.style.getPropertyValue('font-family') || '').replace(/["']/g, '').trim();
           const src = rule.style.getPropertyValue('src') || '';
           const m = /url\\(["']?([^"')]+)["']?\\)/.exec(src);
-          if (fam && m && /^https?:/i.test(m[1]) && !fontSources.has(fam)) fontSources.set(fam, m[1]);
+          if (fam && m && /^https?:/i.test(m[1])) {
+            if (!fontSources.has(fam)) fontSources.set(fam, m[1]);
+            const fk = fam.toLowerCase();
+            if (/fonts\\.gstatic\\.com/i.test(m[1])) googleFamilies.add(fk);
+            if (/use\\.typekit\\.net|typekit\\.com/i.test(m[1])) adobeFamilies.add(fk);
+            if (/fontshare\\.com/i.test(m[1])) fontshareFamilies.add(fk);
+          }
         }
       }
     }
@@ -101,14 +145,38 @@ const READ_LOOK = `(() => {
   for (const [h] of bgs.slice(2)) { if (colours.length >= 5) break; add(h, 'Surface'); }
   for (const [h] of fgs.slice(2)) { if (colours.length >= 5) break; add(h, 'Text'); }
 
-  const faces = [...fonts.values()].sort((a, b) => b.chars - a.chars).slice(0, 4).map(f => {
-    const top = Object.entries(f.uses).sort((a, b) => b[1] - a[1])[0][0].split('|');
-    const isSys = SYSTEM.test(f.family);
-    const lic = isSys ? 'System' : (google ? 'Google Fonts, free' : (loaded.has(f.family) ? 'Web font' : 'Local'));
-    const sourceUrl = fontSources.get(f.family) || '';
-    const url = isSys ? '' : (google ? 'https://fonts.google.com/specimen/' + encodeURIComponent(f.family).replace(/%20/g, '+') : (sourceUrl || 'https://fontsinuse.com/search?terms=' + encodeURIComponent(f.family)));
-    return { family: f.family, stack: f.stack, role: top[0], weight: top[1], size: top[2] + 'px', licence: lic, url, sourceUrl };
-  });
+  for (const lf of loaded) {
+    if (!lf || fonts.has(lf)) continue;
+    fonts.set(lf, { family: lf, stack: '"' + lf + '", sans-serif', chars: 1, uses: { 'Display|400|24': 1 }, sample: 'Loaded webfont' });
+  }
+
+  const faces = [...fonts.values()]
+    .filter(f => f.family)
+    .sort((a, b) => {
+      const aSys = SYSTEM.test(a.family) ? 1 : 0;
+      const bSys = SYSTEM.test(b.family) ? 1 : 0;
+      if (aSys !== bSys) return aSys - bSys;
+      return b.chars - a.chars;
+    })
+    .slice(0, 16)
+    .map(f => {
+      const top = Object.entries(f.uses).sort((a, b) => b[1] - a[1])[0][0].split('|');
+      const isSys = SYSTEM.test(f.family);
+      const fk = f.family.replace(/^__/, '').replace(/_[a-f0-9]{5,}$/i, '').replace(/[_-]+/g, ' ').trim().toLowerCase();
+      const isG = !isSys && googleFamilies.has(fk);
+      const isFs = !isSys && fontshareFamilies.has(fk);
+      const isAdobe = !isSys && (adobeFamilies.has(fk) || adobeFamilies.has('*'));
+      const sourceUrl = fontSources.get(f.family) || '';
+      const lic = isSys ? 'System'
+        : isG ? 'Google Fonts, free'
+          : isFs ? 'Fontshare, free'
+            : (isAdobe && /use\\.typekit\\.net/i.test(sourceUrl)) ? 'Adobe Fonts'
+              : (loaded.has(f.family) ? 'Web font' : 'Local');
+      const url = isG ? ('https://fonts.google.com/specimen/' + encodeURIComponent(f.family).replace(/%20/g, '+'))
+        : isFs ? ('https://www.fontshare.com/fonts/' + fk.replace(/\\s+/g, '-'))
+          : '';
+      return { family: f.family, stack: f.stack, role: top[0], weight: top[1], size: top[2] + 'px', licence: lic, url, sourceUrl, sample: f.sample || '' };
+    });
 
   const vars = {};
   try {
@@ -215,11 +283,24 @@ const READ_LOOK = `(() => {
     }
   };
 
+  const techSet = new Set();
+  const scriptHay = [...document.querySelectorAll('script[src]')].map(s => (s.getAttribute('src') || '').toLowerCase()).join(' ');
+  if (/three(\.min|\.module)?\.js|threejs|r3f/.test(scriptHay) || document.querySelector('canvas[data-engine*="three" i]')) { webgl = true; techSet.add('threejs').add('3d').add('webgl').add('interactive'); }
+  if (/spline|prod\.spline\.design/.test(scriptHay) || document.querySelector('spline-viewer, iframe[src*="spline"]')) { webgl = true; techSet.add('spline').add('3d').add('interactive'); }
+  if (/model-viewer|babylon|sketchfab|ogl|shader/.test(scriptHay) || document.querySelector('model-viewer, iframe[src*="sketchfab"]')) { webgl = true; techSet.add('3d').add('webgl').add('interactive'); }
+  if (/gsap|lenis|locomotive|framer-motion|lottie|rive/.test(scriptHay) || document.querySelector('lottie-player, dotlottie-player')) { techSet.add('interactive').add('motion').add('animated'); }
+  if (webgl || bigCanvases > 0) techSet.add('3d').add('webgl').add('interactive').add('canvas').add('shader');
+  else if (canvases > 0) techSet.add('canvas').add('interactive');
+  if (has3dCss) techSet.add('3d').add('interactive');
+  if (anims > 2) techSet.add('animated').add('motion');
+
   return {
     url: location.href, host: location.hostname.replace(/^www\\./, ''), title: document.title,
     description: meta('description') || meta('og:description'),
+    keywords: meta('keywords'),
     madeBy: (madeBy || '').slice(0, 48),
     colours, faces, vars, code,
+    techTags: [...techSet],
     style: { name: styleName, tags: styleTags, reason: styleReason },
     illustration: { detected: !!(webgl || svgs.length >= 2 || bigImgs.length), style: illStyle, medium: illMedium, how: illHow },
     values: { radius: rs.length ? rs.join('/') + 'px' : '0', measure: measure ? measure + 'px' : 'Fluid', motion },

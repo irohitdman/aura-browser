@@ -154,22 +154,29 @@ function renderSiteFaces(faces) {
   if (!faces || !faces.length) return '';
   return `<div><h2>Typography<em>${faces.length} ${faces.length === 1 ? 'typeface' : 'typefaces'}</em></h2>${faces.map(f => {
     const prof = f.profile || {};
-    const href = f.url || prof.url || '';
+    const href = (f.url && !/fontsinuse\.com\/search/i.test(f.url)) ? f.url : ((prof.url && !/fontsinuse\.com\/search/i.test(prof.url)) ? prof.url : '');
+    const linkLabel = prof.sourceLabel || (/Google Fonts/i.test(f.licence || '') ? 'Google Fonts' : /Fontshare/i.test(f.licence || '') ? 'Fontshare' : /Fontsource/i.test(f.licence || '') ? 'Fontsource' : (prof.foundry || 'Find font'));
     const tag = prof.classification ? ` · ${prof.classification}` : '';
+    const isFree = !!(prof.free || /Google Fonts|Fontsource|Fontshare|Open source|System|free/i.test(f.licence || ''));
     const alts = (prof.freeAlternatives || []).filter(Boolean);
-    const altHtml = alts.length && !/Google Fonts|Open source|System/i.test(f.licence || '')
+    const altHtml = alts.length && !isFree
       ? `<div class="falts"><span>Free alt:</span>${alts.map(a => { const nm = typeof a === 'string' ? a : a.name; const u = (typeof a === 'object' && a.url) ? a.url : `https://fonts.google.com/?query=${encodeURIComponent(nm)}`; return `<a class="flink" href="#" data-open="${esc(u)}">${esc(nm)}</a>`; }).join('')}</div>`
       : '';
-    return `<div class="face"><span class="s" style="font-family:${esc(f.stack)};font-weight:${esc(f.weight)}">${esc(f.family)}</span><div class="d"><span>${esc(f.role || 'Body')}${esc(tag)}</span>${href ? `<a class="flink" href="${esc(href)}" data-open="${esc(href)}">${esc(prof.foundry || 'Typeface')} ${icon('ext', 11)}</a>` : `<span>${esc(f.licence || '')}</span>`}</div>${altHtml}</div>`;
+    return `<div class="face"><span class="s" style="font-family:${esc(f.stack)};font-weight:${esc(f.weight)}">${esc(f.family)}</span><div class="d"><span>${esc(f.role || 'Body')}${esc(tag)}</span>${href ? `<a class="flink" href="${esc(href)}" data-open="${esc(href)}">${esc(linkLabel)} ${icon('ext', 11)}</a>` : `<span>${esc(f.licence || '')}</span>`}</div>${altHtml}</div>`;
   }).join('')}</div>`;
 }
 
-async function drawDetail() {
+async function drawDetail(force = false) {
   const aside = $('#aside');
   if (!sel) { aside.classList.remove('on'); return; }
+  const activeEl = document.activeElement;
+  if (!force && aside.classList.contains('on') && activeEl && $('#det').contains(activeEl) && ['title', 'note', 'tagInput'].includes(activeEl.id) && $('#det').dataset.id === sel) {
+    return;
+  }
   const s = data.saves.find(x => x.id === sel) || await A.call('lib:get', { id: sel });
   if (!s) { sel = null; aside.classList.remove('on'); return; }
   aside.classList.add('on');
+  $('#det').dataset.id = sel;
 
   const look = s.look || {};
   const srcShot = previewUrl(s);
@@ -228,7 +235,7 @@ async function drawDetail() {
     h += `<div><h2>Foundry & Origin</h2><div class="kv">
       <div><label>Designed / Created by</label><b>${esc(m.creator || 'Independent Foundry')}</b></div>
       <div><label>Released</label><b>${esc(m.year || 'Web release')}</b></div>
-      <div style="grid-column:1/-1"><label>Where to find it</label><b>${esc(m.whereToFind || 'Fonts In Use')}</b></div>
+      <div style="grid-column:1/-1"><label>Where to find it</label><b>${esc(m.whereToFind && m.whereToFind !== 'Fonts In Use' ? m.whereToFind : (m.sourceLabel || 'Web Font Search'))}</b></div>
     </div></div>`;
     if (m.usage) {
       h += `<div><h2>Where & How to Use</h2><div class="spec"><span style="font-size:12px;line-height:1.5;color:var(--ink)">${esc(m.usage)}</span></div></div>`;
@@ -251,6 +258,14 @@ async function drawDetail() {
     h += `<div><h2>Image Details<em>${im.width ? `${im.width} × ${im.height}` : 'Captured'}</em></h2>
       <div class="tags">${aiTags.map(tg => `<span class="ai">${esc(tg)}</span>`).join('')}</div></div>`;
   }
+
+  const userTags = Array.isArray(s.userTags) ? s.userTags : [];
+  const autoTags = (Array.isArray(s.autoTags) ? s.autoTags : []).filter(tg => !userTags.includes(tg));
+  const tagChips = userTags.map(tg => `<span class="tag-chip tag-user" data-qtag="${esc(tg)}" title="Filter by tag">${esc(tg)}<button class="tag-x" data-rmtag="${esc(tg)}" title="Remove tag" aria-label="Remove tag">&times;</button></span>`).join('') +
+    autoTags.map(tg => `<span class="tag-chip" data-qtag="${esc(tg)}" title="Auto tag · click to search">${esc(tg)}</span>`).join('');
+  h += `<div><h2>Tags<em>${userTags.length ? `${userTags.length} custom` : 'Auto + custom'}</em></h2>
+    <div class="tags" id="detTags">${tagChips || '<span>No tags yet</span>'}</div>
+    <div class="tag-add"><input id="tagInput" placeholder="Add tags (e.g. 3d, interactive, hero)..." autocomplete="off"><button type="button" id="tagAddBtn">Add</button></div></div>`;
 
   h += `<div><h2>Note</h2><textarea id="note" placeholder="Why you kept it">${esc(s.note || '')}</textarea></div>`;
 
@@ -309,33 +324,88 @@ $('#toastUndo').addEventListener('click', async () => {
   await load();
 });
 
-let t = null;
+let searchTimer = null, saveTimer = null, pendingSave = null;
+function flushPendingSave() {
+  if (!pendingSave) return;
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  const payload = pendingSave;
+  pendingSave = null;
+  A.call('lib:update', payload);
+}
+async function addTagsFromInput() {
+  const inp = $('#tagInput');
+  if (!inp || !sel) return;
+  const raw = inp.value.split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+  if (!raw.length) return;
+  const s = data.saves.find(x => x.id === sel);
+  const next = [...new Set([...(s && s.userTags ? s.userTags : []), ...raw])];
+  if (s) s.userTags = next;
+  inp.value = '';
+  await A.call('lib:update', { id: sel, userTags: next });
+  drawDetail(true);
+}
+async function removeUserTag(tag) {
+  if (!sel) return;
+  const s = data.saves.find(x => x.id === sel);
+  const next = (s && s.userTags ? s.userTags : []).filter(t => t !== tag);
+  if (s) s.userTags = next;
+  await A.call('lib:update', { id: sel, userTags: next });
+  drawDetail(true);
+}
+
 document.addEventListener('input', (e) => {
-  if (e.target.id === 'q') { clearTimeout(t); t = setTimeout(load, 120); }
-  if (e.target.id === 'title' || e.target.id === 'note') { clearTimeout(t); t = setTimeout(() => A.call('lib:update', { id: sel, title: $('#title').value, note: $('#note').value }), 400); }
+  if (e.target.id === 'q') { clearTimeout(searchTimer); searchTimer = setTimeout(load, 120); }
+  if (e.target.id === 'title' || e.target.id === 'note') {
+    const targetId = sel;
+    if (!targetId) return;
+    const title = $('#title') ? $('#title').value : '';
+    const note = $('#note') ? $('#note').value : '';
+    const item = data.saves.find(x => x.id === targetId);
+    if (item) {
+      item.title = title;
+      item.note = note;
+      const cardTitleEl = document.querySelector(`.card[data-id="${targetId}"] .m b`);
+      if (cardTitleEl) cardTitleEl.textContent = cardTitle(item);
+    }
+    pendingSave = { id: targetId, title, note };
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flushPendingSave, 400);
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.target && e.target.id === 'tagInput' && (e.key === 'Enter' || e.key === ',')) {
+    e.preventDefault();
+    addTagsFromInput();
+  }
 });
 document.addEventListener('change', (e) => {
-  if (e.target.id === 'spaceSel') { space = e.target.value; kind = space ? 'all' : 'website'; load(); }
+  if (e.target.id === 'spaceSel') { flushPendingSave(); space = e.target.value; kind = space ? 'all' : 'website'; load(); }
 });
 document.addEventListener('click', async (e) => {
+  const rm = e.target.closest('[data-rmtag]');
+  if (rm) { e.stopPropagation(); return removeUserTag(rm.dataset.rmtag); }
+  const qt = e.target.closest('[data-qtag]');
+  if (qt) { $('#q').value = qt.dataset.qtag; return load(); }
+  if (e.target.id === 'tagAddBtn') { return addTagsFromInput(); }
   const k = e.target.closest('[data-kind]');
-  if (k) { kind = k.dataset.kind; space = ''; return load(); }
+  if (k) { flushPendingSave(); kind = k.dataset.kind; space = ''; return load(); }
   const sp = e.target.closest('[data-space]');
-  if (sp) { space = space === sp.dataset.space ? '' : sp.dataset.space; kind = space ? 'all' : 'website'; return load(); }
+  if (sp) { flushPendingSave(); space = space === sp.dataset.space ? '' : sp.dataset.space; kind = space ? 'all' : 'website'; return load(); }
   const dl = e.target.closest('[data-del]');
   if (dl) {
     e.stopPropagation();
     return deleteItem(dl.dataset.del);
   }
   const c = e.target.closest('.card[data-id]');
-  if (c) { sel = sel === c.dataset.id ? null : c.dataset.id; history.replaceState(null, '', sel ? '#' + sel : '#'); return draw(); }
+  if (c) { flushPendingSave(); sel = sel === c.dataset.id ? null : c.dataset.id; history.replaceState(null, '', sel ? '#' + sel : '#'); return draw(); }
   const cp = e.target.closest('[data-copy]');
   if (cp) { A.call('copy', { text: cp.dataset.copy }); const sm = document.createElement('small'); sm.textContent = 'Copied'; cp.appendChild(sm); setTimeout(() => sm.remove(), 1200); return; }
   const op = e.target.closest('[data-open]');
   if (op) { e.preventDefault(); return A.call('open', { url: op.dataset.open, newTab: true }); }
   const a = e.target.closest('[data-act]');
   if (!a) return;
-  if (a.dataset.act === 'close') { sel = null; history.replaceState(null, '', '#'); draw(); }
+  if (a.dataset.act === 'close') { flushPendingSave(); sel = null; history.replaceState(null, '', '#'); draw(); }
   if (a.dataset.act === 'css') { await A.call('lib:css', { id: sel }); a.textContent = 'Copied'; setTimeout(() => { if (a.isConnected) a.textContent = 'Copy as CSS'; }, 1400); }
   if (a.dataset.act === 'viewFull') {
     const s = data.saves.find(x => x.id === sel) || await A.call('lib:get', { id: sel });

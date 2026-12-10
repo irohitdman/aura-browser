@@ -183,9 +183,9 @@ function buildMenu() {
       { role: 'togglefullscreen' }
     ] },
     { label: 'History', submenu: [
-      { label: 'Back', accelerator: 'CmdOrCtrl+[', click: go(() => wc() && wc().navigationHistory.goBack()) },
+      { label: 'Back', accelerator: 'CmdOrCtrl+[', click: go(() => B.goBack()) },
       { label: 'Forward', accelerator: 'CmdOrCtrl+]', click: go(() => wc() && wc().navigationHistory.goForward()) },
-      { label: 'Back ', accelerator: 'CmdOrCtrl+Left', visible: false, click: go(() => wc() && wc().navigationHistory.goBack()) },
+      { label: 'Back ', accelerator: 'CmdOrCtrl+Left', visible: false, click: go(() => B.goBack()) },
       { label: 'Forward ', accelerator: 'CmdOrCtrl+Right', visible: false, click: go(() => wc() && wc().navigationHistory.goForward()) },
       { type: 'separator' },
       { label: 'Show All History', accelerator: 'CmdOrCtrl+Y', click: go(() => openInternal('history')) },
@@ -321,6 +321,15 @@ async function verifyMacUser(reason = 'reveal saved password') {
 function wireIpc() {
   const fromInternal = (e) => { try { return new URL(e.senderFrame.url).protocol === 'aura:'; } catch (_) { return false; } };
 
+  ipcMain.handle('toast-act', (e, action) => {
+    for (const w of windows) {
+      if (w.toastView && !w.toastView.webContents.isDestroyed() && e.sender === w.toastView.webContents) {
+        B = w;
+        return runAction(action);
+      }
+    }
+    return null;
+  });
   ipcMain.handle('pip', (e, action) => {
     for (const w of windows) {
       if (!w.pip) continue;
@@ -337,7 +346,7 @@ function wireIpc() {
     const wcx = br.wc();
     switch (type) {
       case 'navigate': return B.navigate(a.url, a);
-      case 'back': return wcx && wcx.navigationHistory.goBack();
+      case 'back': return B.goBack();
       case 'forward': return wcx && wcx.navigationHistory.goForward();
       case 'reload': return wcx && (wcx.isLoading() ? wcx.stop() : wcx.reload());
       case 'newTab': return B.newTab(a);
@@ -386,6 +395,10 @@ function wireIpc() {
       case 'splitRatio': return B.setSplitRatio(a.ratio);
       case 'splitDrag': return B.setSplitDrag(!!a.on);
       case 'pickElement': return B.pickElement(a.mode);
+      case 'cancelPick': return a && a.closePanel ? B.closeInspect() : B.cancelPick();
+      case 'closeInspect': return B.closeInspect();
+      case 'saveTypes': return B.saveTypes(a.families);
+      case 'pickType': return B.pickTypeFromPage();
       case 'clearPicked': B.rt.picking = false; B.rt.pickedCode = null; B.unflash(); B.push(true); return;
       case 'auraFarm': return B.auraFarm(a.question || '');
       case 'auraClear': return B.auraClear();
@@ -512,7 +525,15 @@ function wireIpc() {
         }
         return true;
       }
-      case 'lib:update': { const r = B.library.update(a.id, { title: a.title, note: a.note }); B.broadcastInternal('library'); return r; }
+      case 'lib:update': {
+        const patch = {};
+        if (typeof a.title === 'string') patch.title = a.title;
+        if (typeof a.note === 'string') patch.note = a.note;
+        if (Array.isArray(a.userTags)) patch.userTags = a.userTags;
+        const r = B.library.update(a.id, patch);
+        B.broadcastInternal('library');
+        return r;
+      }
       case 'lib:css': { const s = B.library.get(a.id); if (s && s.look) { clipboard.writeText(lookToCss(s.look, s.title)); return true; } return false; }
       case 'lib:reveal': return shell.showItemInFolder(B.library.file(a.id, 'shot.png'));
       case 'lib:export': {
@@ -677,7 +698,8 @@ function runAction(action) {
   if (k === 'save') return B.save(v);
   if (k === 'space') return B.switchSpace(v);
   if (k === 'ui') { const [key, val] = v.split(':'); return setUi({ [key]: val }); }
-  if (k === 'undo-save') { B.library.remove(v); B.unflash(); B.broadcastInternal('library'); return; }
+  if (action === 'cmd') return shellCmd('cmd');
+  if (k === 'undo-save') { v.split(',').filter(Boolean).forEach(id => B.library.remove(id)); B.unflash(); B.broadcastInternal('library'); return; }
   if (k === 'dl-show') { const d = B.downloads.list().find(x => x.id === v); if (d) shell.showItemInFolder(d.path); return; }
   if (k === 'dl-open') { const d = B.downloads.list().find(x => x.id === v); if (d) shell.openPath(d.path); return; }
   if (k === 'cmd') {

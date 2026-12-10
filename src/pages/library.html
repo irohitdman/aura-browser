@@ -77,9 +77,19 @@ h2 em { font-style: normal; font-family: var(--ui); letter-spacing: 0; text-tran
 .kv label { font-size: 10.5px; color: var(--mute); }
 .kv b { font-size: 12px; font-weight: 500; color: var(--ink); line-height: 1.35; }
 .tags { display: flex; flex-wrap: wrap; gap: 5px; }
-.tags span { height: 24px; padding: 0 9px; border-radius: 999px; background: var(--plate); border: 1px solid var(--line); display: inline-flex; align-items: center; font-size: 11.5px; color: var(--mute); }
+.tags span { height: 24px; padding: 0 9px; border-radius: 999px; background: var(--plate); border: 1px solid var(--line); display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--mute); }
 .tags span.ai { border-color: var(--accent30); color: var(--ink); background: var(--key); }
 .tags span.pair { color: var(--ink); background: var(--well); border-color: var(--line); font-weight: 500; }
+.tags .tag-chip { cursor: pointer; }
+.tags .tag-chip:hover { border-color: var(--alu); color: var(--ink); }
+.tags .tag-user { background: var(--key); border-color: var(--accent30); color: var(--ink); }
+.tags .tag-x { display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; color: var(--mute); font-size: 12px; line-height: 1; margin-right: -3px; }
+.tags .tag-x:hover { background: rgba(255,255,255,.14); color: var(--ink); }
+.tag-add { display: flex; gap: 6px; margin-top: 8px; }
+.tag-add input { flex: 1; height: 30px; border-radius: 8px; background: var(--well); border: 1px solid var(--line); padding: 0 10px; color: var(--ink); font: inherit; font-size: 12px; outline: none; }
+.tag-add input:focus { border-color: var(--accent); }
+.tag-add button { height: 30px; padding: 0 11px; border-radius: 8px; background: var(--plate); border: 1px solid var(--line); color: var(--ink); font-size: 12px; font-weight: 500; cursor: pointer; }
+.tag-add button:hover { border-color: var(--alu); background: var(--key); }
 .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; }
 .acts .btn { flex: 1; min-width: 110px; }
 textarea { width: 100%; min-height: 60px; resize: vertical; background: var(--well); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; color: var(--ink); font: inherit; outline: none; }

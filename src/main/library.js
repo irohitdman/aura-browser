@@ -52,11 +52,33 @@ function classifyFont(f) {
   return ['sans'];
 }
 
+const STOP_SHORT = new Set(['in', 'on', 'of', 'to', 'at', 'by', 'or', 'is', 'it', 'as', 'an', 'we', 'be', 'so', 'no', 'up', 'go', 'do', 'if', 'my', 'me', 'us', 'he', 'vs', 'and', 'the', 'for', 'with', 'from', 'that', 'this']);
+const KEEP_2 = new Set(['3d', '2d', 'ui', 'ux', 'ai', 'ar', 'vr']);
+function addWords(set, text) {
+  String(text || '').toLowerCase().split(/[^a-z0-9]+/).forEach(w => {
+    if (!w || STOP_SHORT.has(w)) return;
+    if (w.length > 2 || KEEP_2.has(w)) set.add(w);
+  });
+}
+
+function normalizeUserTags(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  const seen = new Set();
+  for (const raw of list) {
+    const clean = String(raw || '').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 32);
+    if (!clean || seen.has(clean)) continue;
+    seen.add(clean);
+    out.push(clean);
+  }
+  return out.slice(0, 24);
+}
+
 function tagsFor(save) {
   const t = new Set();
   t.add(save.kind); t.add(KINDS[save.kind] ? KINDS[save.kind].toLowerCase() : save.kind);
   if (save.host) save.host.split('.').forEach(p => p.length > 2 && t.add(p.toLowerCase()));
-  (save.title || '').toLowerCase().split(/[^a-z0-9]+/).forEach(w => w.length > 2 && t.add(w));
+  addWords(t, save.title);
   const look = save.look || {};
   if (look.colours && look.colours.length) {
     t.add(look.dark ? 'dark' : 'light');
@@ -64,30 +86,40 @@ function tagsFor(save) {
     look.colours.forEach(c => describeColour(c.hex).forEach(w => t.add(w)));
   }
   (look.faces || []).forEach(f => {
-    f.family.toLowerCase().split(/\s+/).forEach(w => t.add(w));
+    addWords(t, f.family);
     classifyFont(f).forEach(w => t.add(w));
   });
-  if (look.values && look.values.motion && look.values.motion !== 'Still') t.add(look.values.motion.toLowerCase()).add('motion').add('animated');
+  if (look.values && look.values.motion && look.values.motion !== 'Still') {
+    const mot = look.values.motion.toLowerCase();
+    t.add(mot).add('motion').add('animated');
+    if (mot === 'webgl') t.add('3d').add('webgl').add('interactive').add('canvas').add('shader');
+    if (mot === 'canvas') t.add('interactive').add('canvas');
+  }
+  (look.techTags || []).forEach(tg => addWords(t, tg));
+  addWords(t, look.description);
+  addWords(t, look.keywords);
   if (look.style) {
-    if (look.style.name) look.style.name.toLowerCase().split(/[^a-z0-9]+/).forEach(w => w.length > 2 && t.add(w));
-    (look.style.tags || []).forEach(tg => tg.toLowerCase().split(/[^a-z0-9]+/).forEach(w => w.length > 2 && t.add(w)));
+    addWords(t, look.style.name);
+    (look.style.tags || []).forEach(tg => addWords(t, tg));
   }
   const ill = save.illustration || look.illustration;
   if (ill) {
-    t.add('illustration').add('visual').add('graphic').add('artwork');
-    if (ill.style) ill.style.toLowerCase().split(/[^a-z0-9]+/).forEach(w => w.length > 2 && t.add(w));
-    if (ill.medium) ill.medium.toLowerCase().split(/[^a-z0-9]+/).forEach(w => w.length > 2 && t.add(w));
+    if (save.kind === 'illustration') t.add('illustration').add('visual').add('graphic').add('artwork');
+    addWords(t, ill.style);
+    addWords(t, ill.medium);
+    addWords(t, ill.how);
   }
   if (save.website) {
-    if (save.website.category) save.website.category.toLowerCase().split(/[^a-z0-9]+/).forEach(w => w.length > 2 && t.add(w));
-    if (save.website.styleName) save.website.styleName.toLowerCase().split(/[^a-z0-9]+/).forEach(w => w.length > 2 && t.add(w));
+    addWords(t, save.website.category);
+    addWords(t, save.website.styleName);
+    addWords(t, save.website.aiSummary);
   }
   if (save.type) {
-    save.type.family.toLowerCase().split(/\s+/).forEach(w => t.add(w));
+    addWords(t, save.type.family);
     classifyFont(save.type).forEach(w => t.add(w));
     const prof = save.typeMeta || typefaceProfile(save.type);
-    (prof.tags || []).forEach(tg => t.add(tg.toLowerCase()));
-    (prof.pairings || []).forEach(p => p.toLowerCase().split(/\s+/).forEach(w => w.length > 2 && t.add(w)));
+    (prof.tags || []).forEach(tg => addWords(t, tg));
+    (prof.pairings || []).forEach(p => addWords(t, p));
     t.add('font').add('typeface').add('type').add('typography');
   }
   if (save.colour) {
@@ -97,11 +129,39 @@ function tagsFor(save) {
   }
   if (save.image) {
     t.add('image').add('photo').add('visual');
-    if (save.image.alt) save.image.alt.toLowerCase().split(/[^a-z0-9]+/).forEach(w => w.length > 2 && t.add(w));
+    addWords(t, save.image.alt);
   }
-  (save.aiTags || []).forEach(tg => tg.toLowerCase().split(/[^a-z0-9]+/).forEach(w => w.length > 2 && t.add(w)));
+  (save.aiTags || []).forEach(tg => addWords(t, tg));
+  (save.userTags || []).forEach(tg => {
+    t.add(tg.toLowerCase());
+    addWords(t, tg);
+  });
   if (save.spaceName) t.add(save.spaceName.toLowerCase());
   return [...t];
+}
+
+function autoTagsFor(save) {
+  const out = [];
+  const seen = new Set();
+  const push = (v) => {
+    const s = String(v || '').trim().toLowerCase();
+    if (!s || seen.has(s)) return;
+    seen.add(s);
+    out.push(s);
+  };
+  const look = save.look || {};
+  (look.techTags || []).forEach(push);
+  if (look.values && look.values.motion && look.values.motion !== 'Still') {
+    const mot = look.values.motion.toLowerCase();
+    if (mot === 'webgl') { push('3d'); push('webgl'); push('interactive'); }
+    else if (mot === 'canvas') { push('canvas'); push('interactive'); }
+    else push(mot);
+  }
+  if (save.website && save.website.category) push(save.website.category);
+  if (look.style && look.style.name) push(look.style.name);
+  (look.style && look.style.tags ? look.style.tags : []).forEach(push);
+  (save.aiTags || []).forEach(push);
+  return out.slice(0, 8);
 }
 
 function enrichSave(save) {
@@ -111,16 +171,36 @@ function enrichSave(save) {
   if (save.kind === 'website') {
     save.website = Object.assign(classifyWebsite(save), save.website || {});
   }
+  const isBadFontUrl = (u) => !u || /fontsinuse\.com\/search/i.test(u) || /\.(woff2?|ttf|otf|eot)(\?|$)/i.test(u);
   if (save.kind === 'type' || save.type) {
-    const baseFace = save.type || { family: save.title };
-    save.typeMeta = Object.assign(typefaceProfile(baseFace), save.typeMeta || {});
+    const baseFace = Object.assign({}, save.type || { family: save.title });
+    if (isBadFontUrl(baseFace.url)) delete baseFace.url;
+    const freshProf = typefaceProfile(baseFace);
+    const oldMeta = save.typeMeta && !isBadFontUrl(save.typeMeta.url) ? save.typeMeta : null;
+    if (oldMeta && oldMeta.classification === 'Serif' && freshProf.classification !== 'Serif') {
+      save.typeMeta = Object.assign({}, oldMeta, freshProf);
+    } else if (oldMeta && (!oldMeta.sourceLabel || oldMeta.whereToFind === 'Fonts In Use')) {
+      save.typeMeta = Object.assign({}, oldMeta, freshProf);
+    } else {
+      save.typeMeta = Object.assign({}, freshProf, oldMeta || {});
+    }
+    if (isBadFontUrl(save.typeMeta.url)) save.typeMeta.url = freshProf.url;
     if (save.kind === 'type' && save.typeMeta.family) save.title = save.typeMeta.family;
   }
   if (save.kind === 'colour' && save.colour) {
     save.complementary = save.complementary || complementaryHex(save.colour);
   }
   if (save.look && Array.isArray(save.look.faces)) {
-    save.look.faces = save.look.faces.map(f => Object.assign({}, f, { profile: f.profile || typefaceProfile(f) }));
+    save.look.faces = save.look.faces.map(f => {
+      const cleanF = Object.assign({}, f);
+      if (isBadFontUrl(cleanF.url)) delete cleanF.url;
+      const freshProf = typefaceProfile(cleanF);
+      const oldProf = cleanF.profile && !isBadFontUrl(cleanF.profile.url) ? cleanF.profile : null;
+      const profile = (oldProf && oldProf.classification === 'Serif' && freshProf.classification !== 'Serif')
+        ? Object.assign({}, oldProf, freshProf)
+        : Object.assign({}, freshProf, oldProf || {});
+      return Object.assign(cleanF, { url: profile.url || '', profile });
+    });
   }
   if ((save.kind === 'illustration' || save.kind === 'image') && (!save.aiTags || !save.aiTags.length)) {
     const ill = save.illustration || (save.look && save.look.illustration) || {};
@@ -131,6 +211,9 @@ function enrichSave(save) {
     styleTags.forEach(x => raw.push(x));
     save.aiTags = [...new Set(raw.filter(Boolean))].slice(0, 6);
   }
+  save.userTags = normalizeUserTags(save.userTags);
+  save.autoTags = autoTagsFor(save);
+  save.tags = tagsFor(save);
   return save;
 }
 
@@ -213,10 +296,12 @@ class Library {
     if (!words.length) return list;
     const scored = [];
     for (const s of list) {
-      const hay = s.tags.join(' ') + ' ' + (s.url || '') + ' ' + (s.note || '').toLowerCase();
+      const userTags = s.userTags || [];
+      const hay = s.tags.join(' ') + ' ' + userTags.join(' ') + ' ' + (s.url || '') + ' ' + (s.note || '').toLowerCase();
       let score = 0;
       for (const w of words) {
-        if (s.tags.includes(w)) score += 3;
+        if (userTags.some(ut => ut === w || ut.split(/\s+/).includes(w))) score += 5;
+        else if (s.tags.includes(w)) score += 3;
         else if (hay.includes(w)) score += 1;
         else if (w.startsWith('#') && JSON.stringify(s.look || s.colour || '').toLowerCase().includes(w)) score += 3;
       }

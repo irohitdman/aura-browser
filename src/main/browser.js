@@ -6,7 +6,7 @@ const { uid, emptySpace, toUrl, SEARCH } = require('./state');
 const { tokens, SPACE_COLOURS, SPACE_ICONS } = require('./theme');
 const { READ_LOOK, PICK_TYPE, PICK_AREA, PICK_COLOUR, PICK_ILLUSTRATION, PICK_IMAGE, PICK_ELEMENT } = require('./extract');
 const { lookToCss, KINDS } = require('./library');
-const { classifyWebsite, typefaceProfile } = require('./typefaces');
+const { classifyWebsite, typefaceProfile, resolveTypefaceProfile, enrichFaces } = require('./typefaces');
 const { computeSplitFrames } = require('./split');
 const { askAi, buildSelectionPrompt, buildPageSummaryPrompt, DEFAULT_MODELS } = require('./ai');
 const { PipManager } = require('./pip');
@@ -209,6 +209,12 @@ class Browser {
     this.shell.webContents.once('did-finish-load', ensureShown);
     this.shell.webContents.once('did-fail-load', ensureShown);
     this.shell.webContents.loadFile(path.join(SRC, 'shell', 'index.html'));
+    this.shell.webContents.on('before-input-event', (e, input) => {
+      if (input.type === 'keyDown' && input.key === 'Escape' && !this.rt.overlay && !this.rt.renameFolder && !this.rt.finding && (this.rt.picking || this.d.ui.panel)) {
+        e.preventDefault();
+        this.closeInspect();
+      }
+    });
     showFallbackTimer = setTimeout(ensureShown, 1200);
     if (process.argv.includes('--dev')) this.shell.webContents.openDevTools({ mode: 'detach' });
 
@@ -223,7 +229,7 @@ class Browser {
         }
       }, 160);
     };
-    this.win.on('resize', () => { this.layout(false); saveBounds(); });
+    this.win.on('resize', () => { this.layout(false); if (this.rt.flash) this.syncToast(); saveBounds(); });
     this.win.on('move', saveBounds);
     this.win.on('show', () => this.layout(true));
     this.win.on('restore', () => this.layout(true));
@@ -253,6 +259,10 @@ class Browser {
       clearInterval(this.revealTimer);
       clearInterval(this.splitDragTimer);
       clearInterval(this.idleTimer);
+      if (this.toastView && !this.toastView.webContents.isDestroyed()) {
+        try { this.toastView.webContents.close(); } catch (_) {}
+      }
+      this.toastView = null;
     });
 
     // Restore: the current tab of the current Space comes back live, the rest wait asleep.
@@ -339,6 +349,7 @@ class Browser {
         this.win.contentView.addChildView(this.shell, 0);
       }
     }
+    if (this.rt.flash) this.syncToast();
   }
 
   layout(immediate) {
@@ -491,8 +502,8 @@ class Browser {
     return out;
   }
 
-  newTab({ url, focus = true, after, background } = {}) {
-    const item = { id: uid('t'), url: url || NEWTAB, title: url ? url.replace(/^https?:\/\/(www\.)?/, '') : 'Daily', fav: null, ts: Date.now() };
+  newTab({ url, focus = true, after, background, openerId } = {}) {
+    const item = { id: uid('t'), url: url || NEWTAB, title: url ? url.replace(/^https?:\/\/(www\.)?/, '') : 'Daily', fav: null, ts: Date.now(), ...(openerId ? { openerId } : {}) };
     const sp = this.sp();
     if (after) {
       const l = this.locate(after, this.d.active);
@@ -596,8 +607,10 @@ class Browser {
       this.layout();
     });
     wc.setWindowOpenHandler(({ url, disposition, features }) => {
-      if (disposition === 'new-window' && features && /^https?:/i.test(url)) {
-        // Sign-in popups and the like keep their opener.
+      const hasDims = /\b(width|height)\s*=/i.test(features || '');
+      const isAuthPopup = disposition === 'new-window' && hasDims && (/^about:blank$/i.test(url) || /(accounts\.google|appleid\.apple|login\.|oauth|auth|signin|sso|saml|authorize|checkout)/i.test(url));
+      if (isAuthPopup && (/^https?:/i.test(url) || /^about:blank$/i.test(url))) {
+        // Sign-in / checkout popups keep their opener.
         return {
           action: 'allow',
           overrideBrowserWindowOptions: {
@@ -606,8 +619,33 @@ class Browser {
           }
         };
       }
-      if (/^(https?|aura):/.test(url)) this.newTab({ url, after: t.id, background: disposition === 'background-tab' });
+      if (/^(https?|aura):/i.test(url)) {
+        this.newTab({ url, after: t.id, openerId: t.id, background: disposition === 'background-tab' });
+      }
       return { action: 'deny' };
+    });
+    wc.on('did-create-window', (childWin) => {
+      if (!childWin || childWin.isDestroyed()) return;
+      const cwc = childWin.webContents;
+      cwc.on('context-menu', () => {
+        const u = cwc.getURL();
+        const tmpl = [
+          {
+            label: 'Open in Aura Tab',
+            enabled: /^https?:/i.test(u),
+            click: () => {
+              this.newTab({ url: u, after: t.id, openerId: t.id });
+              if (this.win && !this.win.isDestroyed()) this.win.focus();
+              if (!childWin.isDestroyed()) childWin.close();
+            }
+          },
+          { label: 'Copy Page Address', enabled: /^https?:/i.test(u), click: () => clipboard.writeText(u) },
+          { type: 'separator' },
+          { label: 'Back', enabled: cwc.navigationHistory.canGoBack(), click: () => cwc.navigationHistory.goBack() },
+          { label: 'Reload', click: () => cwc.reload() }
+        ];
+        Menu.buildFromTemplate(tmpl).popup({ window: childWin });
+      });
     });
     wc.on('context-menu', (_e, p) => this.pageMenu(t, p));
     wc.on('zoom-changed', (_e, dir) => { const z = wc.getZoomLevel() + (dir === 'in' ? 0.5 : -0.5); wc.setZoomLevel(Math.max(-5, Math.min(5, z))); this.push(); });
@@ -615,6 +653,29 @@ class Browser {
       const sp = this.sp(t.space);
       if (sp.split && sp.split.includes(t.id) && sp.activeId !== t.id) { sp.activeId = t.id; this.push(); }
     });
+    wc.on('before-input-event', (e, input) => {
+      if (input.type === 'keyDown' && input.key === 'Escape' && !this.rt.htmlFull && (this.rt.picking || (this.d.ui.panel && this.d.ui.panelMode !== 'aura'))) {
+        e.preventDefault();
+        this.closeInspect();
+      }
+    });
+  }
+
+  canGoBack(item, wc) {
+    if (wc && wc.navigationHistory.canGoBack()) return true;
+    return !!(item && item.openerId && this.locate(item.openerId));
+  }
+
+  goBack() {
+    const t = this.currentTab();
+    const cur = this.current();
+    if (!t || !cur) return;
+    const wc = t.view.webContents;
+    if (wc.navigationHistory.canGoBack()) {
+      wc.navigationHistory.goBack();
+    } else if (cur.openerId && this.locate(cur.openerId)) {
+      this.activate(cur.openerId);
+    }
   }
 
   activate(id) {
@@ -807,7 +868,7 @@ class Browser {
         ];
       }
       if (look && Array.isArray(look.faces)) {
-        look.faces = look.faces.map(f => Object.assign({}, f, { profile: typefaceProfile(f) }));
+        look.faces = await enrichFaces(look.faces);
       }
       t.look = look;
       if (this.currentTab() === t) this.push();
@@ -835,6 +896,14 @@ class Browser {
     this.push(true);
   }
 
+  async closeInspect() {
+    await this.cancelPick();
+    this.d.ui.panel = false;
+    this.rt.pickedCode = null;
+    this.state.save();
+    this.layout(true);
+  }
+
   async pickElement(targetMode) {
     const t = this.currentTab();
     if (!t || t.view.webContents.isDestroyed()) return;
@@ -843,7 +912,7 @@ class Browser {
     const wc = t.view.webContents;
     this.rt.picking = true;
     this.push(true);
-    this.flash({ icon: 'area', title: 'Point and click any section to inspect', text: 'Esc to cancel' }, 0);
+    this.flash({ icon: 'area', title: 'Point and click any section to inspect', text: 'Esc to cancel', bottom: true }, 3500);
     wc.focus();
 
     const inspectHighlight = {
@@ -864,7 +933,7 @@ class Browser {
       t._inspectHandler = async (_event, method, params) => {
         if (seq !== this.pickSeq) return;
         if (method === 'Overlay.inspectModeCanceled') {
-          await this.cancelPick();
+          await this.closeInspect();
           return;
         }
         if (method === 'Overlay.inspectNodeRequested' && params && params.backendNodeId) {
@@ -937,6 +1006,9 @@ class Browser {
               });
               const picked = res && res.result && res.result.value;
               if (picked && seq === this.pickSeq) {
+                if (Array.isArray(picked.areaFonts) && picked.areaFonts.length) {
+                  picked.areaFonts = await enrichFaces(picked.areaFonts);
+                }
                 this.rt.pickedCode = picked;
                 this.d.ui.panel = true;
                 this.d.ui.panelMode = targetMode === 'code' ? 'code' : 'look';
@@ -962,6 +1034,9 @@ class Browser {
     this.rt.picking = false;
     this.unflash();
     if (!picked) { this.push(true); return; }
+    if (Array.isArray(picked.areaFonts) && picked.areaFonts.length) {
+      picked.areaFonts = await enrichFaces(picked.areaFonts);
+    }
     this.rt.pickedCode = picked;
     this.d.ui.panel = true;
     this.d.ui.panelMode = targetMode === 'code' ? 'code' : 'look';
@@ -1025,17 +1100,16 @@ class Browser {
         }), image);
         this.flashSaved(rec);
       } else if (kind === 'type') {
-        this.flash({ icon: 'type', title: 'Click any text', text: 'to save its typeface. Esc to stop' }, 0);
-        wc.focus();
-        const type = await wc.executeJavaScript(PICK_TYPE, true);
-        this.unflash();
-        if (!type) return;
-        const r = type.rect;
-        const image = await wc.capturePage({ x: Math.round(r.x), y: Math.round(r.y), width: Math.max(10, Math.round(r.width)), height: Math.max(10, Math.round(r.height)) });
-        const look = t.look || await this.readLook(t).catch(() => null);
-        const typeMeta = typefaceProfile(type);
-        const rec = this.library.add(Object.assign(base, { kind: 'type', type, typeMeta, title: typeMeta.family || type.family, look }), image);
-        this.flashSaved(rec);
+        const look = await this.readLook(t).catch(() => t.look);
+        const faces = (look && Array.isArray(look.faces)) ? look.faces : [];
+        if (faces.length && this.shell && !this.shell.webContents.isDestroyed()) {
+          this.rt.typeChoices = { tabId: t.id, faces, base, look };
+          this.shell.webContents.focus();
+          this.shell.webContents.send('cmd', 'typeMenu', { faces, host: base.host });
+          return;
+        }
+        await this.pickTypeFromPage();
+        return;
       } else if (kind === 'colour') {
         wc.focus();
         const hex = await wc.executeJavaScript(PICK_COLOUR, true);
@@ -1090,15 +1164,126 @@ class Browser {
     if (look.values && look.values.motion && look.values.motion !== 'Still') bits.push(look.values.motion);
     bits.push(rec.host);
     const words = bits.filter(Boolean).join(', ');
-    this.flash({ icon: 'check', title: what, text: extra || words, actions: [['Find it later ⌘K', 'cmd'], ['Undo', 'undo-save:' + rec.id]], saved: true }, 7000);
+    this.flash({ icon: 'check', title: what, text: extra || words, actions: [['Library', 'open:aura://library/'], ['Undo', 'undo-save:' + rec.id]], saved: true }, 7000);
   }
+  async pickTypeFromPage() {
+    const t = this.currentTab();
+    const cur = this.current();
+    if (!t || !cur) return;
+    const wc = t.view.webContents;
+    const url = wc.getURL();
+    if (!/^https?:/.test(url)) return;
+    const sp = this.space();
+    const base = { url, title: wc.getTitle() || cur.title, host: new URL(url).hostname.replace(/^www\./, ''), spaceId: sp.id, spaceName: sp.name, fav: cur.fav };
+    try {
+      this.flash({ icon: 'type', title: 'Click any text', text: 'to save its typeface. Esc to stop' }, 0);
+      wc.focus();
+      const type = await wc.executeJavaScript(PICK_TYPE, true);
+      this.unflash();
+      if (!type) return;
+      const r = type.rect;
+      const image = await wc.capturePage({ x: Math.round(r.x), y: Math.round(r.y), width: Math.max(10, Math.round(r.width)), height: Math.max(10, Math.round(r.height)) });
+      const look = t.look || await this.readLook(t).catch(() => null);
+      const typeMeta = await resolveTypefaceProfile(type);
+      const rec = this.library.add(Object.assign(base, { kind: 'type', type, typeMeta, title: typeMeta.family || type.family, look }), image);
+      this.flashSaved(rec);
+      this.broadcastInternal('library');
+    } catch (e) {
+      this.unflash();
+    }
+  }
+
+  async saveTypes(families = []) {
+    const ctx = this.rt.typeChoices;
+    this.rt.typeChoices = null;
+    const t = this.currentTab();
+    if (!ctx || !t || !Array.isArray(families) || !families.length) return;
+    const want = new Set(families);
+    const chosen = ctx.faces.filter(f => want.has(f.family));
+    if (!chosen.length) return;
+    const wc = t.view.webContents;
+    const image = await wc.capturePage().catch(() => null);
+    const saved = [];
+    for (const face of chosen) {
+      const type = {
+        family: face.family,
+        stack: face.stack,
+        weight: face.weight,
+        size: face.size,
+        style: 'normal',
+        sample: face.sample || '',
+        url: face.url || '',
+        sourceUrl: face.sourceUrl || ''
+      };
+      const typeMeta = await resolveTypefaceProfile(type);
+      const rec = this.library.add(Object.assign({}, ctx.base, {
+        kind: 'type',
+        type,
+        typeMeta,
+        title: typeMeta.family || face.family,
+        look: ctx.look
+      }), image);
+      saved.push(rec);
+    }
+    this.broadcastInternal('library');
+    if (saved.length === 1) {
+      this.flashSaved(saved[0]);
+    } else if (saved.length > 1) {
+      this.flash({
+        icon: 'check',
+        title: `${saved.length} typefaces saved`,
+        text: saved.map(r => r.title).join(', '),
+        actions: [['Library', 'open:aura://library/'], ['Undo', 'undo-save:' + saved.map(r => r.id).join(',')]],
+        saved: true
+      }, 7000);
+    }
+  }
+
+  syncToast() {
+    if (!this.win || this.win.isDestroyed()) return;
+    const show = !!(this.rt.flash && !this.rt.overlay && (!this.d.ui.toolbar || this.rt.flash.saved || this.rt.flash.bottom));
+    if (!show) {
+      if (this.toastView) {
+        try { this.win.contentView.removeChildView(this.toastView); } catch (_) {}
+      }
+      return;
+    }
+    const [W, H] = this.win.getContentSize();
+    const tw = Math.min(580, Math.max(320, W - 32));
+    const tx = Math.round((W - tw) / 2);
+    const ty = Math.max(12, H - 84);
+    if (!this.toastView || this.toastView.webContents.isDestroyed()) {
+      this.toastView = new WebContentsView({
+        webPreferences: {
+          preload: path.join(__dirname, '..', 'preload', 'toast.js'),
+          contextIsolation: true,
+          sandbox: true,
+          nodeIntegration: false
+        }
+      });
+      this.toastView.setBackgroundColor('#00000000');
+      this.toastView.webContents.loadFile(path.join(__dirname, '..', 'pages', 'toast.html'));
+      this.toastView.webContents.once('did-finish-load', () => {
+        if (!this.toastView || this.toastView.webContents.isDestroyed() || !this.rt.flash) return;
+        this.toastView.webContents.send('toast', this.rt.flash);
+      });
+    } else {
+      this.toastView.webContents.send('toast', this.rt.flash);
+    }
+    try {
+      this.win.contentView.addChildView(this.toastView);
+      this.toastView.setBounds({ x: tx, y: ty, width: tw, height: 84 });
+    } catch (_) {}
+  }
+
   flash(f, ms) {
     clearTimeout(this.flashTimer);
     this.rt.flash = Object.assign({ at: Date.now() }, f);
-    if (ms) this.flashTimer = setTimeout(() => { this.rt.flash = null; this.push(); }, ms);
+    if (ms) this.flashTimer = setTimeout(() => { this.rt.flash = null; this.syncToast(); this.push(); }, ms);
+    this.syncToast();
     this.push();
   }
-  unflash() { clearTimeout(this.flashTimer); this.rt.flash = null; this.push(); }
+  unflash() { clearTimeout(this.flashTimer); this.rt.flash = null; this.syncToast(); this.push(); }
 
   // ---------- menus ----------
   tabMenu(id) {
@@ -1154,7 +1339,8 @@ class Browser {
       items.push({ role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }, { type: 'separator' });
     }
     if (!p.linkURL && !p.selectionText && !p.isEditable) {
-      items.push({ label: 'Back', enabled: wc.navigationHistory.canGoBack(), click: () => wc.navigationHistory.goBack() });
+      const loc = this.locate(t.id);
+      items.push({ label: 'Back', enabled: this.canGoBack(loc && loc.item, wc), click: () => this.goBack() });
       items.push({ label: 'Forward', enabled: wc.navigationHistory.canGoForward(), click: () => wc.navigationHistory.goForward() });
       items.push({ label: 'Reload', click: () => wc.reload() }, { type: 'separator' });
       items.push({ label: 'Save to Library…', accelerator: 'CmdOrCtrl+S', click: () => this.win && this.shell && this.shell.webContents.send('cmd', 'saveMenu') });
@@ -1287,6 +1473,7 @@ class Browser {
     }
     if (!on) this.rt.still = null;
     this.rt.overlay = on;
+    this.syncToast();
     this.push(true);
     setTimeout(() => {
       this.layout();
@@ -1322,7 +1509,7 @@ class Browser {
       rt: { overlay: this.rt.overlay, still: this.rt.overlay ? this.rt.still : null, revealSide: this.rt.revealSide, hidingReveal: !!this._hidingRevealOverlay, revealBar: this.rt.revealBar, revealLights: this.rt.revealLights, flash: this.rt.flash, downloads: this.rt.downloadsActive, renameFolder: this.rt.renameFolder, focusDaily: this.rt.focusDaily, aura: this.rt.aura, splitDragging: !!this.rt.splitDragging, picking: !!this.rt.picking, pickedCode: this.rt.pickedCode || null },
       page: cur ? {
         id: cur.id, url: wc ? wc.getURL() || cur.url : cur.url, title: cur.title,
-        back: !!(wc && wc.navigationHistory.canGoBack()), fwd: !!(wc && wc.navigationHistory.canGoForward()),
+        back: this.canGoBack(cur, wc), fwd: !!(wc && wc.navigationHistory.canGoForward()),
         loading: !!(ct && ct.loading), look: ct ? ct.look : null, find: ct ? ct.find : null,
         zoom: wc ? Math.round(Math.pow(1.2, wc.getZoomLevel()) * 100) : 100, crashed: !!(ct && ct.crashed),
         secure: /^https:/.test(cur.url),

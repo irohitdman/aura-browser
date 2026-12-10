@@ -219,10 +219,35 @@ function renderStrip() {
 }
 
 // ---------- toolbar ----------
+const BRAND_NAMES = {
+  youtube: 'YouTube', github: 'GitHub', gitlab: 'GitLab', openai: 'OpenAI',
+  chatgpt: 'ChatGPT', x: 'X', figma: 'Figma', dribbble: 'Dribbble',
+  awwwards: 'Awwwards', gmail: 'Gmail', spotify: 'Spotify', notion: 'Notion',
+  vercel: 'Vercel', linear: 'Linear', codepen: 'CodePen', webflow: 'Webflow',
+  framer: 'Framer', spline: 'Spline', behance: 'Behance', linkedin: 'LinkedIn',
+  reddit: 'Reddit', stackoverflow: 'Stack Overflow', npmjs: 'npm', mdn: 'MDN'
+};
+function siteLabel(host) {
+  if (!host) return '';
+  if (host === 'localhost' || /^\d+\.\d+\.\d+\.\d+/.test(host)) return host;
+  const clean = host.replace(/^(www|m|app|web|mobile|accounts|mail|docs|drive)\./i, '');
+  const parts = clean.split('.').filter(Boolean);
+  if (!parts.length) return host;
+  let core = parts[0];
+  if (parts.length >= 3 && /^(co|com|org|net|ac|edu|gov)$/i.test(parts[parts.length - 2])) {
+    core = parts[parts.length - 3];
+  } else if (parts.length >= 2) {
+    core = parts[parts.length - 2];
+  }
+  const key = core.toLowerCase();
+  if (BRAND_NAMES[key]) return BRAND_NAMES[key];
+  return core.split(/[-_]+/).filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+}
+
 function wellHtml() {
   const p = S.page;
   const f = S.rt.flash;
-  if (f) {
+  if (f && !f.saved && !f.bottom) {
     const ic = { check: 'check', download: 'download', key: 'key', info: 'info', area: 'area', type: 'type' }[f.icon] || 'info';
     let acts = (f.actions || []).map(([label, a]) => `<button data-act="run" data-action="${esc(a)}">${esc(label)}</button>`).join('');
     if (f.pw) acts = `<button class="pri" data-act="pwSave">Save</button><button data-act="pwNever">Never for this site</button><button data-act="unflash">Not now</button>`;
@@ -237,9 +262,13 @@ function wellHtml() {
     if (k === 'error') { try { sub = new URL(p.url).searchParams.get('url') || ''; } catch (e) {} }
     return { cls: '', html: `<span class="wi">${icon(INTERNAL[k] ? INTERNAL[k][0] : 'info', 14)}</span><span class="host">${esc(INTERNAL[k] ? INTERNAL[k][1] : k)}</span><span class="trunc path">${esc(sub)}</span><kbd class="tag">${isMac ? '⌘K' : 'Ctrl+K'}</kbd>` };
   }
-  let host = p.url, path = '';
-  try { const u = new URL(p.url); host = u.hostname.replace(/^www\./, ''); path = (u.pathname === '/' ? '' : u.pathname) + u.search; if (u.protocol === 'file:') { host = 'file'; path = decodeURI(u.pathname); } } catch (e) {}
-  return { cls: '', html: `<span class="wi">${icon(p.secure ? 'lock' : 'info', 14)}</span><span class="host">${esc(host)}</span><span class="trunc path">${esc(path)}</span>${p.zoom !== 100 ? `<span class="zoom">${p.zoom}%</span>` : ''}<kbd class="tag">${isMac ? '⌘K' : 'Ctrl+K'}</kbd>` };
+  let host = p.url, label = p.url;
+  try {
+    const u = new URL(p.url);
+    host = u.hostname.replace(/^www\./, '');
+    label = u.protocol === 'file:' ? decodeURI(u.pathname.split('/').pop() || 'file') : siteLabel(u.hostname);
+  } catch (e) {}
+  return { cls: '', html: `<span class="wi">${icon(p.secure ? 'lock' : 'info', 14)}</span><span class="host" title="${esc(p.url)}">${esc(label || host)}</span>${p.zoom !== 100 ? `<span class="zoom">${p.zoom}%</span>` : ''}<kbd class="tag">${isMac ? '⌘K' : 'Ctrl+K'}</kbd>` };
 }
 
 function renderBar() {
@@ -284,10 +313,10 @@ function renderBar() {
 
 // ---------- This page panel ----------
 function faceUrl(f) {
-  if (f.url) return f.url;
-  if (/Google Fonts/i.test(f.licence || '')) return 'https://fonts.google.com/specimen/' + encodeURIComponent(f.family).replace(/%20/g, '+');
+  if (f.url && !/fontsinuse\.com\/search/i.test(f.url) && !/\.(woff2?|ttf|otf|eot)(\?|$)/i.test(f.url)) return f.url;
   if (/System/i.test(f.licence || '')) return '';
-  return 'https://fontsinuse.com/search?terms=' + encodeURIComponent(f.family);
+  if (/Google Fonts/i.test(f.licence || '')) return 'https://fonts.google.com/specimen/' + encodeURIComponent(f.family).replace(/%20/g, '+');
+  return 'https://www.google.com/search?q=' + encodeURIComponent('"' + (f.family || '') + '" font typeface');
 }
 function renderMd(src) {
   const inline = (s) => esc(s)
@@ -448,10 +477,11 @@ function renderPanel() {
   const colours = rawCols.map(c => `<button class="col" data-act="copy" data-text="${esc(c.hex)}" title="Copy ${esc(c.hex)}"><i style="background:${esc(c.hex)}"></i><b>${esc(c.hex.slice(1))}</b><span>${esc(c.role)}</span></button>`).join('');
   const faces = rawFaces.map(f => {
     const prof = f.profile || {};
-    const link = prof.url || faceUrl(f);
-    const linkLabel = /Google Fonts/i.test(f.licence || '') ? 'Google Fonts' : (prof.foundry || (f.sourceUrl ? 'Font file' : 'Typeface'));
+    const link = (prof.url && !/fontsinuse\.com\/search/i.test(prof.url)) ? prof.url : faceUrl(f);
+    const linkLabel = prof.sourceLabel || (/Google Fonts/i.test(f.licence || '') ? 'Google Fonts' : /Fontshare/i.test(f.licence || '') ? 'Fontshare' : /Fontsource/i.test(f.licence || '') ? 'Fontsource' : (prof.foundry || 'Find font'));
+    const isFree = !!(prof.free || /Google Fonts|Fontsource|Fontshare|Open source|System|free/i.test(f.licence || ''));
     const alts = (prof.freeAlternatives || []).filter(Boolean);
-    const altHtml = alts.length && !/Google Fonts|Open source|System/i.test(f.licence || '')
+    const altHtml = alts.length && !isFree
       ? `<div class="falts"><span>Free alt:</span>${alts.map(a => { const nm = typeof a === 'string' ? a : a.name; const u = (typeof a === 'object' && a.url) ? a.url : `https://fonts.google.com/?query=${encodeURIComponent(nm)}`; return `<button class="flink" data-act="openUrl" data-url="${esc(u)}">${esc(nm)}</button>`; }).join('')}</div>`
       : '';
     return `<div class="face"><div class="fh"><span class="s" style="font-family:${esc(f.stack)};font-weight:${esc(f.weight)}">${esc(f.family)}</span>${link ? `<button class="flink" data-act="openUrl" data-url="${esc(link)}" title="Open ${esc(link)}">${esc(linkLabel)}${icon('ext', 11)}</button>` : ''}</div><div class="d"><span>${esc(f.role)}, ${esc(f.weight)}, ${esc(f.size)}</span><span>${esc(f.licence || '')}</span></div>${altHtml}</div>`;
@@ -536,6 +566,7 @@ async function openPop(id) {
   if (pop) hidePop();
   pop = id;
   if (id === 'saveMenu') renderSaveMenu();
+  if (id === 'typeMenu') renderTypeMenu();
   if (id === 'nmenu') renderNMenu();
   if (id === 'inspoMenu') renderInspoMenu();
   if (id === 'moreMenu') renderMoreMenu();
@@ -557,7 +588,7 @@ async function openPop(id) {
       Object.assign(el.style, { right: '12px', top: ((S && S.frame && S.frame.barH) || 46) + 'px', left: 'auto', bottom: 'auto' });
     }
   }
-  if (id === 'inspoMenu') {
+  if (id === 'inspoMenu' || id === 'typeMenu') {
     Object.assign(el.style, { left: '50%', top: '50%', right: 'auto', bottom: 'auto', transform: 'translate(-50%, -50%)' });
   }
   await act('overlay', { on: true });
@@ -577,6 +608,73 @@ function closePop(keepOverlay) {
   $('#shade').classList.remove('on');
   if (!keepOverlay) act('overlay', { on: false });
   renderSide();
+}
+
+let typeMenuData = { faces: [], host: '' }, typeMenuFilter = 'web';
+function prettyFontName(fam) {
+  const s = String(fam || '').trim();
+  if (!s) return 'Sans-serif';
+  return s === s.toLowerCase() ? s.replace(/\b\w/g, c => c.toUpperCase()) : s;
+}
+function syncTypeMenuCount() {
+  const chks = [...document.querySelectorAll('#typeMenu .tm-chk')];
+  const n = chks.filter(c => c.checked).length;
+  const btn = $('#tmSaveBtn');
+  if (btn) {
+    btn.disabled = n === 0;
+    btn.textContent = n ? `Save selected (${n})` : 'Select fonts';
+  }
+  chks.forEach(c => { const r = c.closest('.tm-row'); if (r) r.classList.toggle('on', c.checked); });
+  const bAll = $('#tmAllBtn'), bWeb = $('#tmWebBtn');
+  if (bAll) bAll.classList.toggle('on', typeMenuFilter === 'all');
+  if (bWeb) bWeb.classList.toggle('on', typeMenuFilter === 'web');
+}
+document.addEventListener('change', (e) => {
+  if (e.target && e.target.classList && e.target.classList.contains('tm-chk')) {
+    typeMenuFilter = 'custom';
+    syncTypeMenuCount();
+  }
+});
+function renderTypeMenu() {
+  const faces = typeMenuData.faces || [];
+  const hasWeb = faces.some(f => !/^System$/i.test(f.licence || ''));
+  typeMenuFilter = hasWeb ? 'web' : 'all';
+  const rows = faces.map((f, idx) => {
+    const checked = hasWeb ? !/^System$/i.test(f.licence || '') : idx === 0;
+    const prof = f.profile || {};
+    const displayName = prettyFontName(prof.family || f.family);
+    const metaParts = [f.role, f.weight, f.size, f.sample ? `“${f.sample}”` : ''].filter(Boolean);
+    const badge = (prof.sourceLabel && prof.sourceLabel !== 'Find font') ? prof.sourceLabel : (f.licence || 'Web font');
+    return `<label class="tm-row ${checked ? 'on' : ''}">
+      <input type="checkbox" class="tm-chk" data-fam="${esc(f.family)}" ${checked ? 'checked' : ''}>
+      <span class="tm-box" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="tm-info">
+        <span class="tm-fam" style="font-family:${esc(f.stack || f.family)};font-weight:${esc(f.weight || 500)}">${esc(displayName)}</span>
+        <span class="tm-meta">${esc(metaParts.join(' · '))}</span>
+      </span>
+      <span class="tm-badge">${esc(badge)}</span>
+    </label>`;
+  }).join('');
+  $('#typeMenu').innerHTML = `
+    <div class="tm-hd">
+      <div class="tm-title">
+        <b>Typography on ${esc(typeMenuData.host || 'this page')}</b>
+        <span>${faces.length} ${faces.length === 1 ? 'typeface' : 'typefaces'} detected · Choose which to save</span>
+      </div>
+      <div class="tm-quick">
+        <button type="button" class="tm-qbtn" id="tmAllBtn" data-act="tmAll">All</button>
+        <button type="button" class="tm-qbtn on" id="tmWebBtn" data-act="tmWeb">Webfonts</button>
+      </div>
+    </div>
+    <div class="tm-list">${rows || '<span class="fempty">No fonts detected on this page.</span>'}</div>
+    <div class="tm-ft">
+      <button type="button" class="tm-btn" data-act="tmPick">${icon('type', 13)}Pick on page</button>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="tm-btn ghost" data-act="tmCancel">Cancel</button>
+        <button type="button" class="tm-btn pri" id="tmSaveBtn" data-act="tmSave">Save selected</button>
+      </div>
+    </div>`;
+  syncTypeMenuCount();
 }
 
 function renderSaveMenu() {
@@ -765,6 +863,29 @@ document.addEventListener('click', (e) => {
     case 'moreMenu': openPop('moreMenu'); break;
     case 'inspoMenu': openPop('inspoMenu'); break;
     case 'closeInspo': closePop(); break;
+    case 'tmAll':
+      typeMenuFilter = 'all';
+      document.querySelectorAll('#typeMenu .tm-chk').forEach(c => { c.checked = true; });
+      syncTypeMenuCount();
+      break;
+    case 'tmWeb': {
+      typeMenuFilter = 'web';
+      const faces = typeMenuData.faces || [];
+      document.querySelectorAll('#typeMenu .tm-chk').forEach((c, i) => {
+        c.checked = !/^System$/i.test((faces[i] && faces[i].licence) || '');
+      });
+      syncTypeMenuCount();
+      break;
+    }
+    case 'tmCancel': closePop(); break;
+    case 'tmPick': closePop(); act('pickType', {}); break;
+    case 'tmSave': {
+      const families = [...document.querySelectorAll('#typeMenu .tm-chk:checked')].map(c => c.dataset.fam).filter(Boolean);
+      if (!families.length) break;
+      closePop();
+      act('saveTypes', { families });
+      break;
+    }
     case 'inspoRandom': {
       const pick = INSPO_SITES[Math.floor(Math.random() * INSPO_SITES.length)];
       if (pick) act('navigate', { url: pick.url, newTab: true });
@@ -885,6 +1006,7 @@ document.addEventListener('keydown', (e) => {
   if (t.id === 'well' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); t.click(); return; }
   if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'i') { e.preventDefault(); openPop('inspoMenu'); return; }
   if (e.key === 'Escape' && pop) { e.preventDefault(); closePop(); return; }
+  if (e.key === 'Escape' && !pop && !findOn && ((S.rt && S.rt.picking) || (S.ui && S.ui.panel))) { e.preventDefault(); act('closeInspect'); return; }
   if (pop === 'saveMenu' && /^[1-6]$/.test(e.key)) {
     e.preventDefault();
     const btn = document.querySelector(`#saveMenu button[data-num="${e.key}"]`);
@@ -964,6 +1086,7 @@ window.aura.onCmd((c, a) => {
   else if (c === 'address') openCmd('address');
   else if (c === 'find') openFind();
   else if (c === 'saveMenu') openPop('saveMenu');
+  else if (c === 'typeMenu') { typeMenuData = a || { faces: [], host: '' }; openPop('typeMenu'); }
   else if (c === 'inspoMenu') openPop('inspoMenu');
   else if (c === 'newspace') startSpaceEd();
   else if (c === 'editspace') startSpaceEd(a);

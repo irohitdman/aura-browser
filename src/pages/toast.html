@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>Aura Toast</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; width: 100%; height: 100%; overflow: hidden;
+    background: transparent;
+    font-family: -apple-system, BlinkMacSystemFont, "Geist", sans-serif;
+    color: #F2F2F2; user-select: none;
+  }
+  body {
+    display: flex; align-items: flex-end; justify-content: center;
+    padding: 12px 24px 16px;
+  }
+  .pill {
+    max-width: 100%; height: 44px; border-radius: 12px;
+    background: rgba(20, 20, 22, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(18px);
+    display: inline-flex; align-items: center; gap: 10px; padding: 0 14px 0 12px;
+    font-size: 12.5px;
+  }
+  .dot {
+    width: 22px; height: 22px; border-radius: 999px; flex: none;
+    background: rgba(158, 184, 217, 0.16); color: #9EB8D9;
+    display: grid; place-items: center;
+  }
+  .dot.ok { background: rgba(110, 231, 183, 0.16); color: #6EE7B7; }
+  .dot svg { width: 12px; height: 12px; display: block; }
+  b { font-weight: 600; color: #F2F2F2; white-space: nowrap; }
+  span.txt { color: #9A9A9A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+  .sep { width: 1px; height: 14px; background: #232323; flex: none; }
+  .acts { display: inline-flex; align-items: center; gap: 10px; flex: none; }
+  button {
+    background: none; border: 0; padding: 0; cursor: pointer;
+    font: inherit; font-size: 12px; color: #9A9A9A; white-space: nowrap;
+  }
+  button:hover { color: #F2F2F2; }
+  button.pri { color: #9EB8D9; font-weight: 500; }
+  button.pri:hover { color: #B8CEE8; }
+</style>
+</head>
+<body>
+  <div class="pill">
+    <span class="dot" id="dot"></span>
+    <b id="title">Saved</b>
+    <span class="txt" id="text"></span>
+    <span class="sep" id="sep" style="display:none"></span>
+    <span class="acts" id="acts"></span>
+  </div>
+  <script>
+    const CHECK_SVG = '<svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const TYPE_SVG = '<svg viewBox="0 0 24 24" fill="none"><path d="M4 7V4h16v3M9 20h6M12 4v16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const INFO_SVG = '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 10v6M12 7h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+    function renderToast(t) {
+      if (!t) return;
+      const dot = document.getElementById('dot');
+      dot.className = 'dot' + (t.saved ? ' ok' : '');
+      dot.innerHTML = t.saved ? CHECK_SVG : (t.icon === 'type' ? TYPE_SVG : INFO_SVG);
+      document.getElementById('title').textContent = t.title || '';
+      const txtEl = document.getElementById('text');
+      txtEl.textContent = t.text || '';
+      txtEl.style.display = t.text ? 'inline' : 'none';
+      const acts = Array.isArray(t.actions) ? t.actions : [];
+      const sep = document.getElementById('sep');
+      const actsEl = document.getElementById('acts');
+      actsEl.innerHTML = '';
+      if (acts.length) {
+        sep.style.display = 'block';
+        acts.forEach(([label, action], idx) => {
+          const btn = document.createElement('button');
+          btn.textContent = label;
+          if (idx === 0) btn.className = 'pri';
+          btn.onclick = () => window.auraToast && window.auraToast.act(action);
+          actsEl.appendChild(btn);
+        });
+      } else {
+        sep.style.display = 'none';
+      }
+    }
+    window.setToast = renderToast;
+    if (window.auraToast) window.auraToast.onToast(renderToast);
+  </script>
+</body>
+</html>

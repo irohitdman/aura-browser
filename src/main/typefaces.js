@@ -306,6 +306,7 @@ const TYPEFACE_DB = {
     creator: 'Mathieu Desjardins (Pangram Pangram)',
     year: '2019',
     whereToFind: 'Pangram Pangram Foundry',
+    sourceLabel: 'Pangram Pangram',
     url: 'https://pangrampangram.com/products/editorial-new',
     usage: '90s-inspired narrow editorial serif for dramatic headlines paired with tight grotesk body text.',
     pairings: ['PP Neue Montreal', 'Geist', 'Inter'],
@@ -313,6 +314,112 @@ const TYPEFACE_DB = {
       { name: 'Instrument Serif', url: 'https://fonts.google.com/specimen/Instrument+Serif' },
       { name: 'Cormorant Garamond', url: 'https://fonts.google.com/specimen/Cormorant+Garamond' }
     ]
+  },
+  supply: {
+    classification: 'Technical Monospace',
+    tags: ['Monospace', 'Technical', 'Swiss', 'Commercial'],
+    creator: 'Mathieu Desjardins (Pangram Pangram)',
+    year: '2020',
+    whereToFind: 'Pangram Pangram Foundry',
+    sourceLabel: 'Pangram Pangram',
+    url: 'https://pangrampangram.com/products/supply',
+    usage: 'Industrial, Swiss-inspired technical mono built for DJ hardware UIs, sound tools, labels, and bold display headlines.',
+    pairings: ['Inter', 'Geist', 'Space Mono'],
+    freeAlternatives: [
+      { name: 'Space Mono', url: 'https://fonts.google.com/specimen/Space+Mono' },
+      { name: 'IBM Plex Mono', url: 'https://fonts.google.com/specimen/IBM+Plex+Mono' },
+      { name: 'JetBrains Mono', url: 'https://fonts.google.com/specimen/JetBrains+Mono' }
+    ]
+  },
+  'benton sans': {
+    classification: 'Humanist Grotesk Sans-serif',
+    tags: ['Sans-serif', 'Editorial', 'Grotesque', 'Commercial'],
+    creator: 'Tobias Frere-Jones & Cyrus Highsmith (Font Bureau)',
+    year: '1995',
+    whereToFind: 'Adobe Fonts / Type Network',
+    sourceLabel: 'Adobe Fonts',
+    url: 'https://fonts.adobe.com/fonts/benton-sans',
+    usage: 'Refined News Gothic revival engineered for dense editorial navigation, UI tables, and clear multi-weight hierarchy.',
+    pairings: ['Georgia', 'Newsreader', 'IBM Plex Mono'],
+    freeAlternatives: [
+      { name: 'Libre Franklin', url: 'https://fonts.google.com/specimen/Libre+Franklin' },
+      { name: 'Inter', url: 'https://fonts.google.com/specimen/Inter' }
+    ]
+  },
+  relay: {
+    classification: 'Geometric Grotesk Sans-serif',
+    tags: ['Sans-serif', 'Condensed', 'Editorial', 'Commercial'],
+    creator: 'Cyrus Highsmith (Font Bureau)',
+    year: '1999',
+    whereToFind: 'Adobe Fonts / Type Network',
+    sourceLabel: 'Adobe Fonts',
+    url: 'https://fonts.adobe.com/fonts/relay',
+    usage: 'Lively narrow grotesk suited for compact headlines, editorial callouts, and interactive UI tabs.',
+    pairings: ['Benton Sans', 'Inter', 'IBM Plex Mono'],
+    freeAlternatives: [
+      { name: 'Archivo Narrow', url: 'https://fonts.google.com/specimen/Archivo+Narrow' },
+      { name: 'Space Grotesk', url: 'https://fonts.google.com/specimen/Space+Grotesk' }
+    ]
+  },
+  satoshi: {
+    classification: 'Modernist Sans-serif',
+    tags: ['Sans-serif', 'Geometric', 'UI', 'Free'],
+    creator: 'Deni Anggara (Indian Type Foundry)',
+    year: '2021',
+    whereToFind: 'Fontshare (Free)',
+    sourceLabel: 'Fontshare',
+    free: true,
+    url: 'https://www.fontshare.com/fonts/satoshi',
+    usage: 'Crisp modernist sans combining clean geometric letterforms with grotesk utility for product sites and studios.',
+    pairings: ['Zodiak', 'JetBrains Mono', 'Instrument Serif']
+  },
+  'clash display': {
+    classification: 'Expressive Display Sans-serif',
+    tags: ['Sans-serif', 'Display', 'Bold', 'Free'],
+    creator: 'Indian Type Foundry',
+    year: '2021',
+    whereToFind: 'Fontshare (Free)',
+    sourceLabel: 'Fontshare',
+    free: true,
+    url: 'https://www.fontshare.com/fonts/clash-display',
+    usage: 'High-impact geometric display sans crafted for oversized hero headlines, dark-ground posters, and kinetic web layouts.',
+    pairings: ['Satoshi', 'Inter', 'Geist Mono']
+  },
+  'cabinet grotesk': {
+    classification: 'Expressive Neo-grotesk',
+    tags: ['Sans-serif', 'Display', 'Editorial', 'Free'],
+    creator: 'Indian Type Foundry',
+    year: '2021',
+    whereToFind: 'Fontshare (Free)',
+    sourceLabel: 'Fontshare',
+    free: true,
+    url: 'https://www.fontshare.com/fonts/cabinet-grotesk',
+    usage: 'Sharp-contrast grotesk built for creative studio headlines, feature cards, and modern editorial layouts.',
+    pairings: ['General Sans', 'Inter', 'IBM Plex Mono']
+  },
+  'general sans': {
+    classification: 'Rationalist Grotesk Sans-serif',
+    tags: ['Sans-serif', 'UI', 'Neutral', 'Free'],
+    creator: 'Frodo Type (Indian Type Foundry)',
+    year: '2021',
+    whereToFind: 'Fontshare (Free)',
+    sourceLabel: 'Fontshare',
+    free: true,
+    url: 'https://www.fontshare.com/fonts/general-sans',
+    usage: 'Clean, compact grotesk for body copy, UI controls, and quiet design systems.',
+    pairings: ['Clash Display', 'Cabinet Grotesk', 'Geist Mono']
+  },
+  switzer: {
+    classification: 'Swiss Neo-grotesk',
+    tags: ['Sans-serif', 'Swiss', 'UI', 'Free'],
+    creator: 'Jérémie Hornus (Indian Type Foundry)',
+    year: '2021',
+    whereToFind: 'Fontshare (Free)',
+    sourceLabel: 'Fontshare',
+    free: true,
+    url: 'https://www.fontshare.com/fonts/switzer',
+    usage: '80s/90s Swiss magazine grotesk versatile enough for both tightly-tracked headlines and clean product UI.',
+    pairings: ['Boska', 'JetBrains Mono', 'Geist Mono']
   }
 };
 
@@ -361,10 +468,27 @@ function complementaryHex(hex) {
   return { hex: compHex, label: 'Complementary (180° opposite)', achromatic: false };
 }
 
+function badFontUrl(u) {
+  if (!u) return true;
+  if (/fontsinuse\.com\/search/i.test(u)) return true;
+  if (/\.(woff2?|ttf|otf|eot)(\?|$)/i.test(u)) return true;
+  return false;
+}
+
+function cleanFamilyName(name) {
+  let s = String(name || '').trim().replace(/^["']|["']$/g, '');
+  // Strip Next.js / CSS-module font hashes like "__Inter_e66fe9" or "__Inter_Fallback_e66fe9"
+  if (/^__/.test(s)) {
+    s = s.replace(/^__/, '').replace(/_Fallback_[a-f0-9]+$/i, '').replace(/_[a-f0-9]{5,}$/i, '').replace(/_/g, ' ').trim();
+  }
+  // Split CamelCase boundaries (e.g. BentonSansRE -> Benton Sans RE, RelayCond -> Relay Cond)
+  s = s.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2');
+  return s.replace(/\s+/g, ' ').trim();
+}
+
 function normalizeFamily(name) {
-  return String(name || '')
-    .trim()
-    .replace(/\b(thin|extralight|extra light|ultralight|ultra light|light|regular|book|roman|normal|medium|semibold|semi bold|demibold|demi bold|bold|extrabold|extra bold|ultrabold|ultra bold|black|heavy|italic|oblique|variable|var|pro|std|web|webfont)\b/gi, ' ')
+  return cleanFamilyName(name)
+    .replace(/\b(thin|extralight|extra light|ultralight|ultra light|light|regular|book|roman|normal|medium|semibold|semi bold|demibold|demi bold|bold|extrabold|extra bold|ultrabold|ultra bold|black|heavy|italic|oblique|variable|var|pro|std|web|webfont|re|cond|condensed|comp|compressed|extended|ext)\b/gi, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -391,36 +515,89 @@ function defaultFreeAlternatives(classification) {
   ];
 }
 
+function isFreeLicence(lic, url, where) {
+  if (/google fonts|fontsource|fontshare|open source|free|system/i.test(String(lic || ''))) return true;
+  if (/fonts\.google\.com\/specimen|fontsource\.org|fontshare\.com/i.test(String(url || ''))) return true;
+  if (/google fonts|fontsource|fontshare|open source|system/i.test(String(where || ''))) return true;
+  return false;
+}
+
+function sourceLabelFor({ url = '', licence = '', whereToFind = '', sourceUrl = '', isSys = false } = {}) {
+  if (isSys || /system/i.test(licence)) return 'System';
+  if (/fonts\.google\.com\/specimen/i.test(url) || /google fonts/i.test(licence) || /google fonts/i.test(whereToFind)) return 'Google Fonts';
+  if (/fontsource\.org/i.test(url) || /fontsource/i.test(licence) || /fontsource/i.test(whereToFind)) return 'Fontsource';
+  if (/fontshare\.com/i.test(url) || /fontshare/i.test(licence) || /fontshare/i.test(whereToFind)) return 'Fontshare';
+  if (/pangrampangram\.com/i.test(url) || /pangram/i.test(whereToFind)) return 'Pangram Pangram';
+  if (/fonts\.adobe\.com|typekit/i.test(url + ' ' + sourceUrl + ' ' + licence + ' ' + whereToFind)) return 'Adobe Fonts';
+  if (/redaction\.us/i.test(url)) return 'Redaction';
+  if (/neubauladen/i.test(url)) return 'Neubau Laden';
+  if (/swisstypefaces/i.test(url)) return 'Swiss Typefaces';
+  if (/grillitype/i.test(url)) return 'Grilli Type';
+  if (/abcdinamo/i.test(url)) return 'ABC Dinamo';
+  if (/vercel\.com/i.test(url)) return 'Vercel Font';
+  return 'Find font';
+}
+
+function findFontUrl(fam) {
+  return 'https://www.google.com/search?q=' + encodeURIComponent('"' + fam + '" font typeface');
+}
+
 function typefaceProfile(face = {}) {
-  const famRaw = String(face.family || 'Sans-serif').trim();
+  const rawName = String(face.family || 'Sans-serif').trim();
+  const famRaw = cleanFamilyName(rawName) || rawName;
   const baseFam = normalizeFamily(famRaw) || famRaw;
   const key = famRaw.toLowerCase();
   const baseKey = baseFam.toLowerCase();
   const hit = TYPEFACE_DB[key] || TYPEFACE_DB[baseKey] || TYPEFACE_DB[key.replace(/\s+\d+$/, '')] || TYPEFACE_DB[baseKey.replace(/\s+\d+$/, '')] || null;
+  const safeFaceUrl = badFontUrl(face.url) ? '' : face.url;
   if (hit) {
+    const resolvedUrl = hit.url || safeFaceUrl || findFontUrl(baseFam);
+    const free = hit.free !== undefined ? !!hit.free : isFreeLicence(face.licence, resolvedUrl, hit.whereToFind);
     return Object.assign({ family: famRaw, baseFamily: baseFam }, hit, {
-      url: hit.url || face.url || 'https://fonts.google.com/?query=' + encodeURIComponent(baseFam),
+      url: resolvedUrl,
+      free,
+      sourceLabel: hit.sourceLabel || sourceLabelFor({ url: resolvedUrl, licence: face.licence, whereToFind: hit.whereToFind }),
       freeAlternatives: hit.freeAlternatives || defaultFreeAlternatives(hit.classification || '')
     });
   }
   const haystack = (famRaw + ' ' + (face.stack || '')).toLowerCase();
   const isMono = /mono|code|courier|menlo|consolas/.test(haystack);
-  const isSerif = !isMono && (/serif|garamond|caslon|baskerville|georgia|times|palatino|bodoni|didot|editorial/.test(haystack));
+  // Strip generic sans-serif / ui-sans-serif tokens before testing for serif keywords.
+  const serifHay = haystack.replace(/\b(ui-sans-serif|sans-serif|sans)\b/g, ' ');
+  const isSerif = !isMono && (/serif|garamond|caslon|baskerville|georgia|times|palatino|bodoni|didot|editorial/.test(serifHay));
   const isGrotesk = !isMono && !isSerif && /grotesk|grotesque|neue|sans|display/.test(haystack);
   const classification = isMono ? 'Monospace' : isSerif ? 'Serif' : isGrotesk ? 'Neo-grotesk Sans-serif' : 'Sans-serif';
   const tags = isMono ? ['Monospace', 'Technical'] : isSerif ? ['Serif', 'Editorial'] : ['Sans-serif', 'Modern'];
   const lic = String(face.licence || '');
-  const isGoogle = /google fonts/i.test(lic);
+  const isGoogle = /google fonts/i.test(lic) || /fonts\.google\.com/i.test(safeFaceUrl);
+  const isFontshare = /fontshare/i.test(lic) || /fontshare\.com/i.test(safeFaceUrl);
+  const isFontsource = /fontsource/i.test(lic) || /fontsource\.org/i.test(safeFaceUrl);
+  const isAdobe = /adobe/i.test(lic) || /use\.typekit\.net/i.test(String(face.sourceUrl || ''));
   const isSys = /system/i.test(lic);
+  const resolvedUrl = isSys ? ''
+    : safeFaceUrl || (isGoogle ? ('https://fonts.google.com/specimen/' + encodeURIComponent(baseFam).replace(/%20/g, '+'))
+      : isFontshare ? ('https://www.fontshare.com/fonts/' + baseKey.replace(/\s+/g, '-'))
+        : isAdobe ? ('https://fonts.adobe.com/search?query=' + encodeURIComponent(baseFam))
+          : findFontUrl(baseFam));
+  const whereToFind = isSys ? 'Built into macOS / Web'
+    : isGoogle ? 'Google Fonts'
+      : isFontsource ? 'Fontsource (Open Source)'
+        : isFontshare ? 'Fontshare'
+          : isAdobe ? 'Adobe Fonts'
+            : 'Web Font Search';
+  const free = isSys || isGoogle || isFontshare || isFontsource;
+  const sourceLabel = sourceLabelFor({ url: resolvedUrl, licence: lic, whereToFind, sourceUrl: face.sourceUrl, isSys });
   return {
     family: famRaw,
     baseFamily: baseFam,
     classification,
     tags,
-    creator: isSys ? 'System Standard Foundry' : isGoogle ? 'Google Fonts Partner Foundry' : 'Independent Foundry / Web Font',
+    free,
+    sourceLabel,
+    creator: isSys ? 'System Standard Foundry' : isGoogle ? 'Google Fonts Partner Foundry' : isFontsource ? 'Open Source Type Foundry' : 'Independent Foundry / Web Font',
     year: isSys ? 'System built-in' : 'Web release',
-    whereToFind: isSys ? 'Built into macOS / Web' : isGoogle ? 'Google Fonts' : (face.sourceUrl ? 'Self-hosted WOFF2 / Foundry' : 'Google Fonts / Foundry Search'),
-    url: face.url || (isGoogle ? 'https://fonts.google.com/specimen/' + encodeURIComponent(baseFam).replace(/%20/g, '+') : 'https://fonts.google.com/?query=' + encodeURIComponent(baseFam)),
+    whereToFind,
+    url: resolvedUrl,
     usage: isMono
       ? 'Works cleanly for code blocks, tabular figures, keyboard hints, and crisp uppercase metadata labels.'
       : isSerif
@@ -435,6 +612,78 @@ function typefaceProfile(face = {}) {
   };
 }
 
+const RESOLVED_CACHE = new Map();
+
+async function resolveTypefaceProfile(face = {}) {
+  const baseProf = typefaceProfile(face);
+  const cacheKey = (baseProf.baseFamily || baseProf.family || '').toLowerCase();
+  if (!cacheKey) return baseProf;
+  const hit = TYPEFACE_DB[cacheKey] || TYPEFACE_DB[(baseProf.family || '').toLowerCase()];
+  if (hit || baseProf.free || /System|Adobe Fonts/i.test(baseProf.sourceLabel || '')) return baseProf;
+  if (RESOLVED_CACHE.has(cacheKey)) {
+    return Object.assign({}, baseProf, RESOLVED_CACHE.get(cacheKey));
+  }
+
+  let resolved = null;
+  const gfUrl = 'https://fonts.google.com/specimen/' + encodeURIComponent(baseProf.baseFamily).replace(/%20/g, '+');
+  const gfCss = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(baseProf.baseFamily).replace(/%20/g, '+') + '&display=swap';
+  try {
+    const r = await fetch(gfCss, { method: 'GET', signal: AbortSignal.timeout(2400) });
+    if (r.ok) {
+      resolved = {
+        url: gfUrl,
+        whereToFind: 'Google Fonts',
+        sourceLabel: 'Google Fonts',
+        creator: 'Google Fonts Partner Foundry',
+        free: true
+      };
+    }
+  } catch (_) {}
+
+  if (!resolved) {
+    const slug = cacheKey.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    if (slug) {
+      try {
+        const r = await fetch(`https://api.fontsource.org/v1/fonts/${encodeURIComponent(slug)}`, { method: 'GET', signal: AbortSignal.timeout(2400) });
+        if (r.ok) {
+          const data = await r.json().catch(() => null);
+          resolved = {
+            url: `https://fontsource.org/fonts/${slug}`,
+            whereToFind: 'Fontsource (Open Source)',
+            sourceLabel: 'Fontsource',
+            creator: (data && data.author) || 'Open Source Type Foundry',
+            free: true
+          };
+        }
+      } catch (_) {}
+    }
+  }
+
+  if (resolved) {
+    RESOLVED_CACHE.set(cacheKey, resolved);
+    return Object.assign({}, baseProf, resolved);
+  }
+  RESOLVED_CACHE.set(cacheKey, {});
+  return baseProf;
+}
+
+async function enrichFaces(faces) {
+  if (!Array.isArray(faces) || !faces.length) return [];
+  return Promise.all(faces.map(async (f) => {
+    const profile = await resolveTypefaceProfile(f);
+    const displayFam = profile.family || cleanFamilyName(f.family) || f.family;
+    const licence = profile.free && (!f.licence || /^Web font$|^Local$|^Pointed area$/i.test(f.licence))
+      ? `${profile.sourceLabel}, free`
+      : (f.licence || (profile.sourceLabel !== 'Find font' ? profile.sourceLabel : 'Web font'));
+    return Object.assign({}, f, {
+      family: displayFam,
+      url: profile.url || '',
+      licence,
+      profile
+    });
+  }));
+}
+
 function classifyWebsite({ url = '', host = '', title = '', description = '', look = null, madeBy = '' } = {}) {
   const hay = `${host} ${title} ${description}`.toLowerCase();
   let category = 'Web Reference';
@@ -447,6 +696,8 @@ function classifyWebsite({ url = '', host = '', title = '', description = '', lo
   else if (/spotify|youtube|music|stream|mail|notion/.test(hay)) category = 'Web App';
 
   const lk = look || {};
+  const is3d = (lk.values && lk.values.motion === 'WebGL') || (Array.isArray(lk.techTags) && lk.techTags.includes('3d'));
+  if (is3d && (category === 'Web Reference' || category === 'Design Studio')) category = '3D & Interactive';
   const styleName = (lk.style && lk.style.name) || (lk.dark ? 'Dark Minimal' : 'Light Editorial');
   const face = (lk.faces && lk.faces[0] && lk.faces[0].family) || 'sans-serif';
   const acc = (lk.colours || []).find(c => c.role === 'Accent');
@@ -458,4 +709,13 @@ function classifyWebsite({ url = '', host = '', title = '', description = '', lo
   return { category, styleName, aiSummary, madeBy: madeBy || lk.madeBy || '' };
 }
 
-module.exports = { TYPEFACE_DB, complementaryHex, normalizeFamily, typefaceProfile, classifyWebsite };
+module.exports = {
+  TYPEFACE_DB,
+  complementaryHex,
+  cleanFamilyName,
+  normalizeFamily,
+  typefaceProfile,
+  resolveTypefaceProfile,
+  enrichFaces,
+  classifyWebsite
+};
