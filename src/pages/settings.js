@@ -114,7 +114,8 @@ function draw() {
     ${K('⌘D', 'Pin or unpin the tab')}${K('⌘⇧\\', 'Toggle Split View')}${K('⌥⌘B', 'Toggle toolbar')}${K('⌘⇧1 / 2 / 3', 'Sidebar: sticky, collapsed, hidden')}${K('⌘\\', 'Show or hide the sidebar')}${K('⌘⇧N', 'New Space')}
     ${K('⌘Y', 'History')}${K('⌥⌘L', 'Downloads')}${K('⌥⌘I', 'Developer tools')}${K('⌘,', 'Settings')}</div></section>`;
 
-  h += `<section id="feedback"><h2>Help &amp; Feedback</h2><p>Request a new feature, suggest an improvement, or report a bug in Aura Version 2.</p>
+  h += `<section id="feedback"><h2>Help &amp; Feedback</h2><p>Get oriented with the guide, request a feature, or report a bug in Aura Version 2.</p>
+    <div class="set"><span><b>Welcome &amp; Aura guide</b><small>Walk through Spaces, Library saving, Inspect and shortcuts.</small></span><button class="btn" data-act="replayWelcome">Open guide</button></div>
     <div class="set"><span><b>Type</b><small>Choose whether you are asking for a new feature or reporting a bug.</small></span><select id="fbType"><option value="Feature Request">Feature Request</option><option value="Bug Report">Bug Report</option><option value="Design / UX Feedback">Design / UX Feedback</option></select></div>
     <div class="set"><span><b>Summary</b><small>Short title for your request or issue.</small></span><input id="fbTitle" class="q" style="width:260px;height:34px;padding:0 10px" placeholder="e.g. Add tab groups or custom zoom…" spellcheck="true"></div>
     <div style="margin-top:10px"><textarea id="fbBody" class="q" style="width:100%;min-height:86px;padding:10px 12px;resize:vertical" placeholder="Describe what you’d like to see or what happened…"></textarea></div>
@@ -128,7 +129,7 @@ function draw() {
         <h3>Aura Version ${esc(S.version)}</h3>
         <p>A Mac browser for designers, named for the ring of light around the moon. Its icon is the view from the moon’s surface, with the Earth coming up over the horizon.</p>
         <div class="about-meta">Icon: Earthrise · Electron ${esc(S.electron)} · Chromium ${esc(S.chrome)}</div>
-        <div class="row" style="margin-top:10px"><button class="btn sm" data-act="replayWelcome">Replay Welcome Guide</button></div>
+        <div class="row" style="margin-top:10px"><button class="btn sm" data-act="replayWelcome">Welcome &amp; Aura guide</button></div>
       </div>
     </div>
     <div class="about-grid">

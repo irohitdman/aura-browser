@@ -24,15 +24,16 @@ body.ts-large #side, body.ts-large #bar, body.ts-large #panel { font-size: 16px;
 .sys-list { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .falts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; font-size: 11px; color: var(--mute); }
 .falts .flink { font-size: 11px; padding: 2px 7px; border-radius: 6px; background: var(--key); }
-#moreMenu { width: 276px; padding: 6px; }
-.zoom-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; font-size: 13px; }
-.zoom-row .ic { color: var(--mute); display: grid; place-items: center; }
-.zoom-row b { font-weight: 500; flex: 1; }
-.zoom-ctrls { display: flex; align-items: center; gap: 2px; background: var(--well); border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
-.zbtn { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); font-size: 14px; }
+#moreMenu { width: 312px; padding: 6px; }
+.zoom-row { display: flex; align-items: center; gap: 6px; padding: 6px 8px; font-size: 13px; }
+.zoom-row .ic { color: var(--mute); display: grid; place-items: center; flex: none; }
+.zoom-row b { font-weight: 500; flex: 1; white-space: nowrap; }
+.zoom-ctrls { display: flex; align-items: center; gap: 2px; background: var(--well); border: 1px solid var(--line); border-radius: 999px; padding: 2px; flex: none; }
+.zopt { height: 24px; padding: 0 7px; border-radius: 999px; color: var(--mute); font-size: 11px; font-weight: 500; white-space: nowrap; transition: background-color .14s ease, color .14s ease; }
+.zopt:hover { background: var(--keyhov); color: var(--ink); }
+.zopt.on { background: var(--key); color: var(--ink); font-weight: 600; }
+.zbtn { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); font-size: 14px; flex: none; }
 .zbtn:hover { background: var(--key); }
-.zval { min-width: 44px; height: 24px; text-align: center; font: 500 11.5px var(--mono); color: var(--ink); border-radius: 999px; }
-.zval:hover { background: var(--key); }
 #inspoMenu { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(540px, calc(100vw - 32px)); height: min(540px, calc(100vh - 32px)); padding: 0; border-radius: 92px; background: #0B0B0C; border: 1px solid rgba(255,255,255,.14); box-shadow: 0 10px 28px rgba(0,0,0,.48); overflow: visible; display: none; align-items: center; justify-content: center; }
 #inspoMenu.on { display: flex; animation: none; }
 #typeMenu { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(468px, calc(100vw - 32px)); max-height: min(560px, calc(100vh - 48px)); padding: 18px; border-radius: 16px; display: none; flex-direction: column; gap: 14px; background: #161616; color: #F2F2F2; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 10px 28px rgba(0,0,0,.48); }
@@ -288,10 +289,10 @@ body.mac:not(.full) #strip .sttop { height: 34px; margin-bottom: 2px; }
 
 /* ---------- page frame & Split View ---------- */
 #frame, #frame2 { position: absolute; border-radius: 12px; border: 1px solid var(--line); overflow: hidden; background: var(--well); box-shadow: none; transition: border-color .15s ease; }
-body.notoolbar.side-hidden, body.notoolbar.side-hidden #frame, body.notoolbar.side-hidden #frame2, body.notoolbar.side-hidden #still { background-color: transparent !important; border-color: transparent !important; box-shadow: none !important; }
-html.reveal-live, html.reveal-live body, html.reveal-live #frame, html.reveal-live #frame2, html.reveal-live #still { background-color: transparent !important; border-color: transparent !important; box-shadow: none !important; transition: none !important; }
-#frame.calm { border-color: transparent; border-radius: 0; }
-#frame.split-focus, #frame2.split-focus { border-color: var(--accent30); }
+body.notoolbar.side-hidden, body.notoolbar.side-hidden #frame, body.notoolbar.side-hidden #frame2, body.notoolbar.side-hidden #still { background-color: transparent !important; box-shadow: none !important; }
+html.reveal-live, html.reveal-live body, html.reveal-live #frame, html.reveal-live #frame2, html.reveal-live #still { background-color: transparent !important; box-shadow: none !important; transition: none !important; }
+#frame.calm, body.notoolbar.side-hidden #frame.calm, html.reveal-live #frame.calm { border-color: transparent !important; border-radius: 0; }
+#frame.split-focus, #frame2.split-focus { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
 #frame2.off, #splitDivider.off { display: none; }
 #splitDivider { position: absolute; width: 6px; cursor: col-resize; display: flex; align-items: center; justify-content: center; z-index: 5; }
 #splitDivider::before { content: ''; position: absolute; inset: 0 -5px; cursor: col-resize; }

@@ -558,6 +558,7 @@ function render(s) {
   if (S.ui.panel) renderPanel();
   layout();
   if (pop === 'spaceEd') renderSpaceEd();
+  if (pop === 'moreMenu') renderMoreMenu();
 }
 
 // ---------- popovers ----------
@@ -604,7 +605,8 @@ async function openPop(id) {
   if (id === 'cmd') { const i = $('#cmdIn'); i.focus(); i.select(); }
   if (id === 'spaceEd') { const i = $('#spName'); if (i) { i.focus(); i.select(); } }
   if (['saveMenu', 'nmenu', 'moreMenu'].includes(id)) {
-    const btns = [...el.querySelectorAll('button.mrow, button')];
+    const mrows = [...el.querySelectorAll('button.mrow')];
+    const btns = mrows.length ? mrows : [...el.querySelectorAll('button')];
     btns.forEach((b, idx) => b.classList.toggle('on', idx === 0));
     if (btns[0]) requestAnimationFrame(() => btns[0].focus());
   }
@@ -741,21 +743,17 @@ function renderInspoMenu() {
   </div>`;
 }
 function renderMoreMenu() {
-  const z = (S && S.page && S.page.zoom) || 100;
+  const ts = (S && S.ui && S.ui.textSize) || 'sleek';
   const noBar = S && S.ui && S.ui.toolbar === false;
   const r = (a, ic, b, k) => `<button class="mrow simple" data-act="${a}"><span class="ic">${icon(ic, 16)}</span><span><b>${b}</b></span>${k ? `<kbd>${k}</kbd>` : ''}</button>`;
-  $('#moreMenu').innerHTML = `<div class="zoom-row"><span class="ic">${icon('search', 15)}</span><b>Zoom</b>
-    <div class="zoom-ctrls"><button class="zbtn" data-act="zoomOut" title="Zoom out (⌘-)">−</button><button class="zval" data-act="zoomReset" title="Reset zoom (⌘0)">${z}%</button><button class="zbtn" data-act="zoomIn" title="Zoom in (⌘+)">+</button></div>
+  const tsBtn = (v, label) => `<button class="zopt ${ts === v ? 'on' : ''}" data-act="textSize" data-v="${v}">${label}</button>`;
+  $('#moreMenu').innerHTML = `<div class="zoom-row"><span class="ic">${icon('type', 15)}</span><b>Text size</b>
+    <div class="zoom-ctrls">${tsBtn('sleek', 'Sleek')}${tsBtn('normal', 'Normal')}${tsBtn('large', 'Bumped Up')}</div>
     <button class="zbtn" data-act="fullscreen" title="Toggle fullscreen">${icon('split', 14)}</button></div><hr>` +
     r('toggleToolbar', 'sidebar', noBar ? 'Show Top Toolbar' : 'Hide Top Toolbar', isMac ? '⌥⌘B' : 'Alt+Ctrl+B') +
     r('findOpen', 'search', 'Find in page…', isMac ? '⌘F' : 'Ctrl+F') +
     r('print', 'camera', 'Print…', isMac ? '⌘P' : 'Ctrl+P') +
-    r('devtools', 'code', 'Developer Tools', isMac ? '⌥⌘I' : 'F12') + '<hr>' +
-    r('shortcuts', 'info', 'Keyboard shortcuts', '') +
-    r('welcome', 'sparkles', 'Welcome & Aura guide', '') +
-    r('about', 'sparkles', 'What’s new & About Aura', '') +
-    r('feedback', 'help', 'Request feature / Report issue…', '') +
-    r('settings', 'gear', 'Settings', isMac ? '⌘,' : '');
+    r('devtools', 'code', 'Developer Tools', isMac ? '⌥⌘I' : 'F12');
 }
 
 // Create or edit a Space: name, icon, colour and tint. Editing previews live.
@@ -907,6 +905,12 @@ document.addEventListener('click', (e) => {
       closePop();
       break;
     }
+    case 'textSize': {
+      const v = b.dataset.v || 'sleek';
+      act('ui', { textSize: v });
+      if (S && S.ui) { S.ui.textSize = v; renderMoreMenu(); }
+      break;
+    }
     case 'zoomIn': act('zoom', { delta: 0.5 }); break;
     case 'zoomOut': act('zoom', { delta: -0.5 }); break;
     case 'zoomReset': act('zoom', { delta: 0 }); break;
@@ -1029,7 +1033,8 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (pop && ['saveMenu', 'nmenu', 'moreMenu'].includes(pop)) {
-    const items = [...document.querySelectorAll('#' + pop + ' button')];
+    const mrows = [...document.querySelectorAll('#' + pop + ' button.mrow')];
+    const items = mrows.length ? mrows : [...document.querySelectorAll('#' + pop + ' button')];
     if (items.length) {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Tab') {
         e.preventDefault();
@@ -1042,7 +1047,7 @@ document.addEventListener('keydown', (e) => {
       }
       if (e.key === 'Enter') {
         e.preventDefault();
-        const activeBtn = document.querySelector('#' + pop + ' button.on') || items[0];
+        const activeBtn = (document.activeElement && document.activeElement.closest('#' + pop + ' button')) || document.querySelector('#' + pop + ' button.mrow.on') || items[0];
         if (activeBtn) activeBtn.click();
         return;
       }
