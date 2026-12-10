@@ -572,8 +572,15 @@ async function openPop(id) {
   if (id === 'moreMenu') renderMoreMenu();
   if (id === 'spaceEd') renderSpaceEd();
   const el = document.getElementById(id);
+  const sideOpenW = (S.ui.sidebar === 'hidden' && S.rt && S.rt.revealSide) ? 294 : 262;
   if (id === 'nmenu' || id === 'spaceEd') {
-    Object.assign(el.style, S.ui.sidebar === 'icons' ? { left: '60px', bottom: '12px' } : { left: '12px', bottom: '54px' });
+    if (S.ui.sidebar === 'icons') {
+      Object.assign(el.style, { left: '64px', bottom: '12px', right: 'auto', top: 'auto' });
+    } else if (S.ui.sidebar === 'hidden' && !(S.rt && S.rt.revealSide)) {
+      Object.assign(el.style, { left: '16px', bottom: '16px', right: 'auto', top: 'auto' });
+    } else {
+      Object.assign(el.style, { left: sideOpenW + 'px', bottom: '12px', right: 'auto', top: 'auto' });
+    }
   }
   if (id === 'moreMenu') {
     if (S && S.ui && S.ui.toolbar === false) {
@@ -582,7 +589,7 @@ async function openPop(id) {
       } else if (S.ui.sidebar === 'icons') {
         Object.assign(el.style, { left: '64px', bottom: '12px', right: 'auto', top: 'auto' });
       } else {
-        Object.assign(el.style, { left: '12px', bottom: '126px', right: 'auto', top: 'auto' });
+        Object.assign(el.style, { left: sideOpenW + 'px', bottom: '54px', right: 'auto', top: 'auto' });
       }
     } else {
       Object.assign(el.style, { right: '12px', top: ((S && S.frame && S.frame.barH) || 46) + 'px', left: 'auto', bottom: 'auto' });

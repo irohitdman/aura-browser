@@ -289,7 +289,7 @@ body.mac:not(.full) #strip .sttop { height: 34px; margin-bottom: 2px; }
 /* ---------- page frame & Split View ---------- */
 #frame, #frame2 { position: absolute; border-radius: 12px; border: 1px solid var(--line); overflow: hidden; background: var(--well); box-shadow: none; transition: border-color .15s ease; }
 body.notoolbar.side-hidden, body.notoolbar.side-hidden #frame, body.notoolbar.side-hidden #frame2, body.notoolbar.side-hidden #still { background-color: transparent !important; border-color: transparent !important; box-shadow: none !important; }
-html.reveal-live, html.reveal-live body, html.reveal-live #frame, html.reveal-live #frame2, html.reveal-live #still { background-color: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+html.reveal-live, html.reveal-live body, html.reveal-live #frame, html.reveal-live #frame2, html.reveal-live #still { background-color: transparent !important; border-color: transparent !important; box-shadow: none !important; transition: none !important; }
 #frame.calm { border-color: transparent; border-radius: 0; }
 #frame.split-focus, #frame2.split-focus { border-color: var(--accent30); }
 #frame2.off, #splitDivider.off { display: none; }
@@ -301,7 +301,7 @@ body.split-dragging #frame, body.split-dragging #frame2 { pointer-events: none; 
 .codebox { background: var(--well); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 0; font: 400 11.5px/1.55 var(--mono); color: var(--ink); overflow-x: auto; white-space: pre; user-select: text; scrollbar-width: none; }
 .codebox::-webkit-scrollbar { display: none; }
 #still, #still2 { position: absolute; inset: 0; background: top left / 100% auto no-repeat; pointer-events: none; z-index: 1; }
-#shade { position: absolute; inset: 0; background: rgba(11,11,13,.34); backdrop-filter: blur(4px); opacity: 0; pointer-events: none; transition: opacity .16s ease; z-index: 3; }
+#shade { position: absolute; inset: 0; background: rgba(11,11,13,.28); opacity: 0; pointer-events: none; transition: opacity .16s ease; z-index: 3; }
 #shade.on { opacity: 1; pointer-events: auto; }
 .crash { position: absolute; inset: 0; display: grid; place-items: center; color: var(--mute); }
 
@@ -419,7 +419,7 @@ body.split-dragging #frame, body.split-dragging #frame2 { pointer-events: none; 
 .empty span { font-size: 12px; line-height: 1.45; }
 
 /* ---------- popovers ---------- */
-.pop { position: absolute; background: var(--plate); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--pop); padding: 8px; display: none; flex-direction: column; gap: 2px; z-index: 10; max-height: calc(100vh - 64px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.pop { position: absolute; background: var(--plate); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--pop); padding: 8px; display: none; flex-direction: column; gap: 2px; z-index: 30; max-height: calc(100vh - 64px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .pop::-webkit-scrollbar { display: none; }
 .pop.on { display: flex; animation: popin .14s var(--ease); }
 @keyframes popin { from { opacity: 0; transform: translateY(-4px) scale(.99); } }

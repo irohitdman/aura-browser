@@ -533,7 +533,7 @@ class Browser {
     view.setBackgroundColor(/^aura:/.test(item.url) ? this.theme(spaceId).body : '#FFFFFF');
     view.webContents.setAudioMuted(false);
     view.setVisible(false);
-    this.win.contentView.addChildView(view);
+    this.win.contentView.addChildView(view, this._shellOnTop ? 0 : undefined);
     t = { view, id: item.id, space: spaceId, loading: false, audible: false, look: null, find: null };
     this.tabs.set(item.id, t);
     this.wire(t);
