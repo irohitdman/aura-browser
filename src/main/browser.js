@@ -304,7 +304,7 @@ class Browser {
     const isOverlay = !!this.rt.overlay;
     const isRevealOverlay = !!(this.rt.revealSide && this.d.ui.toolbar === false && !isOverlay);
     const keepShellOnTop = isOverlay || isRevealOverlay || !!this._hidingRevealOverlay;
-    this.shell.setBounds({ x: 0, y: 0, width: (!isOverlay && keepShellOnTop) ? Math.min(W, SIDEBAR_OVERLAY_W + 32) : W, height: H });
+    this.shell.setBounds({ x: 0, y: 0, width: (!isOverlay && keepShellOnTop) ? Math.min(W, SIDEBAR_OVERLAY_W + 40) : W, height: H });
     const f = this.frame();
     const cur = this.current();
     const split = this.activeSplit();

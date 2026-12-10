@@ -47,7 +47,7 @@ function tokens(space, mode) {
       body, plate: '#FFFFFF', key: add(body, -14), keylit: add(body, -22), keyhov: 'rgba(0,0,0,0.045)',
       well: mix(body, '#FFFFFF', 0.6), alu: '#464646', ink: '#141414', mute: '#595959', line: add(body, -20),
       accent, accent30: hexA(accent, 0.3), onaccent: '#FFFFFF',
-      pop: '0 24px 60px rgba(0,0,0,.18), 0 0 0 1px rgba(0,0,0,.06)',
+      pop: '0 6px 18px rgba(0,0,0,.12), 0 0 0 1px rgba(0,0,0,.07)',
       savebg: 'linear-gradient(#2A2A2A,#141414)', savefg: '#FFFFFF', savehi: 'inset 0 1px 0 rgba(255,255,255,.12)',
       colour, light: true
     };
@@ -60,7 +60,7 @@ function tokens(space, mode) {
     body, plate: add(body, 11), key: add(body, 27), keylit: add(body, 37), keyhov: 'rgba(38,38,38,0.6)',
     well: add(body, 4), alu: '#BBBBBB', ink: '#F2F2F2', mute: '#9A9A9A', line: add(body, 24),
     accent, accent30: hexA(accent, 0.3), onaccent: '#0B0B0B',
-    pop: '0 24px 60px rgba(0,0,0,.6)',
+    pop: '0 8px 22px rgba(0,0,0,.44), 0 0 0 1px rgba(255,255,255,.10)',
     savebg: 'linear-gradient(#5A5A5A,#3E3E3E)', savefg: '#FFFFFF', savehi: 'inset 0 1px 0 rgba(255,255,255,.15)',
     colour, light: false
   };
