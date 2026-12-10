@@ -301,9 +301,10 @@ class Browser {
   layoutViews() {
     if (!this.win) return;
     const [W, H] = this.win.getContentSize();
-    const isRevealOverlay = !!(this.rt.revealSide && this.d.ui.toolbar === false && !this.rt.overlay);
-    const keepShellOnTop = isRevealOverlay || !!this._hidingRevealOverlay;
-    this.shell.setBounds({ x: 0, y: 0, width: keepShellOnTop ? Math.min(W, SIDEBAR_OVERLAY_W + 32) : W, height: H });
+    const isOverlay = !!this.rt.overlay;
+    const isRevealOverlay = !!(this.rt.revealSide && this.d.ui.toolbar === false && !isOverlay);
+    const keepShellOnTop = isOverlay || isRevealOverlay || !!this._hidingRevealOverlay;
+    this.shell.setBounds({ x: 0, y: 0, width: (!isOverlay && keepShellOnTop) ? Math.min(W, SIDEBAR_OVERLAY_W + 32) : W, height: H });
     const f = this.frame();
     const cur = this.current();
     const split = this.activeSplit();
@@ -323,11 +324,9 @@ class Browser {
     for (const [id, t] of this.tabs) {
       if (this.pip && this.pip.kind === 'video' && this.pip.tab === t) continue;
       let rect = null;
-      if (!this.rt.overlay) {
-        if (split && id === split[0]) rect = f.left;
-        else if (split && id === split[1]) rect = f.right;
-        else if (!split && cur && id === cur.id) rect = f.left;
-      }
+      if (split && id === split[0]) rect = f.left;
+      else if (split && id === split[1]) rect = f.right;
+      else if (!split && cur && id === cur.id) rect = f.left;
       t.view.setVisible(!!rect);
       if (rect) setRect(t.view, rect);
     }
@@ -335,13 +334,19 @@ class Browser {
       if (keepShellOnTop) {
         this.push(true);
         clearTimeout(this._shellTopTimer);
-        this._shellTopTimer = setTimeout(() => {
-          if (!this.win || this.win.isDestroyed()) return;
-          if (!(this.rt.revealSide && this.d.ui.toolbar === false && !this.rt.overlay)) return;
+        if (isOverlay) {
           this._shellOnTop = true;
           this.shell.setBackgroundColor('#00000000');
           this.win.contentView.addChildView(this.shell);
-        }, 24);
+        } else {
+          this._shellTopTimer = setTimeout(() => {
+            if (!this.win || this.win.isDestroyed()) return;
+            if (!this.rt.overlay && !(this.rt.revealSide && this.d.ui.toolbar === false)) return;
+            this._shellOnTop = true;
+            this.shell.setBackgroundColor('#00000000');
+            this.win.contentView.addChildView(this.shell);
+          }, 24);
+        }
       } else {
         clearTimeout(this._shellTopTimer);
         this._shellOnTop = false;
@@ -1461,24 +1466,16 @@ class Browser {
   }
 
   // ---------- popovers ----------
-  // Popovers sit over the page. While one is open the page shows as a still image underneath.
+  // Popovers float directly over the live page with a subtle shell dim scrim.
   async overlay(on) {
     if (on === this.rt.overlay) return;
     const t = this.currentTab();
-    if (on && t) {
-      try {
-        const img = await t.view.webContents.capturePage();
-        this.rt.still = img.toDataURL();
-      } catch (e) { this.rt.still = null; }
-    }
-    if (!on) this.rt.still = null;
+    this.rt.still = null;
     this.rt.overlay = on;
     this.syncToast();
-    this.push(true);
-    setTimeout(() => {
-      this.layout();
-      if (on) this.shell.webContents.focus(); else if (t) t.view.webContents.focus();
-    }, on ? 30 : 0);
+    this.layout(true);
+    if (on) this.shell.webContents.focus();
+    else if (t && !t.view.webContents.isDestroyed()) t.view.webContents.focus();
   }
 
   // ---------- state to the shell ----------

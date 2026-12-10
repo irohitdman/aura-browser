@@ -500,7 +500,7 @@ function layout() {
   const f = S.frame;
   const ui = S.ui;
   const isReveal = ui.sidebar === 'hidden' && !!(S.rt.revealSide || S.rt.hidingReveal) && ui.toolbar === false;
-  document.documentElement.classList.toggle('reveal-live', !!(isReveal && !(S.rt && S.rt.overlay)));
+  document.documentElement.classList.toggle('reveal-live', !!(isReveal || (S.rt && S.rt.overlay)));
   const sideShown = ui.sidebar === 'full' || (ui.sidebar === 'hidden' && !!S.rt.revealSide);
   $('#side').classList.toggle('off', !sideShown);
   $('#side').classList.toggle('reveal', isReveal);
@@ -596,7 +596,15 @@ async function openPop(id) {
   layout();
   if (id === 'cmd') { const i = $('#cmdIn'); i.focus(); i.select(); }
   if (id === 'spaceEd') { const i = $('#spName'); if (i) { i.focus(); i.select(); } }
-  if (['saveMenu', 'nmenu', 'moreMenu'].includes(id)) el.querySelector('button').focus();
+  if (['saveMenu', 'nmenu', 'moreMenu'].includes(id)) {
+    const btns = [...el.querySelectorAll('button.mrow, button')];
+    btns.forEach((b, idx) => b.classList.toggle('on', idx === 0));
+    if (btns[0]) requestAnimationFrame(() => btns[0].focus());
+  }
+  if (id === 'typeMenu') {
+    const b = $('#tmSaveBtn');
+    if (b) requestAnimationFrame(() => b.focus());
+  }
   if (id === 'inspoMenu') { const b = el.querySelector('.orbit-rand-btn'); if (b) b.focus(); }
 }
 function hidePop() { if (pop) document.getElementById(pop).classList.remove('on'); }
@@ -987,8 +995,8 @@ document.addEventListener('input', (e) => {
 document.addEventListener('keydown', (e) => {
   const t = e.target;
   if (t.id === 'cmdIn') {
-    if (e.key === 'ArrowDown') { e.preventDefault(); cmdSel = Math.min(cmdItems.length - 1, cmdSel + 1); drawCmd(); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); cmdSel = Math.max(0, cmdSel - 1); drawCmd(); }
+    if (e.key === 'ArrowDown' || (e.key === 'Tab' && !e.shiftKey)) { e.preventDefault(); cmdSel = Math.min(cmdItems.length - 1, cmdSel + 1); drawCmd(); }
+    else if (e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey)) { e.preventDefault(); cmdSel = Math.max(0, cmdSel - 1); drawCmd(); }
     else if (e.key === 'Enter') { e.preventDefault(); pickCmd(cmdSel, e.metaKey || e.ctrlKey); }
     else if (e.key === 'Escape') { e.preventDefault(); closePop(); }
     return;
@@ -1013,12 +1021,25 @@ document.addEventListener('keydown', (e) => {
     if (btn) btn.click();
     return;
   }
-  if (pop && ['saveMenu', 'nmenu'].includes(pop) && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
-    e.preventDefault();
+  if (pop && ['saveMenu', 'nmenu', 'moreMenu'].includes(pop)) {
     const items = [...document.querySelectorAll('#' + pop + ' button')];
-    const i = items.indexOf(document.activeElement);
-    const n = items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length];
-    if (n) n.focus();
+    if (items.length) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Tab') {
+        e.preventDefault();
+        const curIdx = Math.max(items.indexOf(document.activeElement), items.findIndex(b => b.classList.contains('on')));
+        const delta = (e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey)) ? -1 : 1;
+        const nextIdx = (Math.max(0, curIdx) + delta + items.length) % items.length;
+        items.forEach((b, idx) => b.classList.toggle('on', idx === nextIdx));
+        items[nextIdx].focus();
+        return;
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const activeBtn = document.querySelector('#' + pop + ' button.on') || items[0];
+        if (activeBtn) activeBtn.click();
+        return;
+      }
+    }
   }
 });
 document.addEventListener('focusout', (e) => {
