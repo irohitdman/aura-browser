@@ -13,13 +13,20 @@ const MEDIA_ENTER_JS = `(() => {
       progress: v.duration > 0 ? v.currentTime / v.duration : 0
     };
   }
-  const auds = [...document.querySelectorAll('audio, video')].filter(m => !m.paused && !m.ended);
+  const allMedia = [...document.querySelectorAll('audio, video')];
+  const playingMedia = allMedia.filter(m => !m.paused && !m.ended && (m.tagName === 'AUDIO' || m.readyState >= 2));
+  const msState = (navigator.mediaSession && navigator.mediaSession.playbackState) || 'none';
+  if (msState === 'paused') return null;
+  if (allMedia.length > 0 && playingMedia.length === 0) return null;
   const ms = navigator.mediaSession && navigator.mediaSession.metadata;
   const arts = ms && Array.isArray(ms.artwork) ? ms.artwork : [];
   const artwork = arts.length ? arts[arts.length - 1].src : '';
+  const hasActiveAudio = playingMedia.length > 0 || msState === 'playing';
+  if (!hasActiveAudio && !ms) return null;
   return {
     kind: 'audio',
-    hasMedia: auds.length > 0 || !!(ms && ms.title),
+    hasMedia: hasActiveAudio,
+    allowAudibleFallback: allMedia.length === 0 && msState !== 'paused',
     title: (ms && ms.title) || document.title || '',
     artist: (ms && ms.artist) || location.hostname.replace(/^www\\./, ''),
     artwork
@@ -194,7 +201,7 @@ class PipManager {
         return;
       }
 
-      if (res.kind === 'audio' && (target.audible || res.hasMedia)) {
+      if (res.kind === 'audio' && (res.hasMedia || (target.audible && res.allowAudibleFallback))) {
         this.tab = target;
         this.kind = 'audio';
         this.openAudioWindow({
