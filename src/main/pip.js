@@ -216,6 +216,20 @@ class PipManager {
     }
   }
 
+  _floatWindow(win) {
+    if (!win || win.isDestroyed()) return;
+    win.setAlwaysOnTop(true, 'pop-up-menu');
+    win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
+  }
+
+  _activeWorkArea() {
+    try {
+      return screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
+    } catch (_) {
+      return screen.getPrimaryDisplay().workArea;
+    }
+  }
+
   async openVideoWindow(target, meta, shouldContinue = () => true) {
     if (this.pipWin && !this.pipWin.isDestroyed()) return;
     await target.view.webContents.executeJavaScript(VIDEO_PIP_ENTER_CSS_JS, true).catch(() => {});
@@ -226,7 +240,7 @@ class PipManager {
       return;
     }
 
-    const wa = screen.getPrimaryDisplay().workArea;
+    const wa = this._activeWorkArea();
     const w = 320, h = 180;
     this.pipWin = new BaseWindow({
       width: w,
@@ -249,8 +263,7 @@ class PipManager {
       show: false
     });
     this.pipWin.setAspectRatio(16 / 9);
-    this.pipWin.setAlwaysOnTop(true, 'floating');
-    this.pipWin.setVisibleOnAllWorkspaces(true, { skipTransformProcessType: true });
+    this._floatWindow(this.pipWin);
 
     if (this.onDetachTab) this.onDetachTab(target);
     this.pipWin.contentView.addChildView(target.view);
@@ -276,6 +289,7 @@ class PipManager {
       if (!this.pipWin || this.pipWin.isDestroyed()) return;
       this.overlayView.webContents.send('pip-meta', meta);
       this.pipWin.showInactive();
+      this._floatWindow(this.pipWin);
     });
 
     this.pipWin.on('resize', () => {
@@ -359,9 +373,10 @@ class PipManager {
     if (this.pipWin && !this.pipWin.isDestroyed()) {
       this.pipWin.webContents.send('pip-meta', meta);
       if (!this.pipWin.isVisible()) this.pipWin.showInactive();
+      this._floatWindow(this.pipWin);
       return;
     }
-    const wa = screen.getPrimaryDisplay().workArea;
+    const wa = this._activeWorkArea();
     const w = 408, h = 116;
     this.pipWin = new BrowserWindow({
       width: w,
@@ -387,13 +402,13 @@ class PipManager {
         nodeIntegration: false
       }
     });
-    this.pipWin.setAlwaysOnTop(true, 'floating');
-    this.pipWin.setVisibleOnAllWorkspaces(true, { skipTransformProcessType: true });
+    this._floatWindow(this.pipWin);
     this.pipWin.loadFile(path.join(__dirname, '..', 'pages', 'pip.html'));
     this.pipWin.webContents.once('did-finish-load', () => {
       if (this.pipWin && !this.pipWin.isDestroyed()) {
         this.pipWin.webContents.send('pip-meta', meta);
         this.pipWin.showInactive();
+        this._floatWindow(this.pipWin);
       }
     });
     this.pipWin.on('closed', () => { this.pipWin = null; });
