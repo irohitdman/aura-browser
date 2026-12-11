@@ -748,8 +748,7 @@ function renderMoreMenu() {
   const r = (a, ic, b, k) => `<button class="mrow simple" data-act="${a}"><span class="ic">${icon(ic, 16)}</span><span><b>${b}</b></span>${k ? `<kbd>${k}</kbd>` : ''}</button>`;
   const tsBtn = (v, label) => `<button class="zopt ${ts === v ? 'on' : ''}" data-act="textSize" data-v="${v}">${label}</button>`;
   $('#moreMenu').innerHTML = `<div class="zoom-row"><span class="ic">${icon('type', 15)}</span><b>Text size</b>
-    <div class="zoom-ctrls">${tsBtn('sleek', 'Sleek')}${tsBtn('normal', 'Normal')}${tsBtn('large', 'Bumped Up')}</div>
-    <button class="zbtn" data-act="fullscreen" title="Toggle fullscreen">${icon('split', 14)}</button></div><hr>` +
+    <div class="zoom-ctrls">${tsBtn('sleek', 'Sleek')}${tsBtn('normal', 'Normal')}${tsBtn('large', 'Bumped Up')}</div></div><hr>` +
     r('toggleToolbar', 'sidebar', noBar ? 'Show Top Toolbar' : 'Hide Top Toolbar', isMac ? '⌥⌘B' : 'Alt+Ctrl+B') +
     r('findOpen', 'search', 'Find in page…', isMac ? '⌘F' : 'Ctrl+F') +
     r('print', 'camera', 'Print…', isMac ? '⌘P' : 'Ctrl+P') +
