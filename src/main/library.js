@@ -95,7 +95,8 @@ function tagsFor(save, collectionMap) {
   const look = save.look || {};
   if (look.colours && look.colours.length) {
     t.add(look.dark ? 'dark' : 'light');
-    if (look.dark) t.add('night');
+    if (look.dark) t.add('night').add('black');
+    else t.add('white');
     look.colours.forEach(c => describeColour(c.hex).forEach(w => t.add(w)));
   }
   (look.faces || []).forEach(f => {
@@ -111,6 +112,11 @@ function tagsFor(save, collectionMap) {
   (look.techTags || []).forEach(tg => addWords(t, tg));
   addWords(t, look.description);
   addWords(t, look.keywords);
+  if (look.signals) {
+    (look.signals.navLabels || []).forEach(n => addWords(t, n));
+    (look.signals.headings || []).forEach(h => addWords(t, h));
+    addWords(t, look.signals.textSample);
+  }
   if (look.style) {
     addWords(t, look.style.name);
     (look.style.tags || []).forEach(tg => addWords(t, tg));
@@ -126,6 +132,7 @@ function tagsFor(save, collectionMap) {
     addWords(t, save.website.category);
     addWords(t, save.website.styleName);
     addWords(t, save.website.aiSummary);
+    (save.website.tags || []).forEach(tg => addWords(t, tg));
   }
   if (save.type) {
     addWords(t, save.type.family);
@@ -167,6 +174,7 @@ function autoTagsFor(save) {
     out.push(s);
   };
   const look = save.look || {};
+  (save.website && save.website.tags ? save.website.tags : []).forEach(push);
   (look.techTags || []).forEach(push);
   if (look.values && look.values.motion && look.values.motion !== 'Still') {
     const mot = look.values.motion.toLowerCase();
@@ -174,11 +182,12 @@ function autoTagsFor(save) {
     else if (mot === 'canvas') { push('canvas'); push('interactive'); }
     else push(mot);
   }
+  if (look.colours && look.colours.length) push(look.dark ? 'dark' : 'light');
   if (save.website && save.website.category) push(save.website.category);
   if (look.style && look.style.name) push(look.style.name);
   (look.style && look.style.tags ? look.style.tags : []).forEach(push);
   (save.aiTags || []).forEach(push);
-  return out.slice(0, 8);
+  return out.slice(0, 14);
 }
 
 function enrichSave(save, collectionMap) {
@@ -186,7 +195,8 @@ function enrichSave(save, collectionMap) {
   if (save.kind === 'look') save.kind = 'website';
   if (save.kind === 'page') { save.kind = 'area'; save.fullPage = true; }
   if (save.kind === 'website') {
-    save.website = Object.assign(classifyWebsite(save), save.website || {});
+    const freshWeb = classifyWebsite(save);
+    save.website = Object.assign({}, freshWeb, save.website || {}, { tags: freshWeb.tags });
   }
   const isBadFontUrl = (u) => !u || /fontsinuse\.com\/search/i.test(u) || /\.(woff2?|ttf|otf|eot)(\?|$)/i.test(u);
   if (save.kind === 'type' || save.type) {
@@ -393,26 +403,91 @@ class Library {
     return enrichSave(entry.rec);
   }
 
-  // "Describe it, any words": every word has to match something about the save.
+  // "Describe it, any words": every search word must match something about the save.
   search(q, kind, spaceId, collectionId) {
     let list = this.all();
     if (collectionId) list = list.filter(s => Array.isArray(s.collectionIds) && s.collectionIds.includes(collectionId));
     if (kind && kind !== 'all') list = list.filter(s => s.kind === kind);
     if (spaceId) list = list.filter(s => s.spaceId === spaceId);
-    const words = String(q || '').toLowerCase().split(/[^a-z0-9#]+/).filter(w => w && !['on', 'the', 'a', 'an', 'with', 'and', 'of', 'in', 'from', 'that', 'my'].includes(w));
+    const words = String(q || '').toLowerCase().split(/[^a-z0-9#]+/).filter(w => w && !['on', 'the', 'a', 'an', 'with', 'and', 'of', 'in', 'from', 'that', 'my', 'for', 'to', 'by'].includes(w));
     if (!words.length) return list;
+
+    const ALIASES = {
+      white: ['white', 'light'],
+      light: ['light', 'white'],
+      black: ['black', 'dark', 'night'],
+      dark: ['dark', 'black', 'night'],
+      portfolio: ['portfolio', 'portfolios'],
+      portfolios: ['portfolio', 'portfolios'],
+      font: ['font', 'fonts', 'typeface', 'typefaces', 'typography', 'type'],
+      fonts: ['font', 'fonts', 'typeface', 'typefaces', 'typography', 'type'],
+      typeface: ['typeface', 'typefaces', 'font', 'fonts', 'typography', 'type'],
+      type: ['type', 'typography', 'typeface', 'font'],
+      animation: ['animation', 'animated', 'motion', 'kinetic'],
+      animated: ['animated', 'animation', 'motion', 'kinetic'],
+      motion: ['motion', 'animated', 'animation', 'kinetic'],
+      '3d': ['3d', 'webgl', 'threejs', 'spline', 'shader'],
+      webgl: ['webgl', '3d', 'shader', 'threejs'],
+      interactive: ['interactive', 'interaction', 'webgl', 'canvas', 'motion', '3d'],
+      interaction: ['interaction', 'interactive', 'webgl', 'canvas', 'motion'],
+      minimal: ['minimal', 'minimalism', 'minimalist', 'clean'],
+      minimalist: ['minimalist', 'minimal', 'minimalism'],
+      clean: ['clean', 'minimal', 'minimalist', 'sleek'],
+      site: ['site', 'website', 'websites'],
+      sites: ['site', 'website', 'websites'],
+      websites: ['website', 'websites'],
+      color: ['color', 'colour', 'colors', 'colours', 'palette'],
+      colour: ['colour', 'color', 'colors', 'colours', 'palette'],
+      colors: ['color', 'colour', 'colors', 'colours', 'palette'],
+      colours: ['colour', 'color', 'colors', 'colours', 'palette'],
+      studio: ['studio', 'studios', 'agency'],
+      studios: ['studio', 'studios', 'agency'],
+      illustration: ['illustration', 'illustrations', 'artwork', 'graphic'],
+      illustrations: ['illustration', 'illustrations', 'artwork', 'graphic'],
+      image: ['image', 'images', 'photo'],
+      images: ['image', 'images', 'photo']
+    };
+    const variantsFor = (w) => {
+      const base = ALIASES[w] || [w];
+      const out = [...base];
+      if (w.length > 4 && w.endsWith('s') && !out.includes(w.slice(0, -1))) out.push(w.slice(0, -1));
+      return out;
+    };
+
     const scored = [];
     for (const s of list) {
       const userTags = s.userTags || [];
-      const hay = s.tags.join(' ') + ' ' + userTags.join(' ') + ' ' + (s.url || '') + ' ' + (s.note || '').toLowerCase();
-      let score = 0;
+      const tagSet = new Set([...(s.tags || []), ...(s.autoTags || []), ...((s.website && s.website.tags) || [])]);
+      const hay = [
+        ...(s.tags || []),
+        ...userTags,
+        s.title || '',
+        s.url || '',
+        s.host || '',
+        s.note || '',
+        (s.website && s.website.aiSummary) || '',
+        (s.look && s.look.description) || ''
+      ].join(' ').toLowerCase();
+
+      let totalScore = 0;
+      let matchedAll = true;
       for (const w of words) {
-        if (userTags.some(ut => ut === w || ut.split(/\s+/).includes(w))) score += 5;
-        else if (s.tags.includes(w)) score += 3;
-        else if (hay.includes(w)) score += 1;
-        else if (w.startsWith('#') && JSON.stringify(s.look || s.colour || '').toLowerCase().includes(w)) score += 3;
+        const variants = variantsFor(w);
+        let wordScore = 0;
+        if (w.startsWith('#') && JSON.stringify(s.look || s.colour || '').toLowerCase().includes(w)) {
+          wordScore = 4;
+        } else {
+          for (const v of variants) {
+            if (userTags.some(ut => ut === v || ut.split(/\s+/).includes(v))) { wordScore = Math.max(wordScore, 6); }
+            else if (tagSet.has(v)) { wordScore = Math.max(wordScore, 4); }
+            else if (v.length >= 3 && [...tagSet].some(t => t.startsWith(v))) { wordScore = Math.max(wordScore, 3); }
+            else if (new RegExp('(?:^|[^a-z0-9])' + v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:$|[^a-z0-9])').test(hay)) { wordScore = Math.max(wordScore, 1.5); }
+          }
+        }
+        if (!wordScore) { matchedAll = false; break; }
+        totalScore += wordScore;
       }
-      if (score) scored.push([score, s]);
+      if (matchedAll && totalScore > 0) scored.push([totalScore, s]);
     }
     return scored.sort((a, b) => b[0] - a[0] || b[1].created - a[1].created).map(x => x[1]);
   }

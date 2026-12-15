@@ -294,6 +294,20 @@ const READ_LOOK = `(() => {
   if (has3dCss) techSet.add('3d').add('interactive');
   if (anims > 2) techSet.add('animated').add('motion');
 
+  const navLabels = [...document.querySelectorAll('header a, nav a, header button, nav button')]
+    .map(el => (el.textContent || '').trim().replace(/\\s+/g, ' '))
+    .filter(s => s && s.length <= 32)
+    .slice(0, 20);
+  const headings = [...document.querySelectorAll('h1, h2')]
+    .map(el => (el.textContent || '').trim().replace(/\\s+/g, ' '))
+    .filter(Boolean)
+    .slice(0, 8)
+    .map(s => s.slice(0, 90));
+  const textSample = ((document.body && document.body.innerText) || '')
+    .replace(/\\s+/g, ' ')
+    .trim()
+    .slice(0, 500);
+
   return {
     url: location.href, host: location.hostname.replace(/^www\\./, ''), title: document.title,
     description: meta('description') || meta('og:description'),
@@ -301,6 +315,7 @@ const READ_LOOK = `(() => {
     madeBy: (madeBy || '').slice(0, 48),
     colours, faces, vars, code,
     techTags: [...techSet],
+    signals: { navLabels, headings, textSample },
     style: { name: styleName, tags: styleTags, reason: styleReason },
     illustration: { detected: !!(webgl || svgs.length >= 2 || bigImgs.length), style: illStyle, medium: illMedium, how: illHow },
     values: { radius: rs.length ? rs.join('/') + 'px' : '0', measure: measure ? measure + 'px' : 'Fluid', motion },

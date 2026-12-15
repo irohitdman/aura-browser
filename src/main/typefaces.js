@@ -685,20 +685,67 @@ async function enrichFaces(faces) {
 }
 
 function classifyWebsite({ url = '', host = '', title = '', description = '', look = null, madeBy = '' } = {}) {
-  const hay = `${host} ${title} ${description}`.toLowerCase();
-  let category = 'Web Reference';
-  if (/awwwards|godly|dribbble|behance|siteinspire|lapa\.ninja|land-book|mobbin/.test(hay)) category = 'Design Showcase';
-  else if (/fonts\.google|fontsinuse|pangrampangram|type|typography|foundry|redaction/.test(hay)) category = 'Typography & Type';
-  else if (/github|vercel|stripe|linear|figma|tailwind|dev|docs|documentation|api/.test(hay)) category = 'Product & Dev Tool';
-  else if (/studio|agency|portfolio|design|creative|freight/.test(hay)) category = 'Design Studio';
-  else if (/blog|journal|magazine|news|essay|editorial|medium|substack/.test(hay)) category = 'Editorial';
-  else if (/shop|store|commerce|pricing|product/.test(hay)) category = 'Commerce & Product';
-  else if (/spotify|youtube|music|stream|mail|notion/.test(hay)) category = 'Web App';
-
   const lk = look || {};
+  const sig = lk.signals || {};
+  const nav = Array.isArray(sig.navLabels) ? sig.navLabels : [];
+  const headings = Array.isArray(sig.headings) ? sig.headings : [];
+  const textSample = sig.textSample || '';
+  const desc = [description, lk.description, lk.keywords].filter(Boolean).join(' ');
+  const domHints = lk.code && lk.code.domTree ? String(lk.code.domTree).replace(/<[^>]+>/g, ' ').slice(0, 600) : '';
+  const hay = [host, url, title, desc, madeBy, lk.madeBy, ...nav, ...headings, textSample, domHints].filter(Boolean).join(' ').toLowerCase();
+  const navText = nav.join(' | ').toLowerCase();
+
+  const tags = new Set();
+  const hasPortfolioRole = /\b(portfolio|portfolios|visual artist|3d artist|digital artist|ai visual artist|creative director|art director|product designer|brand designer|ui designer|ux designer|web designer|motion designer|interaction designer|graphic designer|freelanc(e|er)?|independent designer|illustrator|photographer|filmmaker|architect|selected works?|featured works?|case stud(y|ies)|my work|curriculum vitae|resume)\b/.test(hay)
+    || /\b(work|projects|about|contact|info|bio|archive|reel|cv)\b/.test(navText) && (navText.match(/\b(work|works|projects|about|contact|info|bio|archive|reel|cv)\b/g) || []).length >= 2 && !/\b(pricing|cart|checkout|signup|sign up|docs|documentation)\b/.test(navText);
+  const hasStudio = /\b(studio|agency|collective|consultancy|design studio|creative studio|branding)\b/.test(hay);
+  const hasShowcase = /awwwards|godly|dribbble|behance|siteinspire|lapa\.ninja|land-book|mobbin|seesaw|onepagelove|abduzeedo|sitesee|recent\.design/.test(hay);
+  const hasType = /fonts\.google|fontsinuse|pangrampangram|fontshare|typeface|typography|foundry|redaction/.test(hay);
+  const hasDevTool = /github|vercel|stripe|linear|figma|tailwind|\b(developer|docs|documentation|api|sdk|cli)\b/.test(hay);
+  const hasEditorial = /\b(blog|journal|magazine|news|essay|editorial|medium|substack)\b/.test(hay);
+  const hasCommerce = /\b(shop|store|commerce|pricing|cart|checkout|buy now|product)\b/.test(hay);
+  const hasWebApp = /spotify|youtube|music|stream|mail|notion/.test(hay);
   const is3d = (lk.values && lk.values.motion === 'WebGL') || (Array.isArray(lk.techTags) && lk.techTags.includes('3d'));
-  if (is3d && (category === 'Web Reference' || category === 'Design Studio')) category = '3D & Interactive';
-  const styleName = (lk.style && lk.style.name) || (lk.dark ? 'Dark Minimal' : 'Light Editorial');
+
+  let category = 'Web Reference';
+  if (hasShowcase) category = 'Design Showcase';
+  else if (hasType) category = 'Typography & Type';
+  else if (hasDevTool) category = 'Product & Dev Tool';
+  else if (hasPortfolioRole && !hasStudio) category = 'Portfolio';
+  else if (hasStudio || /\b(design|creative)\b/.test(hay)) category = 'Design Studio';
+  else if (hasEditorial) category = 'Editorial';
+  else if (hasCommerce) category = 'Commerce & Product';
+  else if (hasWebApp) category = 'Web App';
+
+  if (is3d && (category === 'Web Reference' || category === 'Design Studio' || category === 'Portfolio')) category = '3D & Interactive';
+
+  if (hasPortfolioRole) { tags.add('portfolio'); tags.add('personal'); tags.add('creative'); }
+  if (hasStudio) { tags.add('studio'); tags.add('agency'); tags.add('creative'); }
+  if (hasShowcase) { tags.add('showcase'); tags.add('inspiration'); tags.add('curated'); }
+  if (hasType) { tags.add('typography'); tags.add('font'); tags.add('typeface'); }
+  if (hasDevTool) { tags.add('devtools'); tags.add('product'); tags.add('tool'); }
+  if (hasEditorial) { tags.add('editorial'); tags.add('blog'); }
+  if (hasCommerce) { tags.add('ecommerce'); tags.add('product'); tags.add('shop'); }
+  if (hasWebApp) { tags.add('webapp'); tags.add('app'); }
+  if (is3d) { tags.add('3d'); tags.add('webgl'); tags.add('interactive'); }
+  else if (lk.values && lk.values.motion === 'Canvas') { tags.add('canvas'); tags.add('interactive'); }
+  else if (lk.values && lk.values.motion && lk.values.motion !== 'Still') { tags.add('motion'); tags.add('animated'); }
+
+  if (lk.dark === true) { tags.add('dark'); tags.add('black'); }
+  else if (lk.dark === false) { tags.add('light'); tags.add('white'); }
+
+  const styleName = (lk.style && lk.style.name) || (lk.dark === true ? 'Dark Minimal' : lk.dark === false ? 'Light Editorial' : 'Modern Web');
+  String(styleName).toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2 || w === '3d').forEach(w => tags.add(w));
+  if (lk.style && Array.isArray(lk.style.tags)) {
+    lk.style.tags.forEach(tg => String(tg || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2).forEach(w => tags.add(w)));
+  }
+  if (/\bminimal/.test(styleName.toLowerCase())) tags.add('minimal');
+  if (/\beditorial/.test(styleName.toLowerCase())) tags.add('editorial');
+
+  for (const roleWord of ['artist', 'director', 'creative', 'designer', 'minimal', 'saas', 'ai']) {
+    if (new RegExp('\\b' + roleWord + '\\b').test(hay)) tags.add(roleWord);
+  }
+
   const face = (lk.faces && lk.faces[0] && lk.faces[0].family) || 'sans-serif';
   const acc = (lk.colours || []).find(c => c.role === 'Accent');
   const bg = (lk.colours && lk.colours[0] && lk.colours[0].hex) || (lk.dark ? '#0B0B0B' : '#FFFFFF');
@@ -706,7 +753,7 @@ function classifyWebsite({ url = '', host = '', title = '', description = '', lo
     ? lk.style.reason
     : `${category} with a ${styleName.toLowerCase()} visual language on ${bg} surfaces, led by ${face} typography${acc ? ` and ${acc.hex} accents` : ''}.`;
 
-  return { category, styleName, aiSummary, madeBy: madeBy || lk.madeBy || '' };
+  return { category, styleName, aiSummary, madeBy: madeBy || lk.madeBy || '', tags: [...tags] };
 }
 
 module.exports = {

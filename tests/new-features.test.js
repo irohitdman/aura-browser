@@ -119,6 +119,38 @@ test('Library.remove stashes deleted item and Library.restore brings it back', (
     assert.ok(lib.deleteCollection(colB.id));
     assert.ok(!lib.get(face.id).collectionIds.includes(colB.id));
 
+    // Multi-tag portfolio classification + strict AND search + color/synonym matching
+    const darkPort = lib.add({
+      kind: 'website',
+      title: 'YZA Voku: AI Visual Artist and Creative Director',
+      url: 'https://yzavoku.com',
+      host: 'yzavoku.com',
+      look: { dark: true, values: { motion: 'WebGL' }, techTags: ['3d', 'webgl', 'interactive'], colours: [{ hex: '#08080A', role: 'Background' }] }
+    });
+    const lightPort = lib.add({
+      kind: 'website',
+      title: 'Jane Doe — Product Designer',
+      url: 'https://janedoe.design',
+      host: 'janedoe.design',
+      look: { dark: false, values: { motion: 'Still' }, signals: { navLabels: ['Work', 'About', 'Contact'], headings: ['Selected Works'], textSample: 'Independent digital designer' }, colours: [{ hex: '#FFFFFF', role: 'Background' }] }
+    });
+    const nonPortDark = lib.add({
+      kind: 'image',
+      title: 'Image — youtube.com',
+      url: 'https://youtube.com',
+      host: 'youtube.com',
+      look: { dark: true, colours: [{ hex: '#101010', role: 'Background' }] }
+    });
+    assert.equal(darkPort.website.category, '3D & Interactive');
+    assert.ok(darkPort.tags.includes('portfolio'));
+    assert.ok(lightPort.tags.includes('portfolio'));
+    const portIds = lib.search('portfolio', 'all').map(x => x.id);
+    assert.ok(portIds.includes(darkPort.id) && portIds.includes(lightPort.id) && !portIds.includes(nonPortDark.id));
+    assert.deepEqual(lib.search('dark portfolio', 'all').map(x => x.id), [darkPort.id]);
+    assert.deepEqual(lib.search('white portfolio', 'all').map(x => x.id), [lightPort.id]);
+    assert.equal(lib.search('3d interaction', 'all').some(x => x.id === darkPort.id), true);
+    assert.ok(!lib.search('dark portfolio', 'all').some(x => x.id === nonPortDark.id));
+
     // Clean up pending trash timer
     if (lib.trash && lib.trash.get(rec.id)) clearTimeout(lib.trash.get(rec.id).timer);
   } finally {
