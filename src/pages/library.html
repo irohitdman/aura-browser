@@ -7,12 +7,25 @@
 <style>
 html, body { height: 100%; overflow: hidden; }
 .lib { height: 100%; display: grid; grid-template-columns: 210px minmax(0, 1fr) auto; }
-.lib nav { padding: 20px 12px; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--line); overflow: auto; }
-.lib nav .h { padding: 16px 10px 6px; }
-.k { display: flex; justify-content: space-between; align-items: center; height: 32px; padding: 0 10px; border-radius: 9px; width: 100%; }
+.lib nav { padding: 20px 12px; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--line); overflow: auto; scrollbar-width: none; }
+.lib nav::-webkit-scrollbar { display: none; }
+.lib nav .h { padding: 16px 10px 6px; display: flex; align-items: center; justify-content: space-between; }
+.nav-add { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; color: var(--mute); }
+.nav-add:hover { background: var(--key); color: var(--ink); }
+.nav-col-in { margin: 2px 4px 6px; height: 30px; border-radius: 8px; background: var(--well); border: 1px solid var(--accent); padding: 0 9px; color: var(--ink); font: inherit; font-size: 12px; outline: none; width: calc(100% - 8px); }
+.k { display: flex; justify-content: space-between; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 9px; width: 100%; }
 .k:hover { background: var(--keyhov); }
-.k span { color: var(--mute); font-size: 12px; font-family: var(--mono); }
+.k span { color: var(--mute); font-size: 12px; font-family: var(--mono); flex: none; }
 .k.on { background: var(--key); }
+.col-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--plate); border: 1px solid var(--line); flex: none; }
+.col-bar input { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; background: none; border: 1px solid transparent; border-radius: 7px; padding: 3px 6px; margin: -3px -6px; color: var(--ink); outline: none; }
+.col-bar input:hover, .col-bar input:focus { border-color: var(--line); background: var(--well); }
+.col-bar small { font: 500 11.5px var(--mono); color: var(--mute); flex: none; }
+.card .col-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.card .col-pill { height: 18px; padding: 0 6px; border-radius: 999px; background: var(--key); border: 1px solid var(--line); color: var(--alu); font-size: 10px; font-weight: 500; display: inline-flex; align-items: center; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tags .col-chip { cursor: pointer; transition: background-color .14s ease, border-color .14s ease, color .14s ease; }
+.tags .col-chip:hover { border-color: var(--alu); color: var(--ink); }
+.tags .col-chip.on { background: var(--key); border-color: var(--accent); color: var(--ink); font-weight: 500; }
 main { padding: 20px 22px; overflow: auto; display: flex; flex-direction: column; gap: 14px; scrollbar-width: none; }
 main::-webkit-scrollbar { display: none; }
 .q { height: 48px; flex: none; }
@@ -129,6 +142,7 @@ textarea:focus { border-color: var(--accent); }
   <nav id="nav"></nav>
   <main>
     <label class="q"><span class="ic" id="qic"></span><input id="q" placeholder="Try: website, editorial, blue accent, Redaction, Geist" autocomplete="off" spellcheck="false" autofocus><kbd>Describe it, any words</kbd></label>
+    <div id="colBarWrap"></div>
     <div class="chips" id="chips"></div>
     <div class="grid" id="grid"></div>
   </main>

@@ -1082,14 +1082,19 @@ class Browser {
           const rec = this.library.add(Object.assign(base, { kind: 'area', fullPage: true }), image);
           this.flashSaved(rec);
         } else {
-          this.flash({ icon: 'area', title: 'Drag over the page', text: 'Esc to stop' }, 0);
+          this.unflash();
           wc.focus();
           const rect = await wc.executeJavaScript(PICK_AREA, true);
-          this.unflash();
           if (!rect) return;
           await new Promise(r => setTimeout(r, 60));
-          const image = await wc.capturePage({ x: Math.round(rect.x), y: Math.round(rect.y), width: Math.round(rect.width), height: Math.round(rect.height) });
-          const rec = this.library.add(Object.assign(base, { kind: 'area', rect }), image);
+          const capRect = {
+            x: Math.max(0, Math.round(rect.x)),
+            y: Math.max(0, Math.round(rect.y)),
+            width: Math.max(8, Math.round(rect.width)),
+            height: Math.max(8, Math.round(rect.height))
+          };
+          const image = await wc.capturePage(capRect);
+          const rec = this.library.add(Object.assign(base, { kind: 'area', rect: capRect }), image);
           this.flashSaved(rec);
         }
       } else if (kind === 'image') {
@@ -1160,6 +1165,24 @@ class Browser {
     this.broadcastInternal('library');
   }
 
+  _toastCollectionsMeta(saveIds, saveKind) {
+    const ids = (Array.isArray(saveIds) ? saveIds : [saveIds]).filter(Boolean);
+    const saves = ids.map(id => this.library.get(id)).filter(Boolean);
+    const assigned = new Set();
+    if (saves.length) {
+      const sets = saves.map(s => new Set(s.collectionIds || []));
+      for (const cid of sets[0]) {
+        if (sets.every(st => st.has(cid))) assigned.add(cid);
+      }
+    }
+    return {
+      saveIds: ids,
+      saveKind: saveKind || (saves[0] && saves[0].kind) || '',
+      collections: this.library.collections(),
+      assignedCollectionIds: [...assigned]
+    };
+  }
+
   flashSaved(rec, extra) {
     const what = { website: 'Website saved', illustration: 'Illustration saved', image: 'Image saved', page: 'Page saved', look: 'This look saved', area: 'Area saved', type: 'Typeface saved', colour: 'Color saved' }[rec.kind] || 'Saved';
     const look = rec.look || {};
@@ -1175,7 +1198,13 @@ class Browser {
     if (look.values && look.values.motion && look.values.motion !== 'Still') bits.push(look.values.motion);
     bits.push(rec.host);
     const words = bits.filter(Boolean).join(', ');
-    this.flash({ icon: 'check', title: what, text: extra || words, actions: [['Library', 'open:aura://library/'], ['Undo', 'undo-save:' + rec.id]], saved: true }, 7000);
+    this.flash(Object.assign({
+      icon: 'check',
+      title: what,
+      text: extra || words,
+      actions: [['Library', 'open:aura://library/#' + rec.id], ['Undo', 'undo-save:' + rec.id]],
+      saved: true
+    }, this._toastCollectionsMeta([rec.id], rec.kind)), 7000);
   }
   async pickTypeFromPage() {
     const t = this.currentTab();
@@ -1240,13 +1269,37 @@ class Browser {
     if (saved.length === 1) {
       this.flashSaved(saved[0]);
     } else if (saved.length > 1) {
-      this.flash({
+      const ids = saved.map(r => r.id);
+      this.flash(Object.assign({
         icon: 'check',
         title: `${saved.length} typefaces saved`,
         text: saved.map(r => r.title).join(', '),
-        actions: [['Library', 'open:aura://library/'], ['Undo', 'undo-save:' + saved.map(r => r.id).join(',')]],
+        actions: [['Library', 'open:aura://library/#' + ids[0]], ['Undo', 'undo-save:' + ids.join(',')]],
         saved: true
-      }, 7000);
+      }, this._toastCollectionsMeta(ids, 'type')), 7000);
+    }
+  }
+
+  refreshToastCollections() {
+    if (!this.rt.flash || !Array.isArray(this.rt.flash.saveIds) || !this.rt.flash.saveIds.length) return null;
+    Object.assign(this.rt.flash, this._toastCollectionsMeta(this.rt.flash.saveIds, this.rt.flash.saveKind));
+    this.syncToast();
+    return this.rt.flash;
+  }
+
+  setToastDrawerOpen(open) {
+    this.rt.toastDrawerOpen = !!open;
+    clearTimeout(this.flashTimer);
+    if (!open && this.rt.flash) {
+      this.flashTimer = setTimeout(() => {
+        if (!this.rt.toastDrawerOpen) { this.rt.flash = null; this.syncToast(); this.push(); }
+      }, 4500);
+      const t = this.currentTab();
+      if (t && !this.rt.overlay && !t.view.webContents.isDestroyed()) t.view.webContents.focus();
+    }
+    this.syncToast();
+    if (open && this.toastView && !this.toastView.webContents.isDestroyed()) {
+      this.toastView.webContents.focus();
     }
   }
 
@@ -1260,9 +1313,10 @@ class Browser {
       return;
     }
     const [W, H] = this.win.getContentSize();
-    const tw = Math.min(580, Math.max(320, W - 32));
+    const tw = Math.min(620, Math.max(360, W - 32));
+    const th = this.rt.toastDrawerOpen ? Math.min(316, Math.max(120, H - 24)) : 84;
     const tx = Math.round((W - tw) / 2);
-    const ty = Math.max(12, H - 84);
+    const ty = Math.max(12, H - th);
     if (!this.toastView || this.toastView.webContents.isDestroyed()) {
       this.toastView = new WebContentsView({
         webPreferences: {
@@ -1283,18 +1337,19 @@ class Browser {
     }
     try {
       this.win.contentView.addChildView(this.toastView);
-      this.toastView.setBounds({ x: tx, y: ty, width: tw, height: 84 });
+      this.toastView.setBounds({ x: tx, y: ty, width: tw, height: th });
     } catch (_) {}
   }
 
   flash(f, ms) {
     clearTimeout(this.flashTimer);
+    this.rt.toastDrawerOpen = false;
     this.rt.flash = Object.assign({ at: Date.now() }, f);
-    if (ms) this.flashTimer = setTimeout(() => { this.rt.flash = null; this.syncToast(); this.push(); }, ms);
+    if (ms) this.flashTimer = setTimeout(() => { if (!this.rt.toastDrawerOpen) { this.rt.flash = null; this.syncToast(); this.push(); } }, ms);
     this.syncToast();
     this.push();
   }
-  unflash() { clearTimeout(this.flashTimer); this.rt.flash = null; this.syncToast(); this.push(); }
+  unflash() { clearTimeout(this.flashTimer); this.rt.toastDrawerOpen = false; this.rt.flash = null; this.syncToast(); this.push(); }
 
   // ---------- menus ----------
   tabMenu(id) {
@@ -1542,7 +1597,9 @@ class Browser {
     // Open tabs in this Space
     const tabs = this.orderedItems().filter(it => !low || (it.title || '').toLowerCase().includes(low) || (it.url || '').toLowerCase().includes(low)).slice(0, s ? 5 : 6);
     tabs.forEach(it => out.push({ group: 'Tabs', kind: 'tab', id: it.id, title: it.title || it.url, sub: (it.url || '').replace(/^https?:\/\/(www\.)?/, '').slice(0, 70), fav: it.fav }));
-    // Saves, described in words
+    // Saves, described in words (and matching collections)
+    const cols = s ? this.library.collections().filter(c => c.name.toLowerCase().includes(low)).slice(0, 2) : [];
+    cols.forEach(c => out.push({ group: 'Saves', kind: 'save', id: 'col:' + c.id, title: c.name, sub: `Collection · ${c.count || 0} ${c.count === 1 ? 'item' : 'items'}` }));
     const saves = s ? this.library.search(s).slice(0, 5) : this.library.all().slice(0, 3);
     saves.forEach(x => out.push({ group: 'Saves', kind: 'save', id: x.id, title: x.title, sub: (KINDS[x.kind] || x.kind).replace(/s$/, '') + ' from ' + (x.host || '') + ', ' + ago(x.created), thumb: x.hasShot ? `aura://library/shot/${x.id}/thumb.jpg` : null, colour: x.colour }));
     if (s) this.history.suggest(s, 5).forEach(h => { if (!out.some(o => o.url === h.url)) out.push({ group: 'History', kind: 'url', title: h.title || h.url, sub: h.url.replace(/^https?:\/\/(www\.)?/, '').slice(0, 70), url: h.url }); });

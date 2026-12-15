@@ -74,7 +74,20 @@ function normalizeUserTags(list) {
   return out.slice(0, 24);
 }
 
-function tagsFor(save) {
+function normalizeCollectionIds(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  const seen = new Set();
+  for (const raw of list) {
+    const id = String(raw || '').trim();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    out.push(id);
+  }
+  return out.slice(0, 24);
+}
+
+function tagsFor(save, collectionMap) {
   const t = new Set();
   t.add(save.kind); t.add(KINDS[save.kind] ? KINDS[save.kind].toLowerCase() : save.kind);
   if (save.host) save.host.split('.').forEach(p => p.length > 2 && t.add(p.toLowerCase()));
@@ -137,6 +150,10 @@ function tagsFor(save) {
     addWords(t, tg);
   });
   if (save.spaceName) t.add(save.spaceName.toLowerCase());
+  (save.collectionIds || []).forEach(cid => {
+    const cname = collectionMap && collectionMap.get(cid);
+    if (cname) addWords(t, cname);
+  });
   return [...t];
 }
 
@@ -164,7 +181,7 @@ function autoTagsFor(save) {
   return out.slice(0, 8);
 }
 
-function enrichSave(save) {
+function enrichSave(save, collectionMap) {
   if (!save) return save;
   if (save.kind === 'look') save.kind = 'website';
   if (save.kind === 'page') { save.kind = 'area'; save.fullPage = true; }
@@ -212,8 +229,12 @@ function enrichSave(save) {
     save.aiTags = [...new Set(raw.filter(Boolean))].slice(0, 6);
   }
   save.userTags = normalizeUserTags(save.userTags);
+  save.collectionIds = normalizeCollectionIds(save.collectionIds);
+  if (collectionMap) {
+    save.collectionIds = save.collectionIds.filter(id => collectionMap.has(id));
+  }
   save.autoTags = autoTagsFor(save);
-  save.tags = tagsFor(save);
+  save.tags = tagsFor(save, collectionMap);
   return save;
 }
 
@@ -222,17 +243,101 @@ class Library {
     this.root = path.join(dir(), 'library');
     fs.mkdirSync(this.root, { recursive: true });
     this.index = new JsonStore('library', { saves: [], boards: [] });
+    if (!Array.isArray(this.index.data.boards)) this.index.data.boards = [];
     this.trash = new Map();
   }
-  all() { return this.index.data.saves.map(enrichSave); }
-  get(id) { const hit = this.index.data.saves.find(s => s.id === id); return hit ? enrichSave(hit) : undefined; }
+  _collectionMap() {
+    const map = new Map();
+    for (const b of (this.index.data.boards || [])) {
+      if (b && b.id && b.name) map.set(b.id, b.name);
+    }
+    return map;
+  }
+  all() { const cm = this._collectionMap(); return this.index.data.saves.map(s => enrichSave(s, cm)); }
+  get(id) { const hit = this.index.data.saves.find(s => s.id === id); return hit ? enrichSave(hit, this._collectionMap()) : undefined; }
   file(id, name) { return path.join(this.root, id, name); }
+
+  collections() {
+    const boards = Array.isArray(this.index.data.boards) ? this.index.data.boards : [];
+    const counts = new Map();
+    for (const s of this.all()) {
+      for (const cid of (s.collectionIds || [])) counts.set(cid, (counts.get(cid) || 0) + 1);
+    }
+    return boards.map(b => ({
+      id: b.id,
+      name: b.name,
+      kind: b.kind || '',
+      created: b.created || 0,
+      count: counts.get(b.id) || 0
+    }));
+  }
+
+  createCollection(name, kind = '') {
+    const clean = String(name || '').trim().replace(/\s+/g, ' ').slice(0, 48);
+    if (!clean) return null;
+    if (!Array.isArray(this.index.data.boards)) this.index.data.boards = [];
+    const existing = this.index.data.boards.find(b => b.name.toLowerCase() === clean.toLowerCase());
+    if (existing) {
+      if (!existing.kind && kind && KINDS[kind]) {
+        existing.kind = kind;
+        this.index.save();
+      }
+      return this.collections().find(c => c.id === existing.id);
+    }
+    const board = { id: uid('c'), name: clean, kind: KINDS[kind] ? kind : '', created: Date.now() };
+    this.index.data.boards.unshift(board);
+    this.index.save();
+    return Object.assign({}, board, { count: 0 });
+  }
+
+  renameCollection(id, name) {
+    const clean = String(name || '').trim().replace(/\s+/g, ' ').slice(0, 48);
+    const board = (this.index.data.boards || []).find(b => b.id === id);
+    if (!board || !clean) return null;
+    board.name = clean;
+    this.all();
+    this.index.save();
+    return this.collections().find(c => c.id === id);
+  }
+
+  deleteCollection(id) {
+    const boards = this.index.data.boards || [];
+    const next = boards.filter(b => b.id !== id);
+    if (next.length === boards.length) return false;
+    this.index.data.boards = next;
+    for (const s of this.index.data.saves) {
+      if (Array.isArray(s.collectionIds)) s.collectionIds = s.collectionIds.filter(cid => cid !== id);
+    }
+    this.all();
+    this.index.save();
+    return true;
+  }
+
+  toggleCollection(saveIds, collectionId, forceOn) {
+    const cm = this._collectionMap();
+    if (!cm.has(collectionId)) return null;
+    const ids = Array.isArray(saveIds) ? saveIds : [saveIds];
+    const items = ids.map(id => this.index.data.saves.find(s => s.id === id)).filter(Boolean);
+    if (!items.length) return null;
+    const allHave = items.every(s => Array.isArray(s.collectionIds) && s.collectionIds.includes(collectionId));
+    const add = forceOn !== undefined ? !!forceOn : !allHave;
+    for (const s of items) {
+      const cur = normalizeCollectionIds(s.collectionIds);
+      s.collectionIds = add
+        ? [...new Set([...cur, collectionId])]
+        : cur.filter(cid => cid !== collectionId);
+      enrichSave(s, cm);
+    }
+    this.index.save();
+    return { collections: this.collections(), added: add, saves: items };
+  }
 
   add(save, image) {
     const id = uid('s');
     const folder = path.join(this.root, id);
     fs.mkdirSync(folder, { recursive: true });
-    const rec = enrichSave(Object.assign({ id, created: Date.now() }, save));
+    const cm = this._collectionMap();
+    const rec = enrichSave(Object.assign({ id, created: Date.now() }, save), cm);
     if (rec.illustration && rec.illustration.svgMarkup) {
       try { fs.writeFileSync(path.join(folder, 'art.svg'), rec.illustration.svgMarkup, 'utf8'); } catch (_) {}
     }
@@ -245,7 +350,7 @@ class Library {
       rec.hasShot = true;
       rec.size = size;
     }
-    rec.tags = tagsFor(rec);
+    rec.tags = tagsFor(rec, cm);
     this.index.data.saves.unshift(rec);
     this.index.save();
     return rec;
@@ -254,9 +359,10 @@ class Library {
   update(id, patch) {
     const s = this.index.data.saves.find(x => x.id === id);
     if (!s) return null;
+    const cm = this._collectionMap();
     Object.assign(s, patch);
-    enrichSave(s);
-    s.tags = tagsFor(s);
+    enrichSave(s, cm);
+    s.tags = tagsFor(s, cm);
     this.index.save();
     return s;
   }
@@ -288,8 +394,9 @@ class Library {
   }
 
   // "Describe it, any words": every word has to match something about the save.
-  search(q, kind, spaceId) {
+  search(q, kind, spaceId, collectionId) {
     let list = this.all();
+    if (collectionId) list = list.filter(s => Array.isArray(s.collectionIds) && s.collectionIds.includes(collectionId));
     if (kind && kind !== 'all') list = list.filter(s => s.kind === kind);
     if (spaceId) list = list.filter(s => s.spaceId === spaceId);
     const words = String(q || '').toLowerCase().split(/[^a-z0-9#]+/).filter(w => w && !['on', 'the', 'a', 'an', 'with', 'and', 'of', 'in', 'from', 'that', 'my'].includes(w));
@@ -310,10 +417,12 @@ class Library {
     return scored.sort((a, b) => b[0] - a[0] || b[1].created - a[1].created).map(x => x[1]);
   }
 
-  counts() {
-    const c = { all: this.all().length };
+  counts(collectionId) {
+    let list = this.all();
+    if (collectionId) list = list.filter(s => Array.isArray(s.collectionIds) && s.collectionIds.includes(collectionId));
+    const c = { all: list.length };
     for (const k of Object.keys(KINDS)) c[k] = 0;
-    for (const s of this.all()) c[s.kind] = (c[s.kind] || 0) + 1;
+    for (const s of list) c[s.kind] = (c[s.kind] || 0) + 1;
     return c;
   }
 

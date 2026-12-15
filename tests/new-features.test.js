@@ -98,6 +98,27 @@ test('Library.remove stashes deleted item and Library.restore brings it back', (
     assert.equal(updated.note, 'Great shader lighting');
     assert.deepEqual(updated.userTags, ['portfolio', 'hero']);
     assert.equal(lib.search('portfolio', 'website')[0].id, web3d.id);
+
+    // Cross-kind many-to-many collections
+    const face = lib.add({ kind: 'type', title: 'Supply', host: 'solea-dj.com', type: { family: 'Supply', stack: '"Supply", sans-serif' } });
+    const colA = lib.createCollection('Portfolio 2026', 'website');
+    const colB = lib.createCollection('Serif & Display');
+    assert.equal(lib.createCollection('portfolio 2026').id, colA.id);
+    lib.toggleCollection([web3d.id, face.id], colA.id, true);
+    lib.toggleCollection(face.id, colB.id, true);
+    assert.equal(lib.search('', 'all', '', colA.id).length, 2);
+    assert.equal(lib.search('', 'type', '', colA.id).length, 1);
+    assert.equal(lib.counts(colA.id).website, 1);
+    assert.equal(lib.counts(colA.id).type, 1);
+    assert.equal(lib.search('Portfolio 2026', 'all').length, 2);
+    lib.renameCollection(colA.id, 'Studio Pitch');
+    assert.equal(lib.collections().find(c => c.id === colA.id).name, 'Studio Pitch');
+    assert.equal(lib.search('Studio Pitch', 'all').length, 2);
+    lib.toggleCollection(face.id, colA.id, false);
+    assert.equal(lib.search('', 'all', '', colA.id).length, 1);
+    assert.ok(lib.deleteCollection(colB.id));
+    assert.ok(!lib.get(face.id).collectionIds.includes(colB.id));
+
     // Clean up pending trash timer
     if (lib.trash && lib.trash.get(rec.id)) clearTimeout(lib.trash.get(rec.id).timer);
   } finally {

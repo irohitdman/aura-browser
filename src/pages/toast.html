@@ -13,11 +13,51 @@
     color: #F2F2F2; user-select: none;
   }
   body {
-    display: flex; align-items: flex-end; justify-content: center;
-    padding: 12px 24px 16px;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px;
+    padding: 10px 24px 16px;
   }
+  .drawer {
+    width: min(360px, 100%); max-height: 214px;
+    border-radius: 14px; padding: 10px;
+    background: rgba(20, 20, 22, 0.98);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    display: none; flex-direction: column; gap: 8px;
+  }
+  .drawer.on { display: flex; }
+  .d-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px; }
+  .d-hd b { font-size: 12px; font-weight: 600; color: #F2F2F2; }
+  .d-hd button { font-size: 11.5px; color: #9EB8D9; font-weight: 500; }
+  .d-list { display: flex; flex-direction: column; gap: 3px; overflow-y: auto; max-height: 116px; scrollbar-width: none; }
+  .d-list::-webkit-scrollbar { display: none; }
+  .d-row {
+    width: 100%; height: 30px; padding: 0 9px; border-radius: 8px;
+    display: flex; align-items: center; gap: 8px; text-align: left;
+    color: #D4D4D8; font-size: 12px; transition: background-color .12s ease, color .12s ease;
+  }
+  .d-row:hover { background: rgba(255, 255, 255, 0.08); color: #FFFFFF; }
+  .d-row.on { background: rgba(158, 184, 217, 0.16); color: #FFFFFF; font-weight: 500; }
+  .d-chk {
+    width: 14px; height: 14px; border-radius: 4px; flex: none;
+    border: 1px solid rgba(255, 255, 255, 0.24); display: grid; place-items: center; color: #0B0B0B;
+  }
+  .d-row.on .d-chk { background: #9EB8D9; border-color: #9EB8D9; }
+  .d-cnt { margin-left: auto; font-size: 10.5px; color: #8A8A8E; font-variant-numeric: tabular-nums; }
+  .d-empty { font-size: 11.5px; color: #8A8A8E; padding: 6px 4px; }
+  .d-form { display: flex; gap: 6px; padding-top: 4px; border-top: 1px solid rgba(255, 255, 255, 0.10); }
+  .d-form input {
+    flex: 1; min-width: 0; height: 28px; padding: 0 9px; border-radius: 7px;
+    border: 1px solid rgba(255, 255, 255, 0.14); background: #0E0E10;
+    color: #F2F2F2; font: inherit; font-size: 12px; outline: none;
+  }
+  .d-form input:focus { border-color: #9EB8D9; }
+  .d-form button {
+    height: 28px; padding: 0 10px; border-radius: 7px;
+    background: #9EB8D9; color: #0B0B0B; font-size: 11.5px; font-weight: 600;
+  }
+  .d-form button:hover { background: #B3C9E5; color: #0B0B0B; }
   .pill {
-    max-width: 100%; height: 44px; border-radius: 12px;
+    max-width: 100%; height: 44px; border-radius: 12px; flex: none;
     background: rgba(20, 20, 22, 0.96);
     border: 1px solid rgba(255, 255, 255, 0.22);
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
@@ -33,7 +73,7 @@
   .dot.ok { background: rgba(110, 231, 183, 0.16); color: #6EE7B7; }
   .dot svg { width: 12px; height: 12px; display: block; }
   b { font-weight: 600; color: #F2F2F2; white-space: nowrap; }
-  span.txt { color: #9A9A9A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+  span.txt { color: #9A9A9A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
   .sep { width: 1px; height: 14px; background: #232323; flex: none; }
   .acts { display: inline-flex; align-items: center; gap: 10px; flex: none; }
   button {
@@ -43,9 +83,20 @@
   button:hover { color: #F2F2F2; }
   button.pri { color: #9EB8D9; font-weight: 500; }
   button.pri:hover { color: #B8CEE8; }
+  button.col-btn {
+    height: 24px; padding: 0 9px; border-radius: 999px;
+    background: rgba(158, 184, 217, 0.14); border: 1px solid rgba(158, 184, 217, 0.28);
+    color: #DCE8F7; font-size: 11.5px; font-weight: 500;
+  }
+  button.col-btn:hover, button.col-btn.on { background: rgba(158, 184, 217, 0.24); border-color: rgba(158, 184, 217, 0.5); color: #FFFFFF; }
 </style>
 </head>
 <body>
+  <div class="drawer" id="drawer">
+    <div class="d-hd"><b id="dTitle">Add to Collection</b><button type="button" id="dDone">Done</button></div>
+    <div class="d-list" id="dList"></div>
+    <form class="d-form" id="dForm"><input id="dIn" placeholder="New collection name…" maxlength="48" autocomplete="off" spellcheck="false"><button type="submit">Add</button></form>
+  </div>
   <div class="pill">
     <span class="dot" id="dot"></span>
     <b id="title">Saved</b>
@@ -57,9 +108,58 @@
     const CHECK_SVG = '<svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     const TYPE_SVG = '<svg viewBox="0 0 24 24" fill="none"><path d="M4 7V4h16v3M9 20h6M12 4v16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     const INFO_SVG = '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 10v6M12 7h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    const KIND_LABELS = { website: 'Website', illustration: 'Illustration', image: 'Image', type: 'Typeface', colour: 'Color', area: 'Area' };
+
+    let curToast = null;
+    let drawerOpen = false;
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function setDrawer(open) {
+      drawerOpen = !!open;
+      document.getElementById('drawer').classList.toggle('on', drawerOpen);
+      const colBtn = document.getElementById('colToggleBtn');
+      if (colBtn) colBtn.classList.toggle('on', drawerOpen);
+      if (window.auraToast && window.auraToast.setOpen) window.auraToast.setOpen(drawerOpen);
+      if (drawerOpen) {
+        const inp = document.getElementById('dIn');
+        if (inp) setTimeout(() => inp.focus(), 20);
+      }
+    }
+
+    function renderDrawer() {
+      if (!curToast || !Array.isArray(curToast.saveIds) || !curToast.saveIds.length) return;
+      const kindLabel = KIND_LABELS[curToast.saveKind] || 'Save';
+      document.getElementById('dTitle').textContent = `Add ${kindLabel} to Collection`;
+      document.getElementById('dIn').placeholder = `New ${kindLabel.toLowerCase()} collection…`;
+      const assigned = new Set(curToast.assignedCollectionIds || []);
+      const cols = [...(curToast.collections || [])].sort((a, b) => {
+        const aa = assigned.has(a.id) ? 0 : (a.kind === curToast.saveKind ? 1 : 2);
+        const bb = assigned.has(b.id) ? 0 : (b.kind === curToast.saveKind ? 1 : 2);
+        return aa - bb || (b.created || 0) - (a.created || 0);
+      });
+      const listEl = document.getElementById('dList');
+      if (!cols.length) {
+        listEl.innerHTML = `<div class="d-empty">No collections yet. Create your first ${esc(kindLabel.toLowerCase())} collection below.</div>`;
+        return;
+      }
+      listEl.innerHTML = cols.map(c => {
+        const on = assigned.has(c.id);
+        return `<button type="button" class="d-row ${on ? 'on' : ''}" data-col="${esc(c.id)}">
+          <span class="d-chk">${on ? CHECK_SVG : ''}</span>
+          <span>${esc(c.name)}</span>
+          <span class="d-cnt">${c.count || 0}</span>
+        </button>`;
+      }).join('');
+    }
 
     function renderToast(t) {
       if (!t) return;
+      const sameSave = curToast && JSON.stringify(curToast.saveIds) === JSON.stringify(t.saveIds);
+      curToast = t;
+      if (!sameSave && drawerOpen) setDrawer(false);
       const dot = document.getElementById('dot');
       dot.className = 'dot' + (t.saved ? ' ok' : '');
       dot.innerHTML = t.saved ? CHECK_SVG : (t.icon === 'type' ? TYPE_SVG : INFO_SVG);
@@ -68,22 +168,64 @@
       txtEl.textContent = t.text || '';
       txtEl.style.display = t.text ? 'inline' : 'none';
       const acts = Array.isArray(t.actions) ? t.actions : [];
+      const hasCol = Array.isArray(t.saveIds) && t.saveIds.length > 0;
       const sep = document.getElementById('sep');
       const actsEl = document.getElementById('acts');
       actsEl.innerHTML = '';
-      if (acts.length) {
+      if (hasCol || acts.length) {
         sep.style.display = 'block';
+        if (hasCol) {
+          const assigned = t.assignedCollectionIds || [];
+          const colNames = (t.collections || []).filter(c => assigned.includes(c.id)).map(c => c.name);
+          const colBtn = document.createElement('button');
+          colBtn.id = 'colToggleBtn';
+          colBtn.className = 'col-btn' + (drawerOpen ? ' on' : '');
+          colBtn.textContent = colNames.length === 1 ? `In: ${colNames[0]}` : (colNames.length > 1 ? `In ${colNames.length} collections` : '+ Collection');
+          colBtn.onclick = () => {
+            renderDrawer();
+            setDrawer(!drawerOpen);
+          };
+          actsEl.appendChild(colBtn);
+        }
         acts.forEach(([label, action], idx) => {
           const btn = document.createElement('button');
           btn.textContent = label;
           if (idx === 0) btn.className = 'pri';
-          btn.onclick = () => window.auraToast && window.auraToast.act(action);
+          btn.onclick = () => {
+            if (drawerOpen) setDrawer(false);
+            if (window.auraToast) window.auraToast.act(action);
+          };
           actsEl.appendChild(btn);
         });
       } else {
         sep.style.display = 'none';
       }
+      if (drawerOpen) renderDrawer();
     }
+
+    document.getElementById('dDone').onclick = () => setDrawer(false);
+    document.getElementById('dList').onclick = async (e) => {
+      const row = e.target.closest('[data-col]');
+      if (!row || !curToast || !window.auraToast) return;
+      const updated = await window.auraToast.toggleCollection(curToast.saveIds, row.dataset.col);
+      if (updated) renderToast(updated);
+    };
+    document.getElementById('dForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('dIn');
+      const name = (inp.value || '').trim();
+      if (!name || !curToast || !window.auraToast) return;
+      inp.value = '';
+      const updated = await window.auraToast.createCollection(name, curToast.saveIds, curToast.saveKind);
+      if (updated) renderToast(updated);
+    };
+    document.addEventListener('click', (e) => {
+      if (drawerOpen && !e.target.closest('.drawer, .col-btn')) setDrawer(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && drawerOpen) setDrawer(false);
+    });
+
     window.setToast = renderToast;
     if (window.auraToast) window.auraToast.onToast(renderToast);
   </script>

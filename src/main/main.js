@@ -321,14 +321,40 @@ async function verifyMacUser(reason = 'reveal saved password') {
 function wireIpc() {
   const fromInternal = (e) => { try { return new URL(e.senderFrame.url).protocol === 'aura:'; } catch (_) { return false; } };
 
-  ipcMain.handle('toast-act', (e, action) => {
+  const findToastWin = (e) => {
     for (const w of windows) {
-      if (w.toastView && !w.toastView.webContents.isDestroyed() && e.sender === w.toastView.webContents) {
-        B = w;
-        return runAction(action);
-      }
+      if (w.toastView && !w.toastView.webContents.isDestroyed() && e.sender === w.toastView.webContents) return w;
     }
     return null;
+  };
+  ipcMain.handle('toast-act', (e, action) => {
+    const w = findToastWin(e);
+    if (!w) return null;
+    B = w;
+    return runAction(action);
+  });
+  ipcMain.handle('toast-col-open', (e, open) => {
+    const w = findToastWin(e);
+    if (!w) return null;
+    w.setToastDrawerOpen(!!open);
+    return true;
+  });
+  ipcMain.handle('toast-col-toggle', (e, a = {}) => {
+    const w = findToastWin(e);
+    if (!w || !a.collectionId) return null;
+    const res = w.library.toggleCollection(a.saveIds, a.collectionId);
+    if (!res) return null;
+    for (const win of windows) win.broadcastInternal('library');
+    return w.refreshToastCollections();
+  });
+  ipcMain.handle('toast-col-create', (e, a = {}) => {
+    const w = findToastWin(e);
+    if (!w) return null;
+    const col = w.library.createCollection(a.name, a.saveKind || '');
+    if (!col) return null;
+    if (a.saveIds) w.library.toggleCollection(a.saveIds, col.id, true);
+    for (const win of windows) win.broadcastInternal('library');
+    return w.refreshToastCollections();
   });
   ipcMain.handle('pip', (e, action) => {
     for (const w of windows) {
@@ -461,8 +487,35 @@ function wireIpc() {
       case 'open': return a.newTab ? B.newTab({ url: toUrl(a.url, B.d.settings.search) }) : (() => { const t = [...B.tabs.values()].find(x => x.view.webContents === e.sender); if (t) { const l = B.locate(t.id); if (l) l.item.url = a.url; e.sender.loadURL(toUrl(a.url, B.d.settings.search)); } })();
       case 'command': return shellCmd('cmd');
       case 'lib:list': {
-        const list = B.library.search(a.q, a.kind, a.space);
-        return { saves: list, counts: B.library.counts(), spaces: B.d.spaces };
+        const list = B.library.search(a.q, a.kind, a.space, a.collectionId);
+        return { saves: list, counts: B.library.counts(a.collectionId), spaces: B.d.spaces, collections: B.library.collections() };
+      }
+      case 'lib:collections': return B.library.collections();
+      case 'lib:col-create': {
+        const col = B.library.createCollection(a.name, a.kind || '');
+        if (!col) return null;
+        if (a.saveIds) B.library.toggleCollection(a.saveIds, col.id, true);
+        B.broadcastInternal('library');
+        B.refreshToastCollections();
+        return { collection: col, collections: B.library.collections() };
+      }
+      case 'lib:col-rename': {
+        const col = B.library.renameCollection(a.id, a.name);
+        B.broadcastInternal('library');
+        B.refreshToastCollections();
+        return { collection: col, collections: B.library.collections() };
+      }
+      case 'lib:col-delete': {
+        const ok = B.library.deleteCollection(a.id);
+        B.broadcastInternal('library');
+        B.refreshToastCollections();
+        return { ok, collections: B.library.collections() };
+      }
+      case 'lib:col-toggle': {
+        const res = B.library.toggleCollection(a.saveIds, a.collectionId, a.forceOn);
+        B.broadcastInternal('library');
+        B.refreshToastCollections();
+        return res;
       }
       case 'lib:get': return B.library.get(a.id);
       case 'lib:remove': { const r = B.library.remove(a.id); B.broadcastInternal('library'); B.broadcastInternal('daily'); B.push(); return r; }

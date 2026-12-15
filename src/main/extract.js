@@ -340,26 +340,63 @@ const PICK_TYPE = `new Promise((resolve) => {
 
 // Drag over part of the page. Resolves with the rectangle in CSS pixels.
 const PICK_AREA = `new Promise((resolve) => {
+  const host = document.body || document.documentElement;
   const veil = document.createElement('div');
-  veil.style.cssText = 'position:fixed;inset:0;z-index:2147483646;cursor:crosshair;background:rgba(0,0,0,.18)';
+  veil.style.cssText = 'position:fixed;inset:0;z-index:2147483646;cursor:crosshair;background:rgba(0,0,0,.18);user-select:none;-webkit-user-select:none;touch-action:none;pointer-events:auto';
   const sel = document.createElement('div');
-  sel.style.cssText = 'position:fixed;z-index:2147483647;pointer-events:none;border:1.5px solid #9EB8D9;background:rgba(158,184,217,.12);display:none;border-radius:3px';
+  sel.style.cssText = 'position:fixed;z-index:2147483647;pointer-events:none;border:1.5px solid #9EB8D9;background:rgba(158,184,217,.14);display:none;border-radius:3px;box-sizing:border-box';
   const hint = document.createElement('div');
   hint.textContent = 'Drag over the part you want to keep. Esc to stop';
-  hint.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:2147483647;pointer-events:none;background:#161616;color:#F2F2F2;font:500 12.5px -apple-system,system-ui,sans-serif;padding:8px 12px;border-radius:999px;border:1px solid #2A2A2A';
-  document.documentElement.append(veil, sel, hint);
-  let x0 = 0, y0 = 0, on = false;
-  const end = (v) => { veil.remove(); sel.remove(); hint.remove(); removeEventListener('keydown', key, true); resolve(v); };
-  const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); end(null); } };
-  veil.addEventListener('mousedown', (e) => { on = true; x0 = e.clientX; y0 = e.clientY; sel.style.display = 'block'; });
-  veil.addEventListener('mousemove', (e) => { if (!on) return; const x = Math.min(x0, e.clientX), y = Math.min(y0, e.clientY); Object.assign(sel.style, { left: x + 'px', top: y + 'px', width: Math.abs(e.clientX - x0) + 'px', height: Math.abs(e.clientY - y0) + 'px' }); });
-  veil.addEventListener('mouseup', (e) => {
-    const r = { x: Math.min(x0, e.clientX), y: Math.min(y0, e.clientY), width: Math.abs(e.clientX - x0), height: Math.abs(e.clientY - y0) };
-    if (r.width < 8 || r.height < 8) { on = false; sel.style.display = 'none'; return; }
+  hint.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:2147483647;pointer-events:none;background:#161616;color:#F2F2F2;font:500 12.5px -apple-system,system-ui,sans-serif;padding:8px 12px;border-radius:999px;border:1px solid #2A2A2A;box-shadow:0 8px 20px rgba(0,0,0,.45)';
+  host.append(veil, sel, hint);
+  let x0 = 0, y0 = 0, on = false, done = false;
+  const clampX = (x) => Math.max(0, Math.min(window.innerWidth, x));
+  const clampY = (y) => Math.max(0, Math.min(window.innerHeight, y));
+  const block = (e) => { e.preventDefault(); e.stopPropagation(); };
+  const onDown = (e) => {
+    if (done || e.button !== 0) return;
+    e.preventDefault(); e.stopPropagation();
+    try { window.getSelection() && window.getSelection().removeAllRanges(); } catch (_) {}
+    on = true;
+    x0 = clampX(e.clientX); y0 = clampY(e.clientY);
+    Object.assign(sel.style, { left: x0 + 'px', top: y0 + 'px', width: '0px', height: '0px', display: 'block' });
+  };
+  const onMove = (e) => {
+    if (done || !on) return;
+    e.preventDefault(); e.stopPropagation();
+    const cx = clampX(e.clientX), cy = clampY(e.clientY);
+    const x = Math.min(x0, cx), y = Math.min(y0, cy);
+    Object.assign(sel.style, { left: x + 'px', top: y + 'px', width: Math.abs(cx - x0) + 'px', height: Math.abs(cy - y0) + 'px' });
+  };
+  const onUp = (e) => {
+    if (done || !on) return;
+    e.preventDefault(); e.stopPropagation();
+    on = false;
+    const cx = clampX(e.clientX), cy = clampY(e.clientY);
+    const r = { x: Math.round(Math.min(x0, cx)), y: Math.round(Math.min(y0, cy)), width: Math.round(Math.abs(cx - x0)), height: Math.round(Math.abs(cy - y0)) };
+    if (r.width < 8 || r.height < 8) { sel.style.display = 'none'; return; }
+    done = true;
     veil.style.background = 'transparent'; sel.style.display = 'none'; hint.remove();
     requestAnimationFrame(() => requestAnimationFrame(() => end(r)));
-  });
-  addEventListener('keydown', key, true);
+  };
+  const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(null); } };
+  const end = (v) => {
+    done = true;
+    veil.remove(); sel.remove(); hint.remove();
+    window.removeEventListener('mousedown', onDown, true);
+    window.removeEventListener('mousemove', onMove, true);
+    window.removeEventListener('mouseup', onUp, true);
+    window.removeEventListener('dragstart', block, true);
+    window.removeEventListener('selectstart', block, true);
+    window.removeEventListener('keydown', key, true);
+    resolve(v);
+  };
+  window.addEventListener('mousedown', onDown, true);
+  window.addEventListener('mousemove', onMove, true);
+  window.addEventListener('mouseup', onUp, true);
+  window.addEventListener('dragstart', block, true);
+  window.addEventListener('selectstart', block, true);
+  window.addEventListener('keydown', key, true);
 })`;
 
 // Pick any visual illustration, SVG, canvas, or artwork on the page.

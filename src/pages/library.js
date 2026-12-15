@@ -1,6 +1,7 @@
 // Library: Websites, Illustrations, Looks, Pages, Typography, Colors, Areas & Images.
 /* global A, esc, icon, $, ago */
 const KINDS = [
+  ['all', 'All Saves'],
   ['website', 'Websites'],
   ['illustration', 'Illustrations'],
   ['image', 'Images'],
@@ -16,7 +17,14 @@ const KIND_ONE = {
   colour: 'Color',
   area: 'Area'
 };
-let kind = 'website', space = '', sel = location.hash.slice(1) || null, data = { saves: [], counts: {}, spaces: [] };
+function parseHash() {
+  const h = location.hash.slice(1);
+  if (h.startsWith('col:')) return { sel: null, col: h.slice(4) };
+  return { sel: h || null, col: null };
+}
+const initHash = parseHash();
+let kind = initHash.col || initHash.sel ? 'all' : 'website', space = '', collectionId = initHash.col || '', sel = initHash.sel, addingCol = false;
+let data = { saves: [], counts: {}, spaces: [], collections: [] };
 let seq = 0;
 $('#qic').innerHTML = icon('search', 18);
 
@@ -92,9 +100,12 @@ function cardSub(s) {
 
 async function load() {
   const s = ++seq;
-  const r = await A.call('lib:list', { q: $('#q').value, kind, space });
+  const r = await A.call('lib:list', { q: $('#q').value, kind, space, collectionId: collectionId || '' });
   if (s !== seq || !r) return;
   data = r;
+  if (collectionId && !(data.collections || []).some(c => c.id === collectionId)) {
+    collectionId = '';
+  }
   draw();
 }
 
@@ -126,21 +137,48 @@ function thumb(s) {
   return `<span class="t" style="background-image:url('aura://library/shot/${s.id}/thumb.jpg')">${pill}</span>`;
 }
 
+function collectionPillsForCard(s) {
+  const cols = data.collections || [];
+  const ids = Array.isArray(s.collectionIds) ? s.collectionIds : [];
+  if (!ids.length || !cols.length) return '';
+  const names = cols.filter(c => ids.includes(c.id)).slice(0, 2).map(c => `<span class="col-pill">${esc(c.name)}</span>`).join('');
+  return names ? `<span class="col-pills">${names}</span>` : '';
+}
+
 function draw() {
   const c = data.counts || {};
-  let nav = KINDS.map(([k, n]) => `<button class="k ${kind === k && !space ? 'on' : ''}" data-kind="${k}">${n}<span>${c[k] || 0}</span></button>`).join('');
-  nav += `<div class="h lab">Spaces</div>` + data.spaces.map(sp => `<button class="k ${space === sp.id ? 'on' : ''}" data-space="${sp.id}">${esc(sp.name)}</button>`).join('');
+  const cols = data.collections || [];
+  let nav = KINDS.map(([k, n]) => `<button class="k ${kind === k && !space && !collectionId ? 'on' : ''}" data-kind="${k}">${n}<span>${c[k] || 0}</span></button>`).join('');
+  nav += `<div class="h lab"><span>Collections</span><button type="button" class="nav-add" id="newColBtn" title="New collection" aria-label="New collection">${icon('plus', 13)}</button></div>`;
+  if (addingCol) nav += `<input class="nav-col-in" id="newColIn" placeholder="Collection name…" maxlength="48" autocomplete="off" spellcheck="false">`;
+  if (cols.length) {
+    nav += cols.map(col => `<button class="k ${collectionId === col.id ? 'on' : ''}" data-col="${esc(col.id)}"><span class="trunc" style="font-family:var(--ui);color:inherit">${esc(col.name)}</span><span>${col.count || 0}</span></button>`).join('');
+  } else if (!addingCol) {
+    nav += `<div style="padding:4px 10px;font-size:11.5px;color:var(--mute)">No collections yet</div>`;
+  }
+  nav += `<div class="h lab"><span>Spaces</span></div>` + data.spaces.map(sp => `<button class="k ${space === sp.id ? 'on' : ''}" data-space="${sp.id}">${esc(sp.name)}</button>`).join('');
   $('#nav').innerHTML = nav;
+  if (addingCol) {
+    const ci = $('#newColIn');
+    if (ci && document.activeElement !== ci) setTimeout(() => ci.focus(), 10);
+  }
+
+  const activeCol = collectionId ? cols.find(x => x.id === collectionId) : null;
+  $('#colBarWrap').innerHTML = activeCol
+    ? `<div class="col-bar"><input id="colRenameIn" value="${esc(activeCol.name)}" maxlength="48" spellcheck="false" aria-label="Collection name"><small>${activeCol.count || 0} ${(activeCol.count || 0) === 1 ? 'item' : 'items'}</small><button type="button" class="btn sm" data-act="delCol">Delete collection</button></div>`
+    : '';
+
   const spaceOpts = `<option value="">All spaces</option>` + data.spaces.map(sp => `<option value="${esc(sp.id)}" ${space === sp.id ? 'selected' : ''}>${esc(sp.name)}</option>`).join('');
-  $('#chips').innerHTML = KINDS.map(([k, n]) => `<button class="chip ${kind === k && !space ? 'on' : ''}" data-kind="${k}">${n}</button>`).join('') +
+  $('#chips').innerHTML = KINDS.map(([k, n]) => `<button class="chip ${kind === k && !space ? 'on' : ''}" data-kind="${k}">${n}${collectionId ? ` (${c[k] || 0})` : ''}</button>`).join('') +
     `<select class="space-sel" id="spaceSel" aria-label="Filter by space">${spaceOpts}</select>` +
     `<span class="meta">${data.saves.length} ${$('#q').value.trim() ? (data.saves.length === 1 ? 'save matches' : 'saves match') : (data.saves.length === 1 ? 'save' : 'saves')}</span>`;
   if (!data.saves.length) {
+    const emptyTitle = activeCol ? `Nothing in ${esc(activeCol.name)} yet` : `Nothing in ${esc(KINDS.find(x => x[0] === kind)?.[1] || 'Library')} yet`;
     $('#grid').innerHTML = $('#q').value.trim() || space
       ? `<div class="empty" style="grid-column:1/-1">${icon('search', 24)}<b>Nothing matches</b><span>Try fewer words, or describe the site, color, typeface or visual style.</span></div>`
-      : `<div class="empty" style="grid-column:1/-1">${icon('camera', 24)}<b>Nothing in ${esc(KINDS.find(x => x[0] === kind)?.[1] || 'Library')} yet</b><span>Press ⌘S on any site to save websites, illustrations, images, typography, colors, or area snapshots.</span></div>`;
+      : `<div class="empty" style="grid-column:1/-1">${icon('camera', 24)}<b>${emptyTitle}</b><span>${activeCol ? 'Assign items to this collection from any item panel or right from the Saved toast.' : 'Press ⌘S on any site to save websites, illustrations, images, typography, colors, or area snapshots.'}</span></div>`;
   } else {
-    $('#grid').innerHTML = data.saves.map(s => `<div class="card ${sel === s.id ? 'on' : ''}" data-id="${s.id}" role="button" tabindex="0">${thumb(s)}<button class="cdel" data-del="${s.id}" title="Delete specimen" aria-label="Delete specimen">${icon('trash', 13)}</button><span class="m"><b class="trunc">${esc(cardTitle(s))}</b><span class="trunc">${esc(cardSub(s))}</span></span></div>`).join('');
+    $('#grid').innerHTML = data.saves.map(s => `<div class="card ${sel === s.id ? 'on' : ''}" data-id="${s.id}" role="button" tabindex="0">${thumb(s)}<button class="cdel" data-del="${s.id}" title="Delete specimen" aria-label="Delete specimen">${icon('trash', 13)}</button><span class="m"><b class="trunc">${esc(cardTitle(s))}</b><span class="trunc">${esc(cardSub(s))}</span>${collectionPillsForCard(s)}</span></div>`).join('');
   }
   drawDetail();
 }
@@ -170,7 +208,7 @@ async function drawDetail(force = false) {
   const aside = $('#aside');
   if (!sel) { aside.classList.remove('on'); return; }
   const activeEl = document.activeElement;
-  if (!force && aside.classList.contains('on') && activeEl && $('#det').contains(activeEl) && ['title', 'note', 'tagInput'].includes(activeEl.id) && $('#det').dataset.id === sel) {
+  if (!force && aside.classList.contains('on') && activeEl && $('#det').contains(activeEl) && ['title', 'note', 'tagInput', 'detColIn'].includes(activeEl.id) && $('#det').dataset.id === sel) {
     return;
   }
   const s = data.saves.find(x => x.id === sel) || await A.call('lib:get', { id: sel });
@@ -258,6 +296,16 @@ async function drawDetail(force = false) {
     h += `<div><h2>Image Details<em>${im.width ? `${im.width} × ${im.height}` : 'Captured'}</em></h2>
       <div class="tags">${aiTags.map(tg => `<span class="ai">${esc(tg)}</span>`).join('')}</div></div>`;
   }
+
+  const cols = data.collections || [];
+  const itemCols = Array.isArray(s.collectionIds) ? s.collectionIds : [];
+  const colChips = cols.map(col => {
+    const on = itemCols.includes(col.id);
+    return `<button type="button" class="col-chip ${on ? 'on' : ''}" data-detcol="${esc(col.id)}" title="${on ? 'Remove from collection' : 'Add to collection'}">${on ? '✓ ' : '+ '}${esc(col.name)}</button>`;
+  }).join('');
+  h += `<div><h2>Collections<em>${itemCols.length ? `${itemCols.length} selected` : 'Organize'}</em></h2>
+    <div class="tags">${colChips || '<span>No collections yet</span>'}</div>
+    <div class="tag-add"><input id="detColIn" placeholder="New collection…" maxlength="48" autocomplete="off"><button type="button" id="detColAddBtn">Create</button></div></div>`;
 
   const userTags = Array.isArray(s.userTags) ? s.userTags : [];
   const autoTags = (Array.isArray(s.autoTags) ? s.autoTags : []).filter(tg => !userTags.includes(tg));
@@ -373,25 +421,95 @@ document.addEventListener('input', (e) => {
     saveTimer = setTimeout(flushPendingSave, 400);
   }
 });
-document.addEventListener('keydown', (e) => {
+document.addEventListener('keydown', async (e) => {
+  if (e.target && e.target.id === 'newColIn') {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const name = e.target.value.trim();
+      addingCol = false;
+      if (name) {
+        const res = await A.call('lib:col-create', { name });
+        if (res && res.collection) { collectionId = res.collection.id; kind = 'all'; space = ''; }
+      }
+      load();
+    } else if (e.key === 'Escape') {
+      addingCol = false;
+      draw();
+    }
+    return;
+  }
+  if (e.target && e.target.id === 'colRenameIn') {
+    if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
+    return;
+  }
+  if (e.target && e.target.id === 'detColIn' && e.key === 'Enter') {
+    e.preventDefault();
+    const name = e.target.value.trim();
+    if (name && sel) {
+      e.target.value = '';
+      await A.call('lib:col-create', { name, saveIds: [sel] });
+      await load();
+    }
+    return;
+  }
   if (e.target && e.target.id === 'tagInput' && (e.key === 'Enter' || e.key === ',')) {
     e.preventDefault();
     addTagsFromInput();
+  }
+});
+document.addEventListener('focusout', async (e) => {
+  if (e.target && e.target.id === 'colRenameIn' && collectionId) {
+    const name = e.target.value.trim();
+    if (name) {
+      await A.call('lib:col-rename', { id: collectionId, name });
+      await load();
+    }
   }
 });
 document.addEventListener('change', (e) => {
   if (e.target.id === 'spaceSel') { flushPendingSave(); space = e.target.value; kind = space ? 'all' : 'website'; load(); }
 });
 document.addEventListener('click', async (e) => {
+  if (e.target.closest('#newColBtn')) {
+    e.stopPropagation();
+    addingCol = !addingCol;
+    draw();
+    return;
+  }
+  const colNav = e.target.closest('[data-col]');
+  if (colNav) {
+    flushPendingSave();
+    const id = colNav.dataset.col;
+    collectionId = collectionId === id ? '' : id;
+    kind = collectionId ? 'all' : (kind || 'website');
+    space = '';
+    return load();
+  }
+  const detCol = e.target.closest('[data-detcol]');
+  if (detCol && sel) {
+    await A.call('lib:col-toggle', { saveIds: [sel], collectionId: detCol.dataset.detcol });
+    await load();
+    return;
+  }
+  if (e.target.id === 'detColAddBtn' && sel) {
+    const inp = $('#detColIn');
+    const name = inp ? inp.value.trim() : '';
+    if (name) {
+      inp.value = '';
+      await A.call('lib:col-create', { name, saveIds: [sel] });
+      await load();
+    }
+    return;
+  }
   const rm = e.target.closest('[data-rmtag]');
   if (rm) { e.stopPropagation(); return removeUserTag(rm.dataset.rmtag); }
   const qt = e.target.closest('[data-qtag]');
   if (qt) { $('#q').value = qt.dataset.qtag; return load(); }
   if (e.target.id === 'tagAddBtn') { return addTagsFromInput(); }
   const k = e.target.closest('[data-kind]');
-  if (k) { flushPendingSave(); kind = k.dataset.kind; space = ''; return load(); }
+  if (k) { flushPendingSave(); kind = k.dataset.kind; space = ''; if (k.closest('#nav')) collectionId = ''; return load(); }
   const sp = e.target.closest('[data-space]');
-  if (sp) { flushPendingSave(); space = space === sp.dataset.space ? '' : sp.dataset.space; kind = space ? 'all' : 'website'; return load(); }
+  if (sp) { flushPendingSave(); space = space === sp.dataset.space ? '' : sp.dataset.space; collectionId = ''; kind = space ? 'all' : 'website'; return load(); }
   const dl = e.target.closest('[data-del]');
   if (dl) {
     e.stopPropagation();
@@ -425,6 +543,14 @@ document.addEventListener('click', async (e) => {
     const res = await A.call('lib:export', { id: sel, format: 'png' });
     if (res && res.url) triggerDownload(res.url, res.filename || 'snapshot.png');
   }
+  if (a.dataset.act === 'delCol' && collectionId) {
+    const id = collectionId;
+    collectionId = '';
+    kind = 'all';
+    await A.call('lib:col-delete', { id });
+    await load();
+    return;
+  }
   if (a.dataset.act === 'del') { return deleteItem(sel); }
 });
 $('#modalClose').addEventListener('click', () => $('#shotModal').classList.remove('on'));
@@ -434,6 +560,10 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && sel) { sel = null; draw(); }
   if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); $('#q').focus(); }
 });
-window.addEventListener('hashchange', () => { sel = location.hash.slice(1) || null; draw(); });
+window.addEventListener('hashchange', () => {
+  const h = parseHash();
+  if (h.col) { collectionId = h.col; kind = 'all'; space = ''; sel = null; load(); }
+  else { sel = h.sel; if (sel) kind = 'all'; load(); }
+});
 A.on(w => { if (w === 'library') load(); });
 load();
