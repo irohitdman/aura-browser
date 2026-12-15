@@ -353,6 +353,11 @@ class Browser {
         this.shell.setBackgroundColor('#00000000');
         this.win.contentView.addChildView(this.shell, 0);
       }
+    } else if (!keepShellOnTop) {
+      const kids = this.win.contentView.children;
+      if (kids.length > 1 && kids[0] !== this.shell) {
+        this.win.contentView.addChildView(this.shell, 0);
+      }
     }
     if (this.rt.flash) this.syncToast();
   }
@@ -533,7 +538,8 @@ class Browser {
     view.setBackgroundColor(/^aura:/.test(item.url) ? this.theme(spaceId).body : '#FFFFFF');
     view.webContents.setAudioMuted(false);
     view.setVisible(false);
-    this.win.contentView.addChildView(view, this._shellOnTop ? 0 : undefined);
+    if (this._shellOnTop) this.win.contentView.addChildView(view, 0);
+    else this.win.contentView.addChildView(view);
     t = { view, id: item.id, space: spaceId, loading: false, audible: false, look: null, find: null };
     this.tabs.set(item.id, t);
     this.wire(t);
