@@ -2,13 +2,13 @@
 const path = require('path');
 const fs = require('fs');
 const { BaseWindow, WebContentsView, session, ipcMain, Menu, clipboard, shell, screen, dialog, app, nativeImage } = require('electron');
-const { uid, emptySpace, toUrl, SEARCH } = require('./state');
+const { uid, emptySpace, toUrl, SEARCH, classifyExternalAppUrl } = require('./state');
 const { tokens, SPACE_COLOURS, SPACE_ICONS } = require('./theme');
 const { READ_LOOK, PICK_TYPE, PICK_AREA, PICK_COLOUR, PICK_ILLUSTRATION, PICK_IMAGE, PICK_ELEMENT } = require('./extract');
 const { lookToCss, KINDS } = require('./library');
-const { classifyWebsite, typefaceProfile, resolveTypefaceProfile, enrichFaces } = require('./typefaces');
+const { classifyWebsite, WEBSITE_CATEGORIES, typefaceProfile, resolveTypefaceProfile, enrichFaces } = require('./typefaces');
 const { computeSplitFrames } = require('./split');
-const { askAi, buildSelectionPrompt, buildPageSummaryPrompt, DEFAULT_MODELS } = require('./ai');
+const { askAi, buildSelectionPrompt, buildPageSummaryPrompt, DEFAULT_MODELS, classifyAssetWithAi } = require('./ai');
 const { PipManager } = require('./pip');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -51,6 +51,7 @@ class Browser {
     });
     this.pushTimer = null;
     this.win = null;
+    this._extPending = new Map();
   }
 
   // ---------- spaces and sessions ----------
@@ -568,14 +569,8 @@ class Browser {
       this.push();
     };
     wc.on('did-navigate', nav);
-    const rearmPick = (delay) => {
-      if (this.currentTab() === t && this.d.ui.panel && this.d.ui.panelMode !== 'aura') {
-        setTimeout(() => {
-          if (this.currentTab() === t && this.d.ui.panel && this.d.ui.panelMode !== 'aura' && !this.rt.picking) {
-            this.pickElement(this.d.ui.panelMode || 'look').catch(() => {});
-          }
-        }, delay);
-      }
+    const rearmPick = () => {
+      // Hover-to-inspect stays off by default until the user explicitly clicks Point at element.
     };
     wc.on('did-navigate-in-page', (_e, url, isMain) => {
       if (isMain) {
@@ -604,9 +599,10 @@ class Browser {
       rearmPick(400);
     });
     wc.on('did-fail-load', (_e, code, desc, url, isMain) => {
-      if (!isMain || code === -3 || code === -27) return;
+      if (!isMain || code === -3 || code === -27 || code === -302) return;
       wc.loadURL('aura://error/?code=' + code + '&desc=' + encodeURIComponent(desc) + '&url=' + encodeURIComponent(url)).catch(() => {});
     });
+    this.attachExternalProtocolHandlers(wc, () => this.win);
     wc.on('audio-state-changed', (e) => { t.audible = e.audible; this.push(); });
     wc.on('found-in-page', (_e, r) => { if (t.find) { t.find.matches = r.matches; t.find.active = r.activeMatchOrdinal; this.push(); } });
     wc.on('render-process-gone', () => { t.crashed = true; this.push(); });
@@ -618,6 +614,12 @@ class Browser {
       this.layout();
     });
     wc.setWindowOpenHandler(({ url, disposition, features }) => {
+      const ext = classifyExternalAppUrl(url);
+      if (ext.ok) {
+        const src = !wc.isDestroyed() ? wc.getURL() : '';
+        setImmediate(() => this.openExternalApp(ext.url, src, this.win));
+        return { action: 'deny' };
+      }
       const hasDims = /\b(width|height)\s*=/i.test(features || '');
       const isAuthPopup = disposition === 'new-window' && hasDims && (/^about:blank$/i.test(url) || /(accounts\.google|appleid\.apple|login\.|oauth|auth|signin|sso|saml|authorize|checkout)/i.test(url));
       if (isAuthPopup && (/^https?:/i.test(url) || /^about:blank$/i.test(url))) {
@@ -638,6 +640,20 @@ class Browser {
     wc.on('did-create-window', (childWin) => {
       if (!childWin || childWin.isDestroyed()) return;
       const cwc = childWin.webContents;
+      this.attachExternalProtocolHandlers(cwc, () => childWin);
+      cwc.setWindowOpenHandler(({ url }) => {
+        const ext = classifyExternalAppUrl(url);
+        if (ext.ok) {
+          const src = !cwc.isDestroyed() ? cwc.getURL() : '';
+          setImmediate(() => this.openExternalApp(ext.url, src, childWin));
+          return { action: 'deny' };
+        }
+        if (/^https?:/i.test(url)) {
+          this.newTab({ url, after: t.id, openerId: t.id });
+          if (this.win && !this.win.isDestroyed()) this.win.focus();
+        }
+        return { action: 'deny' };
+      });
       cwc.on('context-menu', () => {
         const u = cwc.getURL();
         const tmpl = [
@@ -725,9 +741,6 @@ class Browser {
       this.state.save();
       this.layout();
       if (this.rt.picking) this.cancelPick();
-      if (this.d.ui.panel && this.d.ui.panelMode !== 'aura') {
-        setTimeout(() => this.pickElement(this.d.ui.panelMode || 'look').catch(() => {}), 120);
-      }
     }
   }
 
@@ -847,8 +860,92 @@ class Browser {
     this.layout();
   }
 
+  attachExternalProtocolHandlers(targetWc, getWin) {
+    const handle = (e, url) => {
+      const ext = classifyExternalAppUrl(url);
+      if (!ext.ok) return false;
+      e.preventDefault();
+      const src = !targetWc.isDestroyed() ? targetWc.getURL() : '';
+      setImmediate(() => this.openExternalApp(ext.url, src, typeof getWin === 'function' ? getWin() : this.win));
+      return true;
+    };
+    targetWc.on('will-navigate', handle);
+    targetWc.on('will-redirect', handle);
+  }
+
+  async openExternalApp(rawUrl, sourceUrl, parentWin) {
+    const ext = classifyExternalAppUrl(rawUrl);
+    if (!ext.ok) return false;
+    const now = Date.now();
+    const prev = this._extPending.get(ext.url) || 0;
+    if (now - prev < 2500) return false;
+    this._extPending.set(ext.url, now);
+    if (this._extPending.size > 20) {
+      for (const [k, ts] of this._extPending) { if (now - ts > 10000) this._extPending.delete(k); }
+    }
+
+    let appName = '';
+    if (typeof app.getApplicationInfoForProtocol === 'function') {
+      try {
+        const info = await app.getApplicationInfoForProtocol(ext.url);
+        appName = (info && info.name ? String(info.name).replace(/\.app$/i, '') : '').trim();
+      } catch (_) {
+        this.flash({ icon: 'ext', title: 'No app installed', text: `Nothing is set up to open ${ext.scheme.replace(':', '')} links.` }, 5000);
+        return false;
+      }
+    }
+    if (!appName) appName = ext.scheme.replace(':', '').replace(/^./, c => c.toUpperCase());
+
+    let sourceHost = '';
+    try {
+      const u = new URL(sourceUrl || '');
+      if (/^https?:$/i.test(u.protocol)) sourceHost = u.hostname;
+    } catch (_) {}
+
+    const map = (this.d.settings && this.d.settings.externalApps) || {};
+    const allowKey = `${sourceHost || '*'}|${ext.scheme}`;
+    if (!map[allowKey]) {
+      const hostWin = (parentWin && !parentWin.isDestroyed()) ? parentWin : ((this.win && !this.win.isDestroyed()) ? this.win : null);
+      if (!hostWin) return false;
+      const opts = {
+        type: 'question',
+        buttons: ['Cancel', `Open ${appName}`],
+        defaultId: 1,
+        cancelId: 0,
+        title: `Open ${appName}?`,
+        message: sourceHost ? `${sourceHost} wants to open ${appName}.` : `Open link in ${appName}?`,
+        detail: `Redirects via ${ext.scheme}// to hand off your session cleanly.`
+      };
+      if (sourceHost) {
+        opts.checkboxLabel = `Always allow ${sourceHost} to open ${appName}`;
+        opts.checkboxChecked = false;
+      }
+      const res = await dialog.showMessageBox(hostWin, opts);
+      if (res.response !== 1) return false;
+      if (sourceHost && res.checkboxChecked) {
+        this.d.settings.externalApps = Object.assign({}, this.d.settings.externalApps, { [allowKey]: true });
+        this.state.save();
+      }
+    }
+
+    try {
+      await shell.openExternal(ext.url);
+      this.flash({ icon: 'ext', title: `Opened ${appName}`, text: sourceHost ? `Sent redirect from ${sourceHost}` : 'Handed off to desktop app' }, 3500);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   // ---------- navigation ----------
   navigate(input, opts = {}) {
+    const ext = classifyExternalAppUrl(input);
+    if (ext.ok) {
+      const curTab = this.currentTab();
+      const src = curTab && !curTab.view.webContents.isDestroyed() ? curTab.view.webContents.getURL() : '';
+      this.openExternalApp(ext.url, src, this.win);
+      return;
+    }
     const url = toUrl(input, this.d.settings.search);
     if (!url) return;
     const cur = this.current();
@@ -1053,11 +1150,6 @@ class Browser {
     this.d.ui.panelMode = targetMode === 'code' ? 'code' : 'look';
     this.state.save();
     this.layout();
-    setTimeout(() => {
-      if (this.d.ui.panel && this.d.ui.panelMode !== 'aura' && this.currentTab() === t && !this.rt.picking) {
-        this.pickElement(this.d.ui.panelMode).catch(() => {});
-      }
-    }, 80);
   }
 
   async save(kind) {
@@ -1076,11 +1168,15 @@ class Browser {
         const website = classifyWebsite({ url, host: base.host, title: base.title, description: look && look.description, look, madeBy: look && look.madeBy });
         const rec = this.library.add(Object.assign(base, { kind: 'website', look, website }), image);
         this.flashSaved(rec);
+        void this.tagSaveWithAi(rec).catch(() => {});
       } else if (kind === 'page' || kind === 'area') {
         if (kind === 'page') {
+          const look = t.look || await this.readLook(t).catch(() => null);
           const image = await wc.capturePage();
-          const rec = this.library.add(Object.assign(base, { kind: 'area', fullPage: true }), image);
+          const areaMeta = { uiPattern: 'Full Page', regions: ['full page'], textSample: (look && look.signals && look.signals.textSample) ? look.signals.textSample.slice(0, 220) : '', aspect: 'portrait' };
+          const rec = this.library.add(Object.assign(base, { kind: 'area', fullPage: true, areaMeta, look }), image);
           this.flashSaved(rec);
+          void this.tagSaveWithAi(rec).catch(() => {});
         } else {
           this.unflash();
           wc.focus();
@@ -1094,8 +1190,14 @@ class Browser {
             height: Math.max(8, Math.round(rect.height))
           };
           const image = await wc.capturePage(capRect);
-          const rec = this.library.add(Object.assign(base, { kind: 'area', rect: capRect }), image);
+          const look = t.look || await this.readLook(t).catch(() => null);
+          const areaMeta = Object.assign({ uiPattern: 'UI Capture', regions: [], textSample: '', aspect: 'balanced' }, rect.areaMeta || {});
+          const areaTitle = (areaMeta.uiPattern && areaMeta.uiPattern !== 'UI Capture')
+            ? `${areaMeta.uiPattern} — ${base.host}`
+            : base.title;
+          const rec = this.library.add(Object.assign(base, { kind: 'area', title: areaTitle, rect: capRect, areaMeta, look }), image);
           this.flashSaved(rec);
+          void this.tagSaveWithAi(rec).catch(() => {});
         }
       } else if (kind === 'image') {
         this.flash({ icon: 'image', title: 'Click an image or visual', text: 'Photo or graphic. Esc to stop' }, 0);
@@ -1107,14 +1209,16 @@ class Browser {
         const r = item.rect;
         const image = await wc.capturePage({ x: Math.round(r.x), y: Math.round(r.y), width: Math.max(16, Math.round(r.width)), height: Math.max(16, Math.round(r.height)) });
         const look = t.look || await this.readLook(t).catch(() => null);
+        const imgTitle = item.alt || item.caption || ('Image — ' + base.host);
         const rec = this.library.add(Object.assign(base, {
           kind: 'image',
-          title: item.alt || ('Image — ' + base.host),
+          title: imgTitle,
           look,
-          image: { src: item.src, alt: item.alt, width: item.width, height: item.height },
-          aiTags: [...new Set(['Image', (look && look.style && look.style.name) || '', base.host.split('.')[0]].filter(Boolean))]
+          image: { src: item.src, alt: item.alt, caption: item.caption || '', aspect: item.aspect || '', format: item.format || '', width: item.width, height: item.height },
+          aiTags: [...new Set([item.format || 'photo', item.aspect || '', (look && look.style && look.style.name) || '', base.host.split('.')[0]].filter(Boolean))]
         }), image);
         this.flashSaved(rec);
+        void this.tagSaveWithAi(rec).catch(() => {});
       } else if (kind === 'type') {
         const look = await this.readLook(t).catch(() => t.look);
         const faces = (look && Array.isArray(look.faces)) ? look.faces : [];
@@ -1132,9 +1236,20 @@ class Browser {
         if (!hex) return;
         const up = hex.toUpperCase();
         clipboard.writeText(up);
+        const look = t.look || await this.readLook(t).catch(() => null);
+        let cssVar = '';
+        if (look && look.vars) {
+          const hit = Object.entries(look.vars).find(([, val]) => String(val || '').trim().toUpperCase() === up);
+          if (hit) cssVar = hit[0];
+        }
         const img = nativeImage.createFromBuffer(solidPng(up));
-        const rec = this.library.add(Object.assign(base, { kind: 'colour', colour: up, title: up + ' from ' + base.host }), img);
-        this.flashSaved(rec, 'Copied ' + up);
+        const rec = this.library.add(Object.assign(base, {
+          kind: 'colour',
+          colour: up,
+          cssVar,
+          title: cssVar ? `${up} (${cssVar})` : `${up} from ${base.host}`
+        }), img);
+        this.flashSaved(rec, 'Copied ' + up + (cssVar ? ' · ' + cssVar : ''));
       } else if (kind === 'illustration') {
         this.flash({ icon: 'sparkles', title: 'Click an illustration or visual', text: 'SVG, artwork or 3D scene. Esc to stop' }, 0);
         wc.focus();
@@ -1145,18 +1260,23 @@ class Browser {
         const r = item.rect;
         const image = await wc.capturePage({ x: Math.round(r.x), y: Math.round(r.y), width: Math.max(16, Math.round(r.width)), height: Math.max(16, Math.round(r.height)) });
         const look = t.look || await this.readLook(t).catch(() => null);
-        const illMeta = Object.assign({}, (look && look.illustration) || {}, {
+        const illMeta = {
+          style: item.style || ((look && look.illustration && look.illustration.style) || 'Visual Artwork'),
           medium: item.medium || ((look && look.illustration && look.illustration.medium) || 'Visual'),
+          how: item.how || ((look && look.illustration && look.illustration.how) || ''),
+          caption: item.caption || '',
+          aspect: item.aspect || '',
           width: item.width,
           height: item.height,
           src: item.src || '',
           svgMarkup: item.svgMarkup || '',
           svgDataUri: item.svgMarkup ? ('data:image/svg+xml;utf8,' + encodeURIComponent(item.svgMarkup)) : ''
-        });
-        const aiTags = [...new Set([illMeta.style, illMeta.medium, (look && look.style && look.style.name) || ''].filter(Boolean))];
-        const title = (illMeta.style || item.medium || 'Illustration') + ' — ' + base.host;
+        };
+        const aiTags = [...new Set([illMeta.style, illMeta.medium, illMeta.aspect, (look && look.style && look.style.name) || ''].filter(Boolean))];
+        const title = (illMeta.caption || illMeta.style || item.medium || 'Illustration') + (illMeta.caption ? '' : ' — ' + base.host);
         const rec = this.library.add(Object.assign(base, { kind: 'illustration', title, look, illustration: illMeta, aiTags, rect: r }), image);
         this.flashSaved(rec);
+        void this.tagSaveWithAi(rec).catch(() => {});
       }
     } catch (e) {
       console.error('save failed', e);
@@ -1202,7 +1322,7 @@ class Browser {
       icon: 'check',
       title: what,
       text: extra || words,
-      actions: [['Library', 'open:aura://library/#' + rec.id], ['Undo', 'undo-save:' + rec.id]],
+      actions: [['Library', 'open:aura://library/#' + rec.kind + ':' + rec.id], ['Undo', 'undo-save:' + rec.id]],
       saved: true
     }, this._toastCollectionsMeta([rec.id], rec.kind)), 7000);
   }
@@ -1228,6 +1348,7 @@ class Browser {
       const rec = this.library.add(Object.assign(base, { kind: 'type', type, typeMeta, title: typeMeta.family || type.family, look }), image);
       this.flashSaved(rec);
       this.broadcastInternal('library');
+      void this.tagSaveWithAi(rec).catch(() => {});
     } catch (e) {
       this.unflash();
     }
@@ -1264,6 +1385,7 @@ class Browser {
         look: ctx.look
       }), image);
       saved.push(rec);
+      void this.tagSaveWithAi(rec).catch(() => {});
     }
     this.broadcastInternal('library');
     if (saved.length === 1) {
@@ -1274,10 +1396,92 @@ class Browser {
         icon: 'check',
         title: `${saved.length} typefaces saved`,
         text: saved.map(r => r.title).join(', '),
-        actions: [['Library', 'open:aura://library/#' + ids[0]], ['Undo', 'undo-save:' + ids.join(',')]],
+        actions: [['Library', 'open:aura://library/#type:' + ids[0]], ['Undo', 'undo-save:' + ids.join(',')]],
         saved: true
       }, this._toastCollectionsMeta(ids, 'type')), 7000);
     }
+  }
+
+  _readSavePreviewDataUrl(id) {
+    try {
+      const thumbPath = this.library.file(id, 'thumb.jpg');
+      if (fs.existsSync(thumbPath)) {
+        return 'data:image/jpeg;base64,' + fs.readFileSync(thumbPath).toString('base64');
+      }
+      const shotPath = this.library.file(id, 'shot.png');
+      if (fs.existsSync(shotPath)) {
+        const img = nativeImage.createFromPath(shotPath);
+        if (!img.isEmpty()) {
+          const w = Math.min(720, img.getSize().width || 720);
+          return 'data:image/jpeg;base64,' + img.resize({ width: w, quality: 'good' }).toJPEG(80).toString('base64');
+        }
+      }
+    } catch (_) {}
+    return '';
+  }
+
+  async tagSaveWithAi(recOrId, { force = false } = {}) {
+    const rec = typeof recOrId === 'string' ? this.library.get(recOrId) : recOrId;
+    if (!rec) return { ok: false, error: 'Saved item not found.' };
+    const ai = this.d.settings && this.d.settings.ai;
+    if (!ai || !String(ai.apiKey || '').trim()) {
+      return { ok: false, error: 'Add an AI API key in Settings → AI & Aura Farming to enable AI tagging.' };
+    }
+    const imageDataUrl = this._readSavePreviewDataUrl(rec.id);
+    const customCats = Array.isArray(this.d.settings && this.d.settings.customCategories) ? this.d.settings.customCategories : [];
+    const res = await classifyAssetWithAi({
+      aiConfig: ai,
+      save: rec,
+      imageDataUrl,
+      categories: [...new Set([...WEBSITE_CATEGORIES, ...customCats])]
+    });
+    const latest = this.library.get(rec.id);
+    if (!latest) return { ok: false, error: 'Saved item was removed.' };
+    const patch = {};
+    if (latest.kind === 'website') {
+      const nextWeb = Object.assign({}, latest.website || {}, {
+        aiTagged: true,
+        tags: [...new Set([...(res.tags || []), ...((latest.website && latest.website.tags) || [])])].slice(0, 14)
+      });
+      if (res.category && (!(latest.website && latest.website.userCategory) || force)) {
+        nextWeb.category = res.category;
+        if (force) nextWeb.userCategory = false;
+      }
+      if (res.styleName) nextWeb.styleName = res.styleName;
+      if (res.madeBy) nextWeb.madeBy = res.madeBy;
+      if (res.summary) nextWeb.aiSummary = res.summary;
+      patch.website = nextWeb;
+      if (res.tags && res.tags.length) patch.aiTags = res.tags;
+    } else {
+      if (res.tags && res.tags.length) patch.aiTags = res.tags;
+      if (res.summary) patch.aiSummary = res.summary;
+      if (latest.kind === 'type') {
+        const aiTm = res.typeMeta || {};
+        const nextTm = Object.assign({}, latest.typeMeta || {});
+        if (res.tags && res.tags.length) nextTm.tags = [...new Set([...res.tags, ...(nextTm.tags || [])])].slice(0, 12);
+        if (res.summary) nextTm.usage = res.summary;
+        if (aiTm.classification) nextTm.classification = aiTm.classification;
+        if (aiTm.creator && (!nextTm.creator || /Independent Foundry/i.test(nextTm.creator))) nextTm.creator = aiTm.creator;
+        if (aiTm.year && (!nextTm.year || /^Web release$/i.test(nextTm.year))) nextTm.year = aiTm.year;
+        if (aiTm.whereToFind && (!nextTm.whereToFind || nextTm.whereToFind === 'Web Font Search')) nextTm.whereToFind = aiTm.whereToFind;
+        if (typeof aiTm.free === 'boolean' && nextTm.whereToFind === 'Web Font Search') nextTm.free = aiTm.free;
+        if (aiTm.pairings && aiTm.pairings.length) nextTm.pairings = aiTm.pairings;
+        if (aiTm.freeAlternatives && aiTm.freeAlternatives.length) nextTm.freeAlternatives = aiTm.freeAlternatives;
+        patch.typeMeta = nextTm;
+      }
+      if (latest.kind === 'illustration' && (res.styleName || res.summary)) {
+        patch.illustration = Object.assign({}, latest.illustration || {}, {
+          style: res.styleName || (latest.illustration && latest.illustration.style) || '',
+          how: res.summary || (latest.illustration && latest.illustration.how) || ''
+        });
+      }
+      if (res.title && (!latest.title || /^(Image|Area|Screenshot)\s*—/i.test(latest.title))) {
+        patch.title = res.title;
+      }
+    }
+    const updated = this.library.update(rec.id, patch);
+    this.broadcastInternal('library');
+    return { ok: true, save: updated };
   }
 
   refreshToastCollections() {

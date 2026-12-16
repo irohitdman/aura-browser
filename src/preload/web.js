@@ -43,29 +43,90 @@ if (location.protocol === 'aura:') {
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.dispatchEvent(new Event('change', { bubbles: true }));
   };
-  let creds = null, filled = false;
-  const tryFill = async () => {
-    if (filled || location.protocol !== 'https:') return;
-    const pw = findPw()[0];
-    if (!pw) return;
-    if (!creds) creds = await ipcRenderer.invoke('web:pw-get');
-    if (!creds || !creds.length) return;
-    const c = creds[0];
-    const u = userField(pw);
-    if (u && !u.value && c.username) setVal(u, c.username);
-    if (!pw.value) setVal(pw, c.password);
-    filled = true;
+  let pwMeta = null, pwMetaPromise = null, pwPill = null, pwTarget = null, filled = false;
+  const hidePwPill = () => { if (pwPill) pwPill.style.display = 'none'; };
+  const ensurePwPill = () => {
+    if (pwPill) return pwPill;
+    const host = document.createElement('div');
+    host.id = '__aura-pw-host';
+    host.style.cssText = 'position:fixed;z-index:2147483647;display:none;pointer-events:auto;';
+    const shadow = host.attachShadow({ mode: 'closed' });
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.style.cssText = 'display:flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:9px;background:#141414;border:1px solid #2E2E2E;box-shadow:0 10px 26px rgba(0,0,0,.45);font:500 12px -apple-system,BlinkMacSystemFont,sans-serif;color:#F2F2F2;cursor:pointer;white-space:nowrap;';
+    const ico = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    ico.setAttribute('viewBox', '0 0 24 24');
+    ico.setAttribute('width', '13');
+    ico.setAttribute('height', '13');
+    ico.setAttribute('fill', 'none');
+    ico.setAttribute('stroke', '#9EB8D9');
+    ico.setAttribute('stroke-width', '1.8');
+    ico.setAttribute('stroke-linecap', 'round');
+    ico.setAttribute('stroke-linejoin', 'round');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', 'M14.5 4a5.5 5.5 0 1 1-4.6 8.5L4 18.5V21h3v-2h2v-2h2l1.4-1.4A5.5 5.5 0 0 1 14.5 4zM16 8.5v.1');
+    ico.appendChild(path);
+    const label = document.createElement('span');
+    label.textContent = 'Fill saved password';
+    btn.appendChild(ico);
+    btn.appendChild(label);
+    host.addEventListener('aura-meta', (ev) => {
+      const m = (ev && ev.detail) || {};
+      label.textContent = m.requireAuth === false ? 'Fill saved password' : 'Fill saved password · Touch ID';
+    });
+    btn.addEventListener('mouseenter', () => { btn.style.background = '#242424'; });
+    btn.addEventListener('mouseleave', () => { btn.style.background = '#141414'; });
+    btn.addEventListener('mousedown', async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const pw = pwTarget && document.contains(pwTarget) ? pwTarget : findPw()[0];
+      if (!pw) { hidePwPill(); return; }
+      const creds = await ipcRenderer.invoke('web:pw-get');
+      if (!creds || !creds.length) { hidePwPill(); return; }
+      const c = creds[0];
+      const u = userField(pw);
+      if (u && !u.value && c.username) setVal(u, c.username);
+      if (!pw.value) setVal(pw, c.password);
+      filled = true;
+      hidePwPill();
+    });
+    shadow.appendChild(btn);
+    (document.body || document.documentElement).appendChild(host);
+    pwPill = host;
+    return host;
   };
-  const onFieldGesture = (e) => {
+  const showPwPill = (anchor, pw, meta) => {
+    if (filled || !anchor || !pw || location.protocol !== 'https:') return;
+    pwTarget = pw;
+    const el = ensurePwPill();
+    const r = anchor.getBoundingClientRect();
+    if (!r || (!r.width && !r.height)) return;
+    el.dispatchEvent(new CustomEvent('aura-meta', { detail: meta }));
+    const top = Math.min(window.innerHeight - 38, r.bottom + 6);
+    const left = Math.max(8, Math.min(window.innerWidth - 220, r.left));
+    el.style.top = Math.round(top) + 'px';
+    el.style.left = Math.round(left) + 'px';
+    el.style.display = 'block';
+  };
+  const onFieldGesture = async (e) => {
     if (filled || !e.isTrusted || location.protocol !== 'https:') return;
     const t = e.target;
     if (!t || t.tagName !== 'INPUT') return;
     const pw = findPw()[0];
     if (!pw) return;
-    if (t === pw || t === userField(pw)) tryFill();
+    if (t !== pw && t !== userField(pw)) return;
+    if (!pwMeta) {
+      if (!pwMetaPromise) pwMetaPromise = ipcRenderer.invoke('web:pw-has').catch(() => ({ has: false }));
+      pwMeta = await pwMetaPromise;
+    }
+    if (!pwMeta || !pwMeta.has) return;
+    showPwPill(t, pw, pwMeta);
   };
   document.addEventListener('focusin', onFieldGesture, true);
   document.addEventListener('click', onFieldGesture, true);
+  document.addEventListener('mousedown', (e) => { if (pwPill && e.target !== pwPill) hidePwPill(); }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hidePwPill(); }, true);
+  window.addEventListener('scroll', hidePwPill, true);
 
   // ---- Floating selection toolbar: Explain / Summarize / Translate ----
   let selPill = null, selText = '';

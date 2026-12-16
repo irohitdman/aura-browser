@@ -20,6 +20,7 @@ const HUES = [
 ];
 function describeColour(hex) {
   const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+  if (![r, g, b].every(Number.isFinite)) return [];
   const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
   const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
   const words = [];
@@ -38,10 +39,55 @@ function describeColour(hex) {
     for (const [deg, nm] of HUES) if (h >= deg) name = nm;
     words.push(name);
     if (name === 'orange' && l < 0.4) words.push('brown');
-    if (l > 0.75) words.push('pastel', 'light'); else if (l < 0.3) words.push('deep', 'dark');
+    if (l > 0.75) words.push('pastel', 'light');
+    else if (l < 0.3) words.push('deep', 'dark');
+    else if (s < 0.35) words.push('muted');
     if (s > 0.7) words.push('bright', 'vivid');
+    if (h < 70 || h >= 300) words.push('warm');
+    else if (h >= 140 && h < 270) words.push('cool');
   }
   return words;
+}
+
+function classifyColourRich(hex, cssVar = '') {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(String(hex || '').slice(i, i + 2), 16) / 255);
+  if (![r, g, b].every(Number.isFinite)) return { tags: [], bestInk: '#111111', ratio: 1, wcag: 'AA' };
+  const lin = v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  const lum = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  const ratioWhite = 1.05 / (lum + 0.05);
+  const ratioDark = (lum + 0.05) / 0.05;
+  const useWhite = ratioWhite >= ratioDark;
+  const bestRatio = Number((useWhite ? ratioWhite : ratioDark).toFixed(1));
+  const wcag = bestRatio >= 7 ? 'AAA' : bestRatio >= 4.5 ? 'AA' : 'Large text';
+  const tags = [...new Set([
+    ...describeColour(hex),
+    useWhite ? 'dark surface' : 'light surface',
+    bestRatio >= 7 ? 'high contrast' : '',
+    ...(cssVar ? [String(cssVar).replace(/^--+/, '').replace(/[-_]+/g, ' ')] : [])
+  ].filter(Boolean))];
+  return { tags, bestInk: useWhite ? '#FFFFFF' : '#111111', ratio: bestRatio, wcag, cssVar: cssVar || '' };
+}
+
+function classifyTypeTraits(type = {}, typeMeta = {}) {
+  const traits = [];
+  const px = parseFloat(type.size || 0);
+  if (px >= 32) traits.push('display');
+  else if (px >= 20) traits.push('heading');
+  else if (px > 0 && px <= 12.5) traits.push('caption');
+  else if (px > 0) traits.push('body');
+  const wt = parseInt(type.weight || 0, 10);
+  if (wt && wt <= 300) traits.push('light');
+  else if (wt >= 700) traits.push('bold');
+  else if (wt >= 600) traits.push('semibold');
+  else if (wt === 500) traits.push('medium');
+  if (/italic|oblique/i.test(type.style || '')) traits.push('italic');
+  const src = String(typeMeta.sourceLabel || '').toLowerCase();
+  if (typeMeta.free || /google fonts|fontshare|fontsource|open source/.test(src)) traits.push('free font');
+  if (src === 'google fonts') traits.push('google fonts');
+  else if (src === 'fontshare') traits.push('fontshare');
+  else if (src === 'adobe fonts') traits.push('adobe fonts');
+  else if (src === 'system') traits.push('system font');
+  return traits;
 }
 
 function classifyFont(f) {
@@ -132,24 +178,41 @@ function tagsFor(save, collectionMap) {
     addWords(t, save.website.category);
     addWords(t, save.website.styleName);
     addWords(t, save.website.aiSummary);
+    if (save.website.madeBy) addWords(t, save.website.madeBy);
     (save.website.tags || []).forEach(tg => addWords(t, tg));
   }
+  if (save.aiSummary) addWords(t, save.aiSummary);
   if (save.type) {
     addWords(t, save.type.family);
     classifyFont(save.type).forEach(w => t.add(w));
     const prof = save.typeMeta || typefaceProfile(save.type);
     (prof.tags || []).forEach(tg => addWords(t, tg));
     (prof.pairings || []).forEach(p => addWords(t, p));
+    classifyTypeTraits(save.type, prof).forEach(tg => addWords(t, tg));
     t.add('font').add('typeface').add('type').add('typography');
   }
   if (save.colour) {
     describeColour(save.colour).forEach(w => t.add(w));
+    if (save.colourMeta && Array.isArray(save.colourMeta.tags)) {
+      save.colourMeta.tags.forEach(tg => addWords(t, tg));
+    }
+    if (save.cssVar) addWords(t, save.cssVar);
     const comp = save.complementary || complementaryHex(save.colour);
     if (comp && comp.hex) describeColour(comp.hex).forEach(w => t.add(w));
   }
   if (save.image) {
     t.add('image').add('photo').add('visual');
     addWords(t, save.image.alt);
+    addWords(t, save.image.caption);
+    addWords(t, save.image.aspect);
+    addWords(t, save.image.format);
+  }
+  if (save.areaMeta) {
+    t.add('area').add('snapshot').add('capture');
+    addWords(t, save.areaMeta.uiPattern);
+    (save.areaMeta.regions || []).forEach(rg => addWords(t, rg));
+    addWords(t, save.areaMeta.textSample);
+    addWords(t, save.areaMeta.aspect);
   }
   (save.aiTags || []).forEach(tg => addWords(t, tg));
   (save.userTags || []).forEach(tg => {
@@ -174,7 +237,29 @@ function autoTagsFor(save) {
     out.push(s);
   };
   const look = save.look || {};
+  (save.aiTags || []).forEach(push);
   (save.website && save.website.tags ? save.website.tags : []).forEach(push);
+  if (save.kind === 'type' && save.typeMeta) {
+    (save.typeMeta.tags || []).forEach(push);
+    classifyTypeTraits(save.type || {}, save.typeMeta).forEach(push);
+  }
+  if (save.kind === 'colour' && save.colourMeta) {
+    (save.colourMeta.tags || []).forEach(push);
+  }
+  if (save.kind === 'area' && save.areaMeta) {
+    if (save.fullPage) push('full page');
+    (save.areaMeta.regions || []).forEach(push);
+    if (save.areaMeta.aspect) push(save.areaMeta.aspect);
+  }
+  if (save.kind === 'image' && save.image) {
+    if (save.image.format) push(save.image.format);
+    if (save.image.aspect) push(save.image.aspect);
+  }
+  if (save.kind === 'illustration' && save.illustration) {
+    if (save.illustration.style) push(save.illustration.style);
+    if (save.illustration.medium) push(save.illustration.medium);
+    if (save.illustration.aspect) push(save.illustration.aspect);
+  }
   (look.techTags || []).forEach(push);
   if (look.values && look.values.motion && look.values.motion !== 'Still') {
     const mot = look.values.motion.toLowerCase();
@@ -184,9 +269,8 @@ function autoTagsFor(save) {
   }
   if (look.colours && look.colours.length) push(look.dark ? 'dark' : 'light');
   if (save.website && save.website.category) push(save.website.category);
-  if (look.style && look.style.name) push(look.style.name);
+  if (look.style && look.style.name && (!save.website || !save.website.aiTagged)) push(look.style.name);
   (look.style && look.style.tags ? look.style.tags : []).forEach(push);
-  (save.aiTags || []).forEach(push);
   return out.slice(0, 14);
 }
 
@@ -196,7 +280,15 @@ function enrichSave(save, collectionMap) {
   if (save.kind === 'page') { save.kind = 'area'; save.fullPage = true; }
   if (save.kind === 'website') {
     const freshWeb = classifyWebsite(save);
-    save.website = Object.assign({}, freshWeb, save.website || {}, { tags: freshWeb.tags });
+    const curWeb = save.website || {};
+    if (curWeb.aiTagged || curWeb.userCategory) {
+      const merged = Object.assign({}, freshWeb, curWeb);
+      merged.tags = [...new Set([...(curWeb.tags || []), ...(freshWeb.tags || [])])].slice(0, 14);
+      if (curWeb.userCategory && curWeb.category) merged.category = curWeb.category;
+      save.website = merged;
+    } else {
+      save.website = Object.assign({}, curWeb, freshWeb, { madeBy: curWeb.madeBy || freshWeb.madeBy });
+    }
   }
   const isBadFontUrl = (u) => !u || /fontsinuse\.com\/search/i.test(u) || /\.(woff2?|ttf|otf|eot)(\?|$)/i.test(u);
   if (save.kind === 'type' || save.type) {
@@ -216,6 +308,7 @@ function enrichSave(save, collectionMap) {
   }
   if (save.kind === 'colour' && save.colour) {
     save.complementary = save.complementary || complementaryHex(save.colour);
+    save.colourMeta = classifyColourRich(save.colour, save.cssVar || '');
   }
   if (save.look && Array.isArray(save.look.faces)) {
     save.look.faces = save.look.faces.map(f => {

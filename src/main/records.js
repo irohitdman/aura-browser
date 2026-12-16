@@ -1,6 +1,10 @@
 // History, downloads and saved passwords.
-const { safeStorage } = require('electron');
+const crypto = require('crypto');
 const { JsonStore } = require('./store');
+
+function defaultSafeStorage() {
+  try { return require('electron').safeStorage; } catch (_) { return null; }
+}
 
 class History {
   constructor() { this.st = new JsonStore('history', { visits: [] }); }
@@ -78,33 +82,135 @@ class Downloads {
   clear() { this.st.data.items = this.st.data.items.filter(i => this.live.has(i.id)); this.st.save(); }
 }
 
-// Passwords are encrypted with a key that macOS keeps in the Keychain (safeStorage).
+// Entire credential entries (origin, username, password) are encrypted with a key macOS keeps in Keychain (safeStorage).
+function originHash(origin) {
+  return crypto.createHash('sha256').update(String(origin || '')).digest('hex').slice(0, 24);
+}
+
 class Passwords {
-  constructor() { this.st = new JsonStore('passwords', { items: [], never: [] }); }
-  ok() { return safeStorage.isEncryptionAvailable(); }
-  enc(s) { return safeStorage.encryptString(s).toString('base64'); }
-  dec(s) { try { return safeStorage.decryptString(Buffer.from(s, 'base64')); } catch (e) { return ''; } }
-  list() { return this.st.data.items.map(i => ({ id: i.id, origin: i.origin, username: i.username, ts: i.ts })); }
-  reveal(id) { const i = this.st.data.items.find(x => x.id === id); return i ? this.dec(i.password) : ''; }
+  constructor(opts = {}) {
+    this._ss = opts.safeStorage || null;
+    this.st = new JsonStore('passwords', { items: [], never: [] }, opts.file ? { file: opts.file } : {});
+    if (this.ok()) this.migrate();
+  }
+  ss() { return this._ss || defaultSafeStorage(); }
+  ok() { const s = this.ss(); return !!(s && s.isEncryptionAvailable && s.isEncryptionAvailable()); }
+  enc(str) { return this.ss().encryptString(String(str)).toString('base64'); }
+  dec(b64) { try { return this.ss().decryptString(Buffer.from(String(b64), 'base64')); } catch (_) { return ''; } }
+  readEntry(it) {
+    if (!it) return null;
+    if (it.blob) {
+      try {
+        const parsed = JSON.parse(this.dec(it.blob) || '{}');
+        if (parsed && parsed.origin) return { origin: parsed.origin, username: parsed.username || '', password: parsed.password || '' };
+      } catch (_) {}
+      return null;
+    }
+    if (it.origin) return { origin: it.origin, username: it.username || '', password: this.dec(it.password) };
+    return null;
+  }
+  writeEntry(id, origin, username, password, ts) {
+    return {
+      id,
+      oh: originHash(origin),
+      blob: this.enc(JSON.stringify({ origin, username: username || '', password })),
+      ts: ts || Date.now()
+    };
+  }
+  migrate() {
+    if (!this.ok()) return;
+    let changed = false;
+    this.st.data.items = (this.st.data.items || []).map(it => {
+      if (it && !it.blob && it.origin) {
+        const decPw = this.dec(it.password);
+        if (decPw) {
+          changed = true;
+          return this.writeEntry(it.id, it.origin, it.username || '', decPw, it.ts);
+        }
+      }
+      return it;
+    });
+    this.st.data.never = (this.st.data.never || []).map(v => {
+      if (typeof v === 'string' && /^https?:\/\//i.test(v)) {
+        changed = true;
+        return originHash(v);
+      }
+      return v;
+    });
+    if (changed) this.st.save(true);
+  }
+  count() { return (this.st.data.items || []).length; }
+  hasOrigin(origin) {
+    const oh = originHash(origin);
+    return (this.st.data.items || []).filter(i => (i.oh ? i.oh === oh : i.origin === origin)).length;
+  }
+  list() {
+    if (!this.ok()) return [];
+    const out = [];
+    for (const i of this.st.data.items || []) {
+      const e = this.readEntry(i);
+      if (e) out.push({ id: i.id, origin: e.origin, username: e.username, ts: i.ts });
+    }
+    return out;
+  }
+  reveal(id) {
+    if (!this.ok()) return '';
+    const i = (this.st.data.items || []).find(x => x.id === id);
+    const e = this.readEntry(i);
+    return e ? e.password : '';
+  }
   forOrigin(origin) {
-    return this.st.data.items.filter(i => i.origin === origin).map(i => ({ username: i.username, password: this.dec(i.password) }));
+    if (!this.ok()) return [];
+    const oh = originHash(origin);
+    const out = [];
+    for (const i of this.st.data.items || []) {
+      if (i.oh && i.oh !== oh) continue;
+      const e = this.readEntry(i);
+      if (e && e.origin === origin) out.push({ username: e.username, password: e.password });
+    }
+    return out;
   }
   has(origin, username, password) {
-    return this.st.data.items.some(i => i.origin === origin && i.username === username && this.dec(i.password) === password);
+    const oh = originHash(origin);
+    return (this.st.data.items || []).some(i => {
+      if (i.oh && i.oh !== oh) return false;
+      const e = this.readEntry(i);
+      return e && e.origin === origin && e.username === username && e.password === password;
+    });
   }
-  isNever(origin) { return this.st.data.never.includes(origin); }
-  never(origin) { if (!this.isNever(origin)) { this.st.data.never.push(origin); this.st.save(); } }
+  isNever(origin) {
+    const oh = originHash(origin);
+    const list = this.st.data.never || [];
+    return list.includes(oh) || list.includes(origin);
+  }
+  never(origin) {
+    const oh = originHash(origin);
+    if (!this.isNever(origin)) { this.st.data.never.push(oh); this.st.save(); }
+  }
   save(origin, username, password) {
     if (!this.ok()) return false;
-    const cur = this.st.data.items.find(i => i.origin === origin && i.username === username);
-    if (cur) { cur.password = this.enc(password); cur.ts = Date.now(); }
-    else this.st.data.items.push({ id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), origin, username, password: this.enc(password), ts: Date.now() });
+    const oh = originHash(origin);
+    const uname = username || '';
+    const items = this.st.data.items || [];
+    const idx = items.findIndex(i => {
+      if (i.oh && i.oh !== oh) return false;
+      const e = this.readEntry(i);
+      return e && e.origin === origin && e.username === uname;
+    });
+    if (idx >= 0) {
+      items[idx] = this.writeEntry(items[idx].id, origin, uname, password, Date.now());
+    } else {
+      const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      items.push(this.writeEntry(id, origin, uname, password, Date.now()));
+    }
+    this.st.data.items = items;
     this.st.save();
     return true;
   }
-  remove(id) { this.st.data.items = this.st.data.items.filter(i => i.id !== id); this.st.save(); }
+  remove(id) { this.st.data.items = (this.st.data.items || []).filter(i => i.id !== id); this.st.save(); }
   // Chrome, 1Password and most managers export: name,url,username,password
   importCsv(text) {
+    if (!this.ok()) return 0;
     const rows = parseCsv(text);
     if (!rows.length) return 0;
     const head = rows[0].map(h => h.trim().toLowerCase());

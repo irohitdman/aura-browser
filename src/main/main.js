@@ -1,7 +1,7 @@
 // Aura: a browser for designers. Main process entry.
 const path = require('path');
 const fs = require('fs');
-const { app, protocol, ipcMain, Menu, shell, clipboard, dialog, session, nativeTheme, nativeImage, systemPreferences, screen } = require('electron');
+const { app, protocol, ipcMain, BaseWindow, Menu, shell, clipboard, dialog, session, nativeTheme, nativeImage, systemPreferences, screen, powerMonitor } = require('electron');
 const { execFile } = require('child_process');
 
 app.setName('Aura Version 2');
@@ -68,13 +68,14 @@ function focusOrOpenWindow() {
 
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', (_e, argv) => {
-  const url = argv.find(a => /^https?:\/\//.test(a));
+  const url = argv.find(a => /^https?:\/\//i.test(a));
   focusOrOpenWindow();
   if (url && B && B.win) B.newTab({ url });
 });
 // Links opened from other apps when Aura is the default browser.
 app.on('open-url', (e, url) => {
   e.preventDefault();
+  if (!/^https?:\/\//i.test(String(url || ''))) return;
   if (B) { focusOrOpenWindow(); B.newTab({ url }); } else pending.push(url);
 });
 app.on('open-file', (e, file) => {
@@ -100,6 +101,10 @@ app.whenReady().then(() => {
   pending.splice(0).forEach(u => B && B.newTab({ url: u }));
   if (!app.isPackaged && process.env.NODE_ENV === 'development' && process.env.AURA_DRIVE) startDriver(process.env.AURA_DRIVE);
   nativeTheme.on('updated', () => { if (B && B.win && !B.win.isDestroyed() && B.d.ui.theme === 'system') { B.push(); B.broadcastInternal('theme'); } });
+  if (powerMonitor) {
+    powerMonitor.on('lock-screen', lockPw);
+    powerMonitor.on('suspend', lockPw);
+  }
   app.on('activate', () => focusOrOpenWindow());
 });
 
@@ -109,7 +114,11 @@ app.on('before-quit', () => { if (B) { B.state.save(true); if (B.library) B.libr
 // ---------- shortcuts ----------
 function buildMenu() {
   const go = (fn) => () => { if (B && B.win && !B.win.isDestroyed()) fn(); };
-  const wc = () => B.wc();
+  const wc = () => {
+    const fw = BaseWindow.getFocusedWindow();
+    if (fw && (!B || fw !== B.win) && fw.webContents && !fw.webContents.isDestroyed()) return fw.webContents;
+    return B && B.wc();
+  };
   const spaceKeys = [1, 2, 3, 4].map(n => ({ label: 'Space ' + n, accelerator: 'Ctrl+' + n, click: go(() => { const s = B.d.spaces[n - 1]; if (s) B.switchSpace(s.id); }) }));
   const tabKeys = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => ({ label: 'Tab ' + n, accelerator: 'CmdOrCtrl+' + n, visible: false, click: go(() => { const list = B.orderedItems(); const it = n === 9 ? list[list.length - 1] : list[n - 1]; if (it) B.activate(it.id); }) }));
   const tmpl = [
@@ -301,6 +310,19 @@ function suggestForQuery(raw) {
 
 function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (_) { return ''; } }
 
+let pwUnlockedUntil = 0;
+let pwAuthInFlight = null;
+let pwClipTimer = null;
+const PW_UNLOCK_MS = 2 * 60 * 1000;
+
+function lockPw() {
+  pwUnlockedUntil = 0;
+}
+
+function isPwUnlocked() {
+  return Date.now() < pwUnlockedUntil;
+}
+
 async function verifyMacUser(reason = 'reveal saved password') {
   if (process.platform !== 'darwin') return true;
   const cleanReason = String(reason || 'authenticate').replace(/[\r\n]/g, ' ').slice(0, 120);
@@ -315,6 +337,34 @@ async function verifyMacUser(reason = 'reveal saved password') {
   return new Promise((resolve) => {
     execFile('osascript', ['-e', 'do shell script "true" with administrator privileges'], (err) => resolve(!err));
   });
+}
+
+async function ensurePwUnlocked(reason, { alwaysPrompt = false } = {}) {
+  const ctx = sharedServices || B;
+  if (!ctx || !ctx.passwords || !ctx.passwords.ok()) return false;
+  const requireAuth = !(B && B.d && B.d.settings && B.d.settings.pwRequireAuth === false);
+  if (!requireAuth) return true;
+  if (!alwaysPrompt && isPwUnlocked()) return true;
+  if (pwAuthInFlight) return pwAuthInFlight;
+  pwAuthInFlight = verifyMacUser(reason)
+    .then((ok) => {
+      if (ok) pwUnlockedUntil = Date.now() + PW_UNLOCK_MS;
+      return ok;
+    })
+    .finally(() => { pwAuthInFlight = null; });
+  return pwAuthInFlight;
+}
+
+function copySecretClipboard(secret) {
+  const s = String(secret || '');
+  clipboard.writeText(s);
+  clearTimeout(pwClipTimer);
+  if (!s) return;
+  pwClipTimer = setTimeout(() => {
+    try {
+      if (clipboard.readText() === s) clipboard.clear();
+    } catch (_) {}
+  }, 30000);
 }
 
 // ---------- IPC ----------
@@ -415,7 +465,7 @@ function wireIpc() {
         ]).popup({ window: B.win });
         return;
       }
-      case 'ui': Object.assign(B.d.ui, a); if (B.d.ui.toolbar === false && B.d.ui.sidebar === 'icons') B.d.ui.sidebar = 'full'; B.state.save(); B.layout(); if (a.sidebar !== undefined || a.toolbar !== undefined) B.syncEdgeWatch(); if (a.theme || a.textSize) B.broadcastInternal('theme'); if ((a.panel || a.panelMode) && B.d.ui.panel && B.d.ui.panelMode !== 'aura' && B.currentTab()) { B.readLook(B.currentTab()).catch(() => {}); B.pickElement(B.d.ui.panelMode || 'look').catch(() => {}); } else if (a.panel === false || a.panelMode === 'aura') { B.cancelPick(); } return;
+      case 'ui': Object.assign(B.d.ui, a); if (B.d.ui.toolbar === false && B.d.ui.sidebar === 'icons') B.d.ui.sidebar = 'full'; B.state.save(); B.layout(); if (a.sidebar !== undefined || a.toolbar !== undefined) B.syncEdgeWatch(); if (a.theme || a.textSize) { B.push(true); B.broadcastInternal('theme'); } if ((a.panel || a.panelMode) && B.d.ui.panel && B.d.ui.panelMode !== 'aura' && B.currentTab()) { B.readLook(B.currentTab()).catch(() => {}); B.pickElement(B.d.ui.panelMode || 'look').catch(() => {}); } else if (a.panel === false || a.panelMode === 'aura') { B.cancelPick(); } return;
       case 'splitToggle': return B.toggleSplit();
       case 'splitOpen': return B.openInSplit(a.id);
       case 'splitRatio': return B.setSplitRatio(a.ratio);
@@ -488,7 +538,30 @@ function wireIpc() {
       case 'command': return shellCmd('cmd');
       case 'lib:list': {
         const list = B.library.search(a.q, a.kind, a.space, a.collectionId);
-        return { saves: list, counts: B.library.counts(a.collectionId), spaces: B.d.spaces, collections: B.library.collections() };
+        const { WEBSITE_CATEGORIES } = require('./typefaces');
+        const customCats = Array.isArray(B.d.settings && B.d.settings.customCategories) ? B.d.settings.customCategories : [];
+        return {
+          saves: list,
+          counts: B.library.counts(a.collectionId),
+          spaces: B.d.spaces,
+          collections: B.library.collections(),
+          categories: [...new Set([...WEBSITE_CATEGORIES, ...customCats])],
+          hasAi: !!(B.d.settings && B.d.settings.ai && String(B.d.settings.ai.apiKey || '').trim())
+        };
+      }
+      case 'lib:cat-add': {
+        const name = String(a.name || '').trim().slice(0, 36);
+        if (!name) return null;
+        const { WEBSITE_CATEGORIES } = require('./typefaces');
+        B.d.settings = B.d.settings || {};
+        const cur = Array.isArray(B.d.settings.customCategories) ? B.d.settings.customCategories : [];
+        if (!WEBSITE_CATEGORIES.includes(name) && !cur.includes(name)) {
+          B.d.settings.customCategories = [...cur, name];
+          B.save();
+        }
+        if (a.id) B.library.update(a.id, { category: name });
+        B.broadcastInternal('library');
+        return { category: name, categories: [...new Set([...WEBSITE_CATEGORIES, ...(B.d.settings.customCategories || [])])] };
       }
       case 'lib:collections': return B.library.collections();
       case 'lib:col-create': {
@@ -583,9 +656,41 @@ function wireIpc() {
         if (typeof a.title === 'string') patch.title = a.title;
         if (typeof a.note === 'string') patch.note = a.note;
         if (Array.isArray(a.userTags)) patch.userTags = a.userTags;
+        if (typeof a.category === 'string' && a.category.trim()) {
+          const cur = B.library.get(a.id);
+          if (cur && cur.kind === 'website') {
+            patch.website = Object.assign({}, cur.website || {}, { category: a.category.trim(), userCategory: true });
+          }
+        }
         const r = B.library.update(a.id, patch);
         B.broadcastInternal('library');
         return r;
+      }
+      case 'lib:retag': {
+        try {
+          return await B.tagSaveWithAi(a.id, { force: true });
+        } catch (err) {
+          return { ok: false, error: (err && err.message) || 'AI tagging failed.' };
+        }
+      }
+      case 'lib:retag-all': {
+        const ai = B.d.settings && B.d.settings.ai;
+        if (!ai || !String(ai.apiKey || '').trim()) {
+          return { ok: false, error: 'Add an AI API key in Settings → AI & Aura Farming first.' };
+        }
+        const candidates = B.library.all().filter(s => a.force || !(s.website && s.website.aiTagged) && !(s.aiTags && s.aiTags.length && s.aiSummary));
+        let updated = 0, failed = 0, lastError = '';
+        for (const item of candidates.slice(0, 40)) {
+          try {
+            const res = await B.tagSaveWithAi(item.id, { force: !!a.force });
+            if (res && res.ok) updated++;
+            else { failed++; if (res && res.error) lastError = res.error; }
+          } catch (err) {
+            failed++;
+            lastError = (err && err.message) || 'Failed';
+          }
+        }
+        return { ok: updated > 0 || candidates.length === 0, updated, failed, total: candidates.length, error: lastError };
       }
       case 'lib:css': { const s = B.library.get(a.id); if (s && s.look) { clipboard.writeText(lookToCss(s.look, s.title)); return true; } return false; }
       case 'lib:reveal': return shell.showItemInFolder(B.library.file(a.id, 'shot.png'));
@@ -622,6 +727,7 @@ function wireIpc() {
       };
       case 'settings:set': {
         if (a.settings) {
+          if (a.settings.pwRequireAuth === true) lockPw();
           if (a.settings.ai) { B.d.settings.ai = Object.assign({}, B.d.settings.ai, a.settings.ai); delete a.settings.ai; }
           Object.assign(B.d.settings, a.settings);
         }
@@ -651,14 +757,49 @@ function wireIpc() {
         B.state.save(); B.layout(); B.broadcastInternal('theme'); buildMenu(); return s;
       }
       case 'default:set': return makeDefault();
-      case 'pw:list': return B.passwords.list();
+      case 'pw:status': return {
+        ok: B.passwords.ok(),
+        unlocked: B.d.settings.pwRequireAuth === false || isPwUnlocked(),
+        count: B.passwords.count(),
+        requireAuth: B.d.settings.pwRequireAuth !== false,
+        savePasswords: B.d.settings.savePasswords !== false
+      };
+      case 'pw:unlock': {
+        const ok = await ensurePwUnlocked('unlock your saved passwords', { alwaysPrompt: true });
+        return { ok, unlocked: ok };
+      }
+      case 'pw:lock': {
+        lockPw();
+        return { ok: true, unlocked: false };
+      }
+      case 'pw:list': {
+        if (B.d.settings.pwRequireAuth !== false && !isPwUnlocked()) {
+          return { locked: true, count: B.passwords.count(), items: [] };
+        }
+        return { locked: false, count: B.passwords.count(), items: B.passwords.list() };
+      }
       case 'pw:reveal': {
-      const ok = await verifyMacUser('reveal your saved password');
-      if (!ok) return { ok: false, error: 'Authentication cancelled' };
-      return { ok: true, password: B.passwords.reveal(a.id) };
-    }
-      case 'pw:remove': return B.passwords.remove(a.id);
+        const ok = await ensurePwUnlocked('reveal your saved password', { alwaysPrompt: true });
+        if (!ok) return { ok: false, error: 'Authentication cancelled' };
+        return { ok: true, password: B.passwords.reveal(a.id) };
+      }
+      case 'pw:copy': {
+        const ok = await ensurePwUnlocked('copy your saved password', { alwaysPrompt: true });
+        if (!ok) return { ok: false, error: 'Authentication cancelled' };
+        const pw = B.passwords.reveal(a.id);
+        if (!pw) return { ok: false, error: 'Not found' };
+        copySecretClipboard(pw);
+        return { ok: true };
+      }
+      case 'pw:remove': {
+        const ok = await ensurePwUnlocked('delete your saved password');
+        if (!ok) return false;
+        B.passwords.remove(a.id);
+        return true;
+      }
       case 'pw:import': {
+        const ok = await ensurePwUnlocked('import saved passwords');
+        if (!ok) return 0;
         const r = await dialog.showOpenDialog(B.win, { properties: ['openFile'], filters: [{ name: 'CSV', extensions: ['csv'] }], message: 'Choose a passwords CSV exported from Chrome, 1Password or another manager' });
         if (r.canceled || !r.filePaths[0]) return 0;
         return B.passwords.importCsv(fs.readFileSync(r.filePaths[0], 'utf8'));
@@ -726,17 +867,30 @@ function wireIpc() {
   });
 
   // Web pages: only the password bridge, keyed by the top frame's real origin.
-  ipcMain.handle('web:pw-get', (e) => {
-    if (!e.senderFrame || e.senderFrame !== e.sender.mainFrame) return [];
+  ipcMain.handle('web:pw-has', (e) => {
+    if (!e.senderFrame || e.senderFrame !== e.sender.mainFrame) return { has: false, count: 0, requireAuth: true };
+    const br = browserForWeb(e.sender) || B;
     const origin = e.senderFrame.origin;
-    if (!origin || !/^https:/.test(origin)) return [];
-    return B.passwords.forOrigin(origin);
+    if (!br || !origin || !/^https:/i.test(origin) || !br.passwords.ok()) return { has: false, count: 0, requireAuth: true };
+    const count = br.passwords.hasOrigin(origin);
+    return { has: count > 0, count, requireAuth: !(br.d.settings && br.d.settings.pwRequireAuth === false) };
+  });
+  ipcMain.handle('web:pw-get', async (e) => {
+    if (!e.senderFrame || e.senderFrame !== e.sender.mainFrame) return [];
+    const br = browserForWeb(e.sender) || B;
+    const origin = e.senderFrame.origin;
+    if (!br || !origin || !/^https:/i.test(origin) || !br.passwords.ok()) return [];
+    if (!br.passwords.hasOrigin(origin)) return [];
+    const ok = await ensurePwUnlocked('fill your saved password for ' + (hostOf(origin) || origin));
+    if (!ok) return [];
+    return br.passwords.forOrigin(origin);
   });
   ipcMain.on('web:pw-offer', (e, a) => {
     if (!e.senderFrame || e.senderFrame !== e.sender.mainFrame) return;
-    const br = browserForWeb(e.sender);
+    const br = browserForWeb(e.sender) || B;
     const origin = e.senderFrame.origin;
-    if (!br || !origin || !/^https:/.test(origin) || !a || !a.password) return;
+    if (!br || !origin || !/^https:/i.test(origin) || !a || !a.password) return;
+    if (br.d.settings && br.d.settings.savePasswords === false) return;
     if (br.passwords.isNever(origin) || br.passwords.has(origin, a.username || '', a.password)) return;
     if (!br.passwords.ok()) return;
     br.flash({ icon: 'key', title: 'Save password?', text: (a.username ? a.username + ' on ' : '') + new URL(origin).hostname, pw: { origin, username: a.username || '', password: a.password } }, 20000);

@@ -29,6 +29,9 @@ function defaults() {
       keepHistory: true,
       autoPip: true,
       askDefault: true,
+      savePasswords: true,
+      pwRequireAuth: true,
+      externalApps: {},
       ai: { provider: 'gemini', model: 'gemini-3-flash-preview', apiKey: '', translateTo: 'English' }
     },
     closed: [],
@@ -52,6 +55,9 @@ function repairState(d) {
   if (!['look', 'aura'].includes(d.ui.panelMode)) d.ui.panelMode = 'look';
   if (!['sleek', 'normal', 'large'].includes(d.ui.textSize)) d.ui.textSize = 'sleek';
   d.settings = Object.assign({}, def.settings, d.settings);
+  if (!d.settings.externalApps || typeof d.settings.externalApps !== 'object' || Array.isArray(d.settings.externalApps)) {
+    d.settings.externalApps = {};
+  }
   d.settings.ai = Object.assign({}, def.settings.ai, d.settings.ai);
   if (!Array.isArray(d.spaces) || !d.spaces.length) d.spaces = def.spaces;
   d.sp = d.sp || {};
@@ -103,4 +109,29 @@ function toUrl(input, engine) {
   return e.url.replace('%s', encodeURIComponent(s));
 }
 
-module.exports = { openState, uid, emptySpace, defaults, repairState, SEARCH, toUrl };
+// Classify custom OS deep links (paper://, figma://, mailto:, etc.) while blocking web/internal/dangerous schemes.
+const WEB_OR_INTERNAL_SCHEMES = new Set([
+  'http:', 'https:', 'aura:', 'about:', 'blob:', 'data:', 'view-source:', 'chrome:', 'devtools:', 'ws:', 'wss:'
+]);
+const BLOCKED_EXTERNAL_SCHEMES = new Set([
+  'file:', 'javascript:', 'vbscript:', 'jscript:', 'smb:', 'afp:', 'nfs:', 'ftp:', 'sftp:', 'ftps:',
+  'telnet:', 'ldap:', 'ldaps:', 'ms-msdt:', 'search-ms:', 'applescript:', 'osascript:', 'disk:', 'hcp:'
+]);
+function classifyExternalAppUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s || s.length > 2048 || /[\r\n\x00-\x1f\x7f]/.test(s)) return { ok: false, kind: 'invalid', scheme: '' };
+  const m = s.match(/^([a-z][a-z0-9+.-]{1,31}):/i);
+  if (!m) return { ok: false, kind: 'invalid', scheme: '' };
+  const scheme = m[1].toLowerCase() + ':';
+  if (WEB_OR_INTERNAL_SCHEMES.has(scheme)) return { ok: false, kind: 'web-or-internal', scheme };
+  if (BLOCKED_EXTERNAL_SCHEMES.has(scheme)) return { ok: false, kind: 'blocked', scheme };
+  try {
+    const parsed = new URL(s);
+    if (parsed.protocol.toLowerCase() !== scheme) return { ok: false, kind: 'invalid', scheme };
+  } catch (_) {
+    return { ok: false, kind: 'invalid', scheme };
+  }
+  return { ok: true, kind: 'external-app', scheme, url: s };
+}
+
+module.exports = { openState, uid, emptySpace, defaults, repairState, SEARCH, toUrl, classifyExternalAppUrl };

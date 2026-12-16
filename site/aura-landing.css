@@ -1,0 +1,727 @@
+@import url('https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@300;400;500;600&display=swap');
+
+:root {
+  --paper: #F5F4EF;
+  --putty: #E7E5DD;
+  --hairline: #DCDAD0;
+  --ink: #141512;
+  --ink-70: rgba(20, 21, 18, 0.72);
+  --muted: #56554E;
+  --obsidian: #0B0B0B;
+  --obsidian-2: #141414;
+  --obsidian-line: #232323;
+  --obsidian-ink: #F2F2F2;
+  --mist: #9EB8D9;
+  --signal: #E2411A;
+  --max-w: 1280px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.55;
+  overflow-x: hidden;
+}
+
+::selection {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.wrap {
+  width: 100%;
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+.serif {
+  font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.mono {
+  font-family: 'Geist Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sticky Top Bar with Soma-style Docking Pill */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: rgba(245, 244, 239, 0.88);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid transparent;
+  transition: border-color 220ms ease;
+}
+
+.topbar.is-scrolled {
+  border-bottom-color: var(--hairline);
+}
+
+.topbar-inner {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: 64px;
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 16px;
+  letter-spacing: -0.025em;
+}
+
+.brand img {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+}
+
+.center-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dock-pill {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 14px;
+  border-radius: 999px;
+  background: var(--putty);
+  border: 1px solid var(--hairline);
+}
+
+.dock-pill input {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  width: 150px;
+  outline: none;
+}
+
+.dock-pill input::placeholder {
+  color: var(--muted);
+}
+
+.topbar.is-scrolled .dock-pill {
+  display: inline-flex;
+}
+
+.topbar.is-scrolled .aperture-mark {
+  display: none;
+}
+
+.nav-links {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 28px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.nav-links a:hover {
+  color: var(--ink);
+}
+
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  transition: transform 140ms ease, background 140ms ease;
+}
+
+.pill-btn:active { transform: scale(0.98); }
+
+.pill-dark {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 8px 24px rgba(20, 21, 18, 0.14);
+}
+
+.pill-dark:hover {
+  background: #272823;
+  color: var(--paper);
+}
+
+.pill-stone {
+  background: var(--putty);
+  color: var(--ink);
+}
+
+.pill-stone:hover {
+  background: #DCDAD0;
+}
+
+.pill-sm {
+  height: 32px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+/* Hero (Soma centered rhythm + Solea live stage) */
+.hero {
+  padding: 72px 0 88px;
+}
+
+.hero-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 24px;
+  max-width: 780px;
+  margin: 0 auto 56px;
+}
+
+.hero-h1 {
+  font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 500;
+  font-size: clamp(2.8rem, 6vw, 4.75rem);
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  margin: 0;
+}
+
+.waitlist-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 5px 5px 18px;
+  border-radius: 999px;
+  background: var(--putty);
+  border: 1px solid var(--hairline);
+}
+
+.waitlist-bar input {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  width: 210px;
+  outline: none;
+}
+
+.waitlist-bar input::placeholder {
+  color: var(--muted);
+}
+
+.hero-sub {
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--ink-70);
+  max-width: 52ch;
+  margin: 0;
+}
+
+.hero-meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Interactive Dark Aura Product Stage (Solea-grade interactive controls on Soma card) */
+.stage-shell {
+  background: var(--obsidian);
+  color: var(--obsidian-ink);
+  border-radius: 18px;
+  padding: 16px;
+  box-shadow: 0 32px 80px rgba(20, 21, 18, 0.16);
+}
+
+.stage-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px 14px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.stage-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.stage-tab {
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: #8E8E8E;
+  background: #141414;
+  border: 1px solid #232323;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.stage-tab.is-active {
+  background: #1B212A;
+  border-color: var(--mist);
+  color: var(--obsidian-ink);
+}
+
+.stage-tab kbd {
+  font-family: 'Geist Mono', monospace;
+  font-size: 11px;
+  color: var(--mist);
+}
+
+.aura-window {
+  background: #0F0F0F;
+  border: 1px solid var(--obsidian-line);
+  border-radius: 12px;
+  display: grid;
+  grid-template-columns: 220px 1fr 260px;
+  min-height: 430px;
+  overflow: hidden;
+}
+
+.aura-window[data-mode="overlay"] {
+  grid-template-columns: 1fr 260px;
+}
+
+.aura-window[data-mode="overlay"] .win-side {
+  display: none;
+}
+
+.win-side {
+  background: #0B0B0B;
+  border-right: 1px solid var(--obsidian-line);
+  padding: 18px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.side-k {
+  font-family: 'Geist Mono', monospace;
+  font-size: 11px;
+  color: #9A9A9A;
+  letter-spacing: 0.06em;
+  margin-bottom: 8px;
+}
+
+.side-row {
+  padding: 7px 10px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: #8E8E8E;
+  display: flex;
+  justify-content: space-between;
+}
+
+.side-row.on {
+  background: #1A1A1A;
+  color: var(--obsidian-ink);
+}
+
+.win-main {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.specimen-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.spec-card {
+  background: #161616;
+  border: 1px solid var(--obsidian-line);
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.spec-thumb {
+  height: 96px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 18px;
+}
+
+.pip-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: #161616;
+  border: 1px solid #262626;
+  border-radius: 10px;
+}
+
+.pip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--signal);
+  display: inline-block;
+  margin-right: 8px;
+}
+
+.aura-window[data-mode="inspect"] .win-inspect {
+  border-left-color: var(--mist);
+  background: #141920;
+}
+
+.aura-window[data-mode="pip"] .pip-strip {
+  border-color: var(--mist);
+  background: #141920;
+}
+
+.win-inspect {
+  background: #121212;
+  border-left: 1px solid var(--obsidian-line);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.inspect-box {
+  background: #161616;
+  border: 1px solid var(--obsidian-line);
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.swatches {
+  display: flex;
+  gap: 6px;
+}
+
+.swatch {
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+  border: 1px solid #333;
+}
+
+/* Section 2: Asymmetric Editorial Split (Soma Problem Statement) */
+.sec {
+  padding: 96px 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.split-2 {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 64px;
+  align-items: start;
+}
+
+.h2-sans {
+  font-weight: 500;
+  font-size: clamp(2rem, 3.8vw, 3.1rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+
+.prose-serif {
+  font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 400;
+  font-size: clamp(1.1rem, 1.6vw, 1.35rem);
+  line-height: 1.6;
+  color: var(--ink-70);
+  margin: 0 0 24px;
+}
+
+/* Section 3: Interactive Sticky Feature Scroll (Soma #mirror-1..5 + Solea interactive cards) */
+.sticky-split {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 64px;
+  align-items: start;
+  margin-top: 56px;
+}
+
+.feature-links {
+  position: sticky;
+  top: 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.feature-link {
+  text-align: left;
+  padding: 18px 20px;
+  border-radius: 12px;
+  transition: background 180ms ease, color 180ms ease;
+  color: var(--muted);
+}
+
+.feature-link.is-active {
+  background: var(--putty);
+  color: var(--ink);
+}
+
+.feature-link h3 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.feature-link p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.feature-visual-card {
+  background: var(--obsidian);
+  color: var(--obsidian-ink);
+  border-radius: 18px;
+  padding: 32px;
+  min-height: 460px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  box-shadow: 0 24px 60px rgba(20, 21, 18, 0.12);
+}
+
+#orbMatrixCanvas {
+  width: 100%;
+  height: 240px;
+  display: block;
+  border-radius: 10px;
+  background: #0F0F0F;
+  border: 1px solid #232323;
+}
+
+.capture-pills {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.cap-pill {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #141414;
+  border: 1px solid #232323;
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}
+
+/* Section 4: Engineering Precision + Privacy Breathing Statement + Hairline FAQ */
+.metrics-band {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-top: 40px;
+}
+
+.metric-card {
+  background: var(--putty);
+  border-radius: 14px;
+  padding: 24px;
+}
+
+.metric-val {
+  font-weight: 500;
+  font-size: 36px;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.metric-lbl {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 8px;
+}
+
+.privacy-breathe {
+  text-align: center;
+  max-width: 720px;
+  margin: 0 auto 72px;
+}
+
+.faq-narrow {
+  max-width: 720px;
+  margin: 0 auto;
+  border-top: 1px solid var(--hairline);
+}
+
+.faq-row {
+  border-bottom: 1px solid var(--hairline);
+}
+
+.faq-btn {
+  width: 100%;
+  padding: 22px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.faq-body {
+  padding: 0 0 22px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink-70);
+  display: none;
+}
+
+.faq-row.open .faq-body {
+  display: block;
+}
+
+/* Section 5: Inverted Obsidian Footer + Solea Dot-Matrix Wordmark */
+.inverted-footer {
+  background: var(--obsidian);
+  color: var(--obsidian-ink);
+  padding: 96px 0 0;
+}
+
+.footer-thesis {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 24px;
+  max-width: 680px;
+  margin: 0 auto 72px;
+}
+
+.waitlist-dark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 5px 5px 18px;
+  border-radius: 999px;
+  background: #161616;
+  border: 1px solid #2A2A2A;
+}
+
+.waitlist-dark input {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  color: var(--obsidian-ink);
+  width: 210px;
+  outline: none;
+}
+
+.pill-mist {
+  background: var(--mist);
+  color: #0B0B0B;
+}
+
+.footer-links-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 28px 0;
+  border-top: 1px solid #232323;
+  font-size: 13px;
+  color: #8A8A8A;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.wordmark-dots {
+  width: 100%;
+  text-align: center;
+  font-weight: 600;
+  font-size: clamp(6rem, 22vw, 17rem);
+  line-height: 0.78;
+  letter-spacing: -0.05em;
+  color: transparent;
+  background-image: radial-gradient(rgba(158, 184, 217, 0.34) 1.5px, transparent 1.5px);
+  background-size: 6px 6px;
+  -webkit-background-clip: text;
+  background-clip: text;
+  user-select: none;
+  overflow: hidden;
+  padding-top: 16px;
+}
+
+.aura-window[data-mode="inspect"] .win-inspect {
+  border-left-color: var(--mist);
+  background: #141920;
+}
+
+.aura-window[data-mode="pip"] .pip-strip {
+  border-color: var(--mist);
+  background: #141920;
+}
+
+@media (max-width: 960px) {
+  .topbar-inner { grid-template-columns: 1fr auto; padding: 0 20px; }
+  .wrap { padding: 0 20px; }
+  .center-mark { display: none; }
+  .nav-links a:not(.pill-btn) { display: none; }
+  .waitlist-bar input,
+  .waitlist-dark input { width: 160px; }
+  .split-2,
+  .sticky-split { grid-template-columns: 1fr; }
+  .feature-links { position: static; }
+  .aura-window { grid-template-columns: 1fr; }
+  .win-side, .win-inspect { display: none; }
+  .metrics-band { grid-template-columns: repeat(2, 1fr); }
+  .specimen-cards { grid-template-columns: 1fr; }
+}

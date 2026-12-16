@@ -878,6 +878,21 @@ const SHELL_SHIM = `
     ],
     saves: [
       {
+        id: 'sw_pavel', kind: 'website', spaceId: 'work', title: 'Pavel Laptev — Digital Designer', host: 'pavellaptev.me', url: 'https://pavellaptev.me', created: Date.now() - 120000, hasShot: false,
+        previewSvg: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500"><rect width="800" height="500" fill="#F5F5F5"/><text x="64" y="48" font-family="-apple-system,sans-serif" font-size="14" fill="#666666">pavellaptev.me</text><text x="580" y="48" font-family="-apple-system,sans-serif" font-size="13" fill="#1A1A1A">GitHub  Figma  Bluesky</text><text x="64" y="130" font-family="-apple-system,sans-serif" font-size="30" font-weight="600" fill="#1A1A1A">Hey! I’m Pavel, a digital designer</text><text x="64" y="168" font-family="-apple-system,sans-serif" font-size="30" font-weight="600" fill="#1A1A1A">based in Berlin.</text><text x="64" y="232" font-family="-apple-system,sans-serif" font-size="16" font-weight="600" fill="#1A1A1A">Figma plugins</text><rect x="64" y="254" width="320" height="54" rx="27" fill="#FFFFFF" stroke="#E5E5E5"/><circle cx="94" cy="281" r="14" fill="#1A1A1A"/><text x="120" y="278" font-family="-apple-system,sans-serif" font-size="14" font-weight="600" fill="#1A1A1A">Tokens Bruecke</text><text x="120" y="295" font-family="-apple-system,sans-serif" font-size="12" fill="#666666">2.6k installs · 140 likes</text><rect x="404" y="254" width="320" height="54" rx="27" fill="#FFFFFF" stroke="#E5E5E5"/><rect x="422" y="267" width="28" height="28" rx="8" fill="#6EE7F9"/><text x="462" y="278" font-family="-apple-system,sans-serif" font-size="14" font-weight="600" fill="#1A1A1A">Warp It</text><text x="462" y="295" font-family="-apple-system,sans-serif" font-size="12" fill="#666666">284.1k installs · 3.5k likes</text></svg>'),
+        website: { category: 'Portfolio', madeBy: 'Pavel Laptev', styleName: 'Editorial Minimalism', aiSummary: 'Digital designer portfolio and Figma plugin directory on a light #F5F5F5 ground led by native sans typography and 50px pill containers.' },
+        look: {
+          style: { name: 'Editorial Minimalism', tags: ['Light ground', '50px radii'], reason: 'Editorial minimalism on a light #F5F5F5 ground led by -apple-system typography, calm spacing, and 50px pill containers.' },
+          values: { motion: 'Still' },
+          colours: [{ hex: '#F5F5F5', role: 'Background' }, { hex: '#333333', role: 'Surface' }, { hex: '#1A1A1A', role: 'Text' }, { hex: '#666666', role: 'Muted text' }, { hex: '#6EE7F9', role: 'Accent' }],
+          faces: [
+            { family: '-apple-system', stack: '-apple-system, BlinkMacSystemFont, sans-serif', weight: '600', size: '28px', role: 'Body', licence: 'System', profile: { classification: 'Neo-grotesk Sans-serif', sourceLabel: 'System' } },
+            { family: 'Arial', stack: 'Arial, sans-serif', weight: '400', size: '14px', role: 'Fallback', licence: 'System', profile: { classification: 'Sans-serif', sourceLabel: 'System' } }
+          ]
+        },
+        tags: ['website', 'portfolio', 'digital designer', 'minimal', 'light', 'figma plugins', 'pavellaptev']
+      },
+      {
         id: 'sw1', kind: 'website', spaceId: 'work', title: 'Huxley Saga — Studio Freight', host: 'huxleysaga.com', url: 'https://huxleysaga.com', created: Date.now() - 900000, hasShot: false, previewSvg: WEBSITE_SHOT,
         website: { category: 'Design Studio', madeBy: 'Studio Freight', styleName: 'Dark Obsidian Modern', aiSummary: 'High-contrast obsidian storytelling site with kinetic scroll pacing, oversized grotesk headlines, and warm orange CTAs.' },
         look: {
@@ -901,6 +916,12 @@ const SHELL_SHIM = `
         image: { src: PHOTO_SVG, alt: 'Alpine gradient landscape composition', width: 1600, height: 1040 },
         aiTags: ['Atmospheric Gradient', 'Landscape Study', 'Warm Contrast'],
         tags: ['image', 'photo', 'gradient', 'dribbble']
+      },
+      {
+        id: 's3_supply', kind: 'type', spaceId: 'work', title: 'Supply', host: 'solea-dj.com', url: 'https://solea-dj.com', created: Date.now() - 43200000, hasShot: false,
+        type: { family: 'Supply', stack: "'Geist Mono', ui-monospace, monospace", weight: 400, style: 'normal', size: '32px', lineHeight: '1.1', letterSpacing: '-0.02em', color: '#141414' },
+        typeMeta: ${JSON.stringify(Object.assign({ family: 'Supply' }, TYPEFACE_DB.supply || {}))},
+        tags: ['type', 'typography', 'supply', 'monospace', 'technical', 'swiss', 'commercial']
       },
       {
         id: 's3', kind: 'type', spaceId: 'research', title: 'Redaction 50', host: 'redaction.us', url: 'https://www.redaction.us/', created: Date.now() - 5200000, hasShot: false,
@@ -987,17 +1008,20 @@ const PAGE_SHIM = `
       if (type === 'lib:list') {
         const pd = window.parent.__PREVIEW_DATA__;
         const list = (pd && pd.saves) || SAMPLE_SAVES;
+        const cols = (pd && pd.collections) || (pd ? (pd.collections = [{ id: 'col_mono', name: 'Mono UI' }, { id: 'col_editorial', name: 'Editorial' }]) : []);
+        const cats = (pd && pd.categories) || (pd ? (pd.categories = ['Portfolio', 'Design Studio', 'Product & Dev Tool', 'Product & SaaS', 'Design Showcase', 'Editorial', 'Typography & Type', 'Commerce & Product', 'Web App', '3D & Interactive', 'Web Reference']) : []);
         const q = (arg.q || '').toLowerCase().trim();
         const saves = list.filter(s => {
           if (arg.kind && arg.kind !== 'all' && s.kind !== arg.kind) return false;
           if (arg.space && s.spaceId !== arg.space) return false;
+          if (arg.collectionId && !(Array.isArray(s.collectionIds) && s.collectionIds.includes(arg.collectionId))) return false;
           if (!q) return true;
-          const hay = [s.title, s.host, s.url, s.note, s.colour, s.website && s.website.category, s.typeMeta && s.typeMeta.classification, ...(s.tags || [])].filter(Boolean).join(' ').toLowerCase();
+          const hay = [s.title, s.host, s.url, s.note, s.colour, s.website && s.website.category, s.typeMeta && s.typeMeta.classification, ...(s.tags || []), ...(s.userTags || []), ...(s.autoTags || [])].filter(Boolean).join(' ').toLowerCase();
           return hay.includes(q);
         });
         const counts = { all: list.length, website: 0, illustration: 0, image: 0, type: 0, colour: 0, area: 0 };
         list.forEach(s => { counts[s.kind] = (counts[s.kind] || 0) + 1; });
-        return { saves, counts, spaces: [{ id: 'personal', name: 'Personal' }, { id: 'work', name: 'Work' }, { id: 'research', name: 'Research' }] };
+        return { saves, counts, collections: cols, categories: cats, spaces: [{ id: 'personal', name: 'Personal' }, { id: 'work', name: 'Work' }, { id: 'research', name: 'Research' }] };
       }
       if (type === 'lib:css') {
         const pd = window.parent.__PREVIEW_DATA__;
@@ -1103,8 +1127,50 @@ const PAGE_SHIM = `
       if (type === 'lib:update') {
         const pd = window.parent.__PREVIEW_DATA__;
         const s = pd && pd.saves && pd.saves.find(x => x.id === arg.id);
-        if (s) Object.assign(s, arg);
+        if (s) {
+          if (arg.category && s.kind === 'website') {
+            s.website = Object.assign({}, s.website || {}, { category: arg.category, userCategory: true });
+          }
+          Object.assign(s, arg);
+        }
         return s || null;
+      }
+      if (type === 'lib:cat-add') {
+        const pd = window.parent.__PREVIEW_DATA__;
+        const name = String(arg.name || '').trim();
+        if (!pd || !name) return null;
+        pd.categories = pd.categories || ['Portfolio', 'Design Studio', 'Product & Dev Tool', 'Product & SaaS', 'Design Showcase', 'Editorial', 'Typography & Type', 'Commerce & Product', 'Web App', '3D & Interactive', 'Web Reference'];
+        if (!pd.categories.includes(name)) pd.categories.push(name);
+        if (arg.id && pd.saves) {
+          const s = pd.saves.find(x => x.id === arg.id);
+          if (s) s.website = Object.assign({}, s.website || {}, { category: name, userCategory: true });
+        }
+        return { category: name, categories: pd.categories };
+      }
+      if (type === 'lib:col-create') {
+        const pd = window.parent.__PREVIEW_DATA__;
+        if (!pd) return null;
+        pd.collections = pd.collections || [];
+        const col = { id: 'col_' + Date.now(), name: String(arg.name || 'Collection').trim() };
+        pd.collections.push(col);
+        (arg.saveIds || []).forEach(sid => {
+          const s = pd.saves && pd.saves.find(x => x.id === sid);
+          if (s) { s.collectionIds = s.collectionIds || []; if (!s.collectionIds.includes(col.id)) s.collectionIds.push(col.id); }
+        });
+        return col;
+      }
+      if (type === 'lib:col-toggle') {
+        const pd = window.parent.__PREVIEW_DATA__;
+        if (!pd || !pd.saves) return false;
+        (arg.saveIds || []).forEach(sid => {
+          const s = pd.saves.find(x => x.id === sid);
+          if (!s) return;
+          s.collectionIds = s.collectionIds || [];
+          const idx = s.collectionIds.indexOf(arg.collectionId);
+          if (idx >= 0) s.collectionIds.splice(idx, 1);
+          else s.collectionIds.push(arg.collectionId);
+        });
+        return true;
       }
       if (type === 'settings:get') {
         const pd = window.parent.__PREVIEW_DATA__;

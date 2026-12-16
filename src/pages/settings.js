@@ -10,7 +10,7 @@ const SPACE_PATHS = {
   home: 'M4.5 11L12 4.5l7.5 6.5M6.5 9.5v10h11v-10', briefcase: 'M4 8h16v11H4zM9 8V5.5h6V8M4 13h16',
   compass: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17zM15.5 8.5l-2 5-5 2 2-5z', star: 'M12 4l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.6-4.8 2.6 1-5.4-4-3.8 5.4-.7z'
 };
-let S = null, pw = [], exts = [], hist = [], histQ = '', revealed = {}, pwTimers = {}, extDraft = '', extBusy = false, extMsg = null, aiDraft = null, aiShowKey = false, aiBusy = false, aiMsg = null, aiModelsByProv = {}, aiModelsBusy = false;
+let S = null, pw = [], pwLocked = false, pwCount = 0, exts = [], hist = [], histQ = '', revealed = {}, pwTimers = {}, extDraft = '', extBusy = false, extMsg = null, aiDraft = null, aiShowKey = false, aiBusy = false, aiMsg = null, aiModelsByProv = {}, aiModelsBusy = false;
 
 async function fetchAiModels() {
   const ai = aiDraft || (S && S.settings && S.settings.ai) || { provider: 'gemini', apiKey: '' };
@@ -30,7 +30,16 @@ async function fetchAiModels() {
 async function load() {
   S = await A.call('settings:get');
   if (!aiDraft) aiDraft = Object.assign({ provider: 'gemini', model: '', apiKey: '', translateTo: 'English' }, (S && S.settings && S.settings.ai) || {});
-  pw = await A.call('pw:list') || [];
+  const pwRes = await A.call('pw:list');
+  if (pwRes && Array.isArray(pwRes.items)) {
+    pwLocked = !!pwRes.locked;
+    pwCount = pwRes.count || pwRes.items.length;
+    pw = pwRes.items;
+  } else {
+    pwLocked = false;
+    pw = Array.isArray(pwRes) ? pwRes : [];
+    pwCount = pw.length;
+  }
   exts = await A.call('ext:list') || [];
   hist = await A.call('hist:query', { q: histQ, limit: 80 }) || [];
   draw();
@@ -80,11 +89,18 @@ function draw() {
     ${hist.length ? hist.slice(0, 12).map(v => { let host = v.url; try { host = new URL(v.url).hostname.replace(/^www\./, ''); } catch (e) {} return `<div class="pw"><a href="${esc(v.url)}" data-open="${esc(v.url)}" class="trunc" style="text-decoration:none;font-weight:500">${esc(v.title || v.url)}</a><span class="trunc">${esc(host)}</span><span class="a"><span style="min-width:56px;text-align:right">${new Date(v.ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span><button class="btn sm" data-hdel="${esc(v.url)}" title="Remove">${icon('x', 13)}</button></span></div>`; }).join('') : `<div class="note">${histQ ? 'No matching history.' : 'No history yet.'}</div>`}
   </section>`;
 
-  h += `<section id="passwords"><h2>Passwords</h2><p>Aura offers to save a password when you sign in, and fills it next time on the same site. They're encrypted with a key kept in your macOS Keychain and never leave this Mac.</p>
+  const extAllowCount = Object.keys(s.externalApps || {}).length;
+  h += `<section id="passwords"><h2>Passwords</h2><p>Saved sites, usernames, and passwords are encrypted with a key in your macOS Keychain and never leave this Mac. Autofill and vault access require Touch ID while enabled.</p>
     ${S.pwOk ? '' : `<div class="note"><b>Keychain isn't available.</b> Aura can't store passwords safely right now, so it won't offer to.</div>`}
-    ${pw.length ? pw.map(p => { let host = p.origin; try { host = new URL(p.origin).hostname; } catch (e) {} return `<div class="pw"><b class="trunc">${esc(host)}</b><span class="trunc">${esc(p.username || '(no username)')}</span><span class="a"><span style="min-width:110px;text-align:right">${revealed[p.id] ? esc(revealed[p.id]) : '••••••••'}</span><button class="btn sm" data-pw="reveal" data-id="${p.id}">${revealed[p.id] ? 'Hide' : 'Show'}</button><button class="btn sm" data-pw="copy" data-id="${p.id}">${icon('copy', 13)}</button><button class="btn sm" data-pw="remove" data-id="${p.id}">${icon('trash', 13)}</button></span></div>`; }).join('') : `<div class="note">No saved passwords yet.</div>`}
-    <div class="row"><button class="btn" data-act="import">Import from a CSV…</button></div>
-    <div class="note" style="margin-top:14px"><b>Coming from 1Password, Chrome or Safari?</b> Export your logins as a CSV (1Password: File, Export; Chrome: Password Manager, Settings, Export; Safari: File, Export, Passwords), import it here, then delete the CSV. The 1Password browser extension relies on Chrome features Electron doesn't have, so it may not fill inside Aura; the 1Password Mac app's Universal Autofill (⌘\\) works in any app, Aura included.</div>
+    <div class="set"><span><b>Offer to save passwords</b><small>Turn off if you use Apple Passwords, 1Password, or Bitwarden exclusively.</small></span>${tog(s.savePasswords !== false, 'settings.savePasswords')}</div>
+    <div class="set"><span><b>Require Touch ID to unlock &amp; autofill</b><small>Locks saved logins when Aura launches or your Mac locks, and prompts before autofilling.</small></span>${tog(s.pwRequireAuth !== false, 'settings.pwRequireAuth')}</div>
+    ${pwLocked
+      ? `<div class="set"><span><b>Saved logins are locked (${pwCount})</b><small>Verify with Touch ID or your Mac password to view, copy, or remove entries.</small></span><button class="btn pri" data-act="pwUnlock">Unlock Vault</button></div>`
+      : (pw.length
+        ? pw.map(p => { let host = p.origin; try { host = new URL(p.origin).hostname; } catch (e) {} return `<div class="pw"><b class="trunc">${esc(host)}</b><span class="trunc">${esc(p.username || '(no username)')}</span><span class="a"><span style="min-width:110px;text-align:right">${revealed[p.id] ? esc(revealed[p.id]) : '••••••••'}</span><button class="btn sm" data-pw="reveal" data-id="${p.id}">${revealed[p.id] ? 'Hide' : 'Show'}</button><button class="btn sm" data-pw="copy" data-id="${p.id}">${icon('copy', 13)}</button><button class="btn sm" data-pw="remove" data-id="${p.id}">${icon('trash', 13)}</button></span></div>`; }).join('')
+        : `<div class="note" style="margin-top:12px">No saved passwords yet.</div>`)}
+    <div class="row">${!pwLocked && s.pwRequireAuth !== false ? `<button class="btn" data-act="pwLock">Lock Vault</button>` : ''}<button class="btn" data-act="import">Import from a CSV…</button></div>
+    <div class="note" style="margin-top:14px"><b>High-stakes accounts (Google, GitHub, banking):</b> Keep those in Apple Passwords, 1Password, or Bitwarden with 2FA enabled. Local browser vaults protect credentials at rest with macOS Keychain, but dedicated password managers provide stronger vault isolation and passkey support.</div>
   </section>`;
 
   h += `<section id="extensions"><h2>Extensions</h2><p>Paste a Chrome Web Store link or 32-character Extension ID, or pick a <code>.crx</code> / <code>.zip</code> package. Aura unpacks it into <code>extensions/</code> and loads it automatically. Electron supports a subset of Chrome extension APIs.</p>
@@ -102,6 +118,7 @@ function draw() {
 
   h += `<section id="privacy"><h2>Privacy</h2><p>Aura remembers saves, never what you browse, unless you keep history on. Everything is stored on this Mac in ${esc(S.userData)}.</p>
     <div class="set"><span><b>Keep history</b><small>Used by History (⌘Y) and the command bar's suggestions.</small></span>${tog(s.keepHistory, 'settings.keepHistory')}</div>
+    ${extAllowCount ? `<div class="set"><span><b>Always-allowed desktop app redirects (${extAllowCount})</b><small>Sites permitted to hand off OAuth/deep links directly to desktop apps like Paper.</small></span><button class="btn" data-act="clearExtApps">Reset</button></div>` : ''}
     <div class="set"><span><b>Clear history and cache</b><small>Logins and saves stay.</small></span><button class="btn" data-act="clearHist">Clear</button></div>
     <div class="set"><span><b>Clear cookies and site data in every Space</b><small>Signs you out of every site.</small></span><button class="btn" data-act="clearSites">Clear…</button></div>
   </section>`;
@@ -219,10 +236,10 @@ document.addEventListener('click', async (e) => {
       }
     }
     if (p.dataset.pw === 'copy') {
-      const res = await A.call('pw:reveal', { id });
-      if (res && res.ok && res.password != null) {
-        A.call('copy', { text: res.password });
+      const res = await A.call('pw:copy', { id });
+      if (res && res.ok) {
         p.innerHTML = icon('check', 13);
+        setTimeout(() => { p.innerHTML = icon('copy', 13); }, 1800);
       }
     }
     if (p.dataset.pw === 'remove') { if (confirm('Delete this saved password?')) { await A.call('pw:remove', { id }); load(); } }
@@ -235,6 +252,9 @@ document.addEventListener('click', async (e) => {
   const a = e.target.closest('[data-act]');
   if (!a) return;
   if (a.dataset.act === 'default') { await A.call('default:set'); setTimeout(load, 1500); }
+  if (a.dataset.act === 'pwUnlock') { await A.call('pw:unlock'); return load(); }
+  if (a.dataset.act === 'pwLock') { revealed = {}; await A.call('pw:lock'); return load(); }
+  if (a.dataset.act === 'clearExtApps') { await A.call('settings:set', { settings: { externalApps: {} } }); return load(); }
   if (a.dataset.act === 'import') { const n = await A.call('pw:import'); if (n) alert(n + (n === 1 ? ' password' : ' passwords') + ' imported.'); load(); }
   if (a.dataset.act === 'ext') { const r = await A.call('ext:add'); if (r && r.error) extMsg = { err: true, text: r.error }; load(); }
   if (a.dataset.act === 'extInstall') {

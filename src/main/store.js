@@ -1,13 +1,12 @@
 // Small JSON stores in the user data folder. Writes are debounced and atomic.
 const fs = require('fs');
 const path = require('path');
-const { app } = require('electron');
 
-const dir = () => app.getPath('userData');
+const dir = () => require('electron').app.getPath('userData');
 
 class JsonStore {
   constructor(name, defaults, opts = {}) {
-    this.file = path.join(dir(), name + '.json');
+    this.file = opts.file || path.join(dir(), name + '.json');
     this.data = defaults;
     this.serialize = typeof opts.serialize === 'function' ? opts.serialize : (d) => d;
     try {

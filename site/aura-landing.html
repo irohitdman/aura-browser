@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aura — Quiet chrome. Taste first.</title>
+  <meta name="description" content="A macOS browser for designers and builders. Inspect any live page's type and tokens, capture visual looks locally, and keep playing media in Auto PiP.">
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <link rel="stylesheet" href="aura-landing.css">
+</head>
+<body>
+  <header class="topbar" id="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top">
+        <img src="assets/icon.png" alt="Aura icon">
+        <span>Aura</span>
+      </a>
+
+      <div class="center-mark">
+        <svg class="aperture-mark" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" stroke="#141512" stroke-width="1.5"/>
+          <circle cx="15.5" cy="8.5" r="2" fill="#141512"/>
+        </svg>
+        <form class="dock-pill waitlist-form" aria-label="Early access waitlist">
+          <input type="email" placeholder="you@studio.com" aria-label="Email address" required>
+          <button type="submit" class="pill-btn pill-dark pill-sm" data-label="Join waitlist">Join waitlist</button>
+        </form>
+      </div>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#why">Philosophy</a>
+        <a href="#features">Capabilities</a>
+        <a href="#faq">Questions</a>
+        <a class="pill-btn pill-dark pill-sm" href="https://github.com/irohitdman/aura-browser-2/releases/latest" target="_blank" rel="noopener">Download</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="wrap">
+        <div class="hero-center">
+          <h1 class="hero-h1">The browser for visual craft.</h1>
+          <form class="waitlist-bar waitlist-form" aria-label="Join Early Access waitlist">
+            <input type="email" placeholder="you@studio.com" aria-label="Email address" required>
+            <button type="submit" class="pill-btn pill-dark" data-label="Join waitlist">Join waitlist</button>
+          </form>
+          <p class="hero-sub">
+            Inspect any site’s live typefaces and colours without opening DevTools, save visual looks locally on your Mac, and keep media playing in Auto PiP.
+          </p>
+          <span class="hero-meta mono">v2.0.0 · Apple Silicon (arm64) · 100% Local Library</span>
+        </div>
+
+        <div class="stage-shell">
+          <div class="stage-controls">
+            <div class="stage-tabs" role="tablist" aria-label="Aura Workspace Modes">
+              <button class="stage-tab is-active" data-mode="sticky">Sticky Sidebar <kbd>⌘⇧1</kbd></button>
+              <button class="stage-tab" data-mode="overlay">Zero-Reflow Overlay <kbd>⌥⌘B</kbd></button>
+              <button class="stage-tab" data-mode="inspect">This Page Inspect <kbd>⌘I</kbd></button>
+              <button class="stage-tab" data-mode="pip">Auto PiP <kbd>90ms</kbd></button>
+            </div>
+            <span class="mono" style="font-size:11px;color:#7A7A7A;">Interactive Aura v2 Preview</span>
+          </div>
+
+          <div class="aura-window" id="auraWindow" data-mode="sticky">
+            <aside class="win-side">
+              <div>
+                <div class="side-k">TODAY</div>
+                <div class="side-row on"><span>Daily</span><span class="mono">54</span></div>
+                <div class="side-row"><span>Typewolf</span></div>
+                <div class="side-row"><span>Godly.website</span></div>
+                <div class="side-k" style="margin-top:18px;">SPACES</div>
+                <div class="side-row on"><span>Work</span><span class="mono">⌃1</span></div>
+                <div class="side-row"><span>Personal</span><span class="mono">⌃2</span></div>
+              </div>
+              <div class="side-row" style="border-top:1px solid #232323;padding-top:12px;">
+                <span>Split View</span><span class="mono">⌘⇧\</span>
+              </div>
+            </aside>
+
+            <div class="win-main">
+              <div>
+                <h2 id="winTitle" style="margin:0 0 4px;font-size:20px;font-weight:500;">Thursday 26 November</h2>
+                <p id="winSub" style="margin:0;font-size:13px;color:#8E8E8E;">Sticky 252px sidebar · Pinned tiles, Today tabs &amp; Spaces dock</p>
+              </div>
+
+              <div class="specimen-cards">
+                <div class="spec-card">
+                  <div class="spec-thumb" style="background:#EFECE6;color:#0B0B0B;">Firjar Aa</div>
+                  <span style="font-size:12px;">Firjar Variable</span>
+                </div>
+                <div class="spec-card">
+                  <div class="spec-thumb" style="background:#0B0B0B;border:1px solid #232323;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:12px;">
+                    <span class="mono" style="font-size:11px;color:var(--mist);">Site of the Day</span>
+                    <span style="font-size:14px;">Huxley Saga</span>
+                  </div>
+                  <span style="font-size:12px;">Studio Freight</span>
+                </div>
+                <div class="spec-card">
+                  <div class="spec-thumb" style="padding:0;overflow:hidden;">
+                    <div style="width:50%;height:100%;background:#FF6B2B;"></div>
+                    <div style="width:50%;height:100%;background:#F4F2ED;"></div>
+                  </div>
+                  <span style="font-size:12px;">Two26 Studio</span>
+                </div>
+              </div>
+
+              <div class="pip-strip">
+                <div>
+                  <span class="pip-dot"></span>
+                  <span style="font-size:13px;font-weight:500;">Auto PiP · Spotify — Late Night</span>
+                </div>
+                <span class="mono" style="font-size:11px;color:var(--mist);">Open Tab ↗</span>
+              </div>
+            </div>
+
+            <aside class="win-inspect">
+              <div style="display:flex;flex-direction:column;gap:12px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span style="font-size:13px;font-weight:500;">This Page</span>
+                  <span class="mono" style="font-size:11px;color:var(--mist);">⌘I</span>
+                </div>
+                <div class="inspect-box">
+                  <span class="side-k" style="margin:0;">ARCHETYPE</span>
+                  <span style="font-size:13px;">Dark Obsidian Modern</span>
+                </div>
+                <div class="inspect-box">
+                  <span class="side-k" style="margin:0;">TYPEFACE</span>
+                  <span style="font-size:14px;font-weight:600;">Aa Geist</span>
+                  <span class="mono" style="font-size:11px;color:#8E8E8E;">500 · -0.04em</span>
+                </div>
+                <div class="inspect-box">
+                  <span class="side-k" style="margin:0;">PALETTE</span>
+                  <div class="swatches">
+                    <div class="swatch" style="background:#F5F4EF;"></div>
+                    <div class="swatch" style="background:#141512;"></div>
+                    <div class="swatch" style="background:#0B0B0B;"></div>
+                    <div class="swatch" style="background:#9EB8D9;"></div>
+                  </div>
+                </div>
+              </div>
+              <button id="exportCssBtn" class="pill-btn pill-stone pill-sm" style="width:100%;border-radius:8px;">Export CSS Tokens</button>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="why">
+      <div class="wrap split-2">
+        <h2 class="h2-sans">Some days a site feels unforgettable. Most browsers forget why.</h2>
+        <div>
+          <p class="prose-serif">
+            Designers rarely remember a URL — they remember the tracking on a headline, the warmth of a surface, or an illustration style that solved a problem. Aura extracts that visual DNA automatically and keeps it searchable by colour, typeface, and feel.
+          </p>
+          <a class="pill-btn pill-stone" href="#features">See how Aura works</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="features">
+      <div class="wrap">
+        <h2 class="h2-sans" style="text-align:center;max-width:680px;margin:0 auto;">Aura helps you see and keep what inspires you</h2>
+
+        <div class="sticky-split">
+          <div class="feature-links">
+            <button class="feature-link is-active" data-feat="inspect">
+              <h3>Read type and colour without DevTools</h3>
+              <p>Press ⌘I to extract normalized font families, weights, radii, and CSS custom properties.</p>
+            </button>
+            <button class="feature-link" data-feat="capture">
+              <h3>Save visual taste, not just URLs</h3>
+              <p>6-mode ⌘S capture for visual looks, illustrations + prompts, typefaces, and swatches.</p>
+            </button>
+            <button class="feature-link" data-feat="overlay">
+              <h3>Zero-reflow floating sidebar</h3>
+              <p>Hide the toolbar (⌥⌘B) and hover the left edge for a 372px overlay card.</p>
+            </button>
+            <button class="feature-link" data-feat="pip">
+              <h3>Universal Auto Picture-in-Picture</h3>
+              <p>Switch to your editor and playing video or Spotify floats cleanly after 90ms.</p>
+            </button>
+            <button class="feature-link" data-feat="ai">
+              <h3>Aura Farming with your own AI keys</h3>
+              <p>Connect Gemini, OpenAI, or Claude behind macOS Keychain encryption.</p>
+            </button>
+          </div>
+
+          <div class="feature-visual-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span id="featCardBadge" class="mono" style="font-size:11px;color:var(--mist);">⌘I · THIS PAGE INSPECTOR</span>
+              <span class="mono" style="font-size:11px;color:#7A7A7A;">aura://library</span>
+            </div>
+
+            <canvas id="orbMatrixCanvas" aria-label="Orbital Inspiration Ring dot-matrix graphic"></canvas>
+
+            <div>
+              <h3 id="featCardTitle" style="margin:0 0 8px;font-size:24px;font-weight:500;letter-spacing:-0.02em;">Read any site’s type and palette in place.</h3>
+              <p id="featCardDesc" style="margin:0;font-size:14px;line-height:1.6;color:#A2A2A2;">
+                Extracts normalized font families, optical weights, border radii, and surface swatches—then links directly to Google Fonts or Fonts In Use.
+              </p>
+            </div>
+
+            <div class="capture-pills mono">
+              <div class="cap-pill"><span>Visual look</span><span style="color:var(--mist);">⌘⇧S</span></div>
+              <div class="cap-pill"><span>Illustration</span><span style="color:var(--mist);">⌥⌘G</span></div>
+              <div class="cap-pill"><span>Typeface</span><span style="color:var(--mist);">⌥⌘T</span></div>
+              <div class="cap-pill"><span>Split View</span><span style="color:var(--mist);">⌘⇧\</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="wrap">
+        <div class="privacy-breathe">
+          <h2 class="h2-sans" style="margin-bottom:16px;">Your taste is yours. Aura keeps it local on your Mac.</h2>
+          <p class="prose-serif" style="margin:0;">
+            No cloud account required. Every capture lives in your home folder, and API keys lock behind macOS Keychain.
+          </p>
+        </div>
+
+        <div class="metrics-band">
+          <div class="metric-card">
+            <div class="metric-val mono">90 ms</div>
+            <div class="metric-lbl">Auto-PiP blur debounce</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val mono">372 px</div>
+            <div class="metric-lbl">Zero-reflow overlay width</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val mono">13</div>
+            <div class="metric-lbl">Orbital Ring design sites</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val mono">0</div>
+            <div class="metric-lbl">Accounts required</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="faq">
+      <div class="wrap">
+        <h2 class="h2-sans" style="text-align:center;margin-bottom:48px;">Questions</h2>
+        <div class="faq-narrow">
+          <div class="faq-row open">
+            <button class="faq-btn"><span>Does Aura require an account or cloud sync?</span><span class="mono">−</span></button>
+            <div class="faq-body">No. Every capture, space, and setting lives locally in your macOS home folder, and passwords/API keys are encrypted with macOS Keychain via safeStorage.</div>
+          </div>
+          <div class="faq-row">
+            <button class="faq-btn"><span>Which AI providers work with Aura Farming?</span><span class="mono">+</span></button>
+            <div class="faq-body">Bring your own key for Google Gemini, OpenAI, or Anthropic Claude. Aura fetches available models directly from your provider.</div>
+          </div>
+          <div class="faq-row">
+            <button class="faq-btn"><span>Can I install Chrome extensions?</span><span class="mono">+</span></button>
+            <div class="faq-body">Yes. Load unpacked extension folders or install .crx (CRX2/CRX3) and .zip packages directly from Settings.</div>
+          </div>
+          <div class="faq-row">
+            <button class="faq-btn"><span>How does Universal Auto Picture-in-Picture work?</span><span class="mono">+</span></button>
+            <div class="faq-body">When you switch away from Aura while video or audio is playing, Aura automatically triggers native Video PiP or opens a floating Audio Mini-Player.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="inverted-footer">
+    <div class="wrap">
+      <div class="footer-thesis">
+        <span class="mono" style="font-size:12px;color:var(--mist);">Quiet chrome. Taste first.</span>
+        <h2 class="serif" style="font-weight:300;font-size:clamp(2.2rem,4.5vw,3.6rem);line-height:1.05;margin:0;">
+          Your eye is your edge.
+        </h2>
+        <form class="waitlist-dark waitlist-form" aria-label="Footer early access">
+          <input type="email" placeholder="you@studio.com" aria-label="Email address" required>
+          <button type="submit" class="pill-btn pill-mist" data-label="Join waitlist">Join waitlist</button>
+        </form>
+        <a class="mono" style="font-size:12px;color:#9A9A9A;text-decoration:underline;" href="https://github.com/irohitdman/aura-browser-2/releases/latest" target="_blank" rel="noopener">Or download v2.0.0 for Apple Silicon →</a>
+      </div>
+
+      <div class="footer-links-row">
+        <span>Aura Browser · macOS 14+ · Local-first</span>
+        <div style="display:flex;gap:24px;">
+          <a href="https://github.com/irohitdman/aura-browser-2" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/irohitdman/aura-browser-2/releases/latest" target="_blank" rel="noopener">Releases</a>
+          <a href="#top">Back to top</a>
+        </div>
+      </div>
+    </div>
+    <div class="wordmark-dots" aria-hidden="true">Aura</div>
+  </footer>
+
+  <script src="aura-landing.js"></script>
+</body>
+</html>

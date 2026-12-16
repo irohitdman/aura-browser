@@ -89,6 +89,7 @@ function applyTheme(t) {
   const r = document.documentElement.style;
   const map = { body: 'body', plate: 'plate', key: 'key', keylit: 'keylit', keyhov: 'keyhov', well: 'well', alu: 'alu', ink: 'ink', mute: 'mute', line: 'line', accent: 'accent', accent30: 'accent30', onaccent: 'onaccent', pop: 'pop', savebg: 'savebg', savefg: 'savefg', savehi: 'savehi' };
   for (const k in map) if (t[k]) r.setProperty('--' + map[k], t[k]);
+  document.documentElement.classList.toggle('lightmode', !!t.light);
   document.body.classList.toggle('lightmode', !!t.light);
   document.body.classList.toggle('ts-normal', t.textSize === 'normal');
   document.body.classList.toggle('ts-large', t.textSize === 'large');
@@ -384,25 +385,27 @@ function renderPanel() {
   if (mode === 'aura') {
     const cur = (S.tabs || []).find(x => x.id === S.activeId) || {};
     const pageTitle = (a && a.title) || cur.title || p.title || 'Current page';
-    const analysingBadge = (sm) => `<span class="aura-planet${sm ? ' sm' : ''}" aria-hidden="true"><svg viewBox="0 0 48 48" width="${sm ? 16 : 24}" height="${sm ? 16 : 24}"><circle cx="24" cy="9" r="3.2" fill="#9EB8D9"/><circle cx="35" cy="13" r="3.2" fill="#DCEAFF"/><circle cx="39" cy="24" r="2.8" fill="#6EA8FF"/><circle cx="35" cy="35" r="3.2" fill="#9EB8D9"/><circle cx="24" cy="39" r="2.8" fill="#DCEAFF"/><circle cx="13" cy="35" r="3.2" fill="#6EA8FF"/><circle cx="9" cy="24" r="3.2" fill="#DCEAFF"/><circle cx="13" cy="13" r="2.8" fill="#9EB8D9"/></svg></span>`;
-    const thinkingBadge = () => `<span class="aura-think sm" aria-hidden="true"><svg viewBox="0 0 48 48" width="18" height="18"><rect class="td1" x="8" y="8" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".35"/><rect class="td2" x="17" y="6" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".95"/><rect class="td3" x="25" y="6" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".95"/><rect class="td4" x="34" y="8" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".35"/><rect class="td2" x="6" y="17" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".95"/><rect class="td3" x="17" y="17" width="5" height="5" rx="1.2" fill="#4ADE80" fill-opacity=".5"/><rect class="td4" x="26" y="17" width="5" height="5" rx="1.2" fill="#4ADE80" fill-opacity=".5"/><rect class="td1" x="36" y="17" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".95"/><rect class="td3" x="6" y="25" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".95"/><rect class="td4" x="17" y="26" width="5" height="5" rx="1.2" fill="#4ADE80" fill-opacity=".5"/><rect class="td1" x="26" y="26" width="5" height="5" rx="1.2" fill="#4ADE80" fill-opacity=".5"/><rect class="td2" x="36" y="25" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".95"/><rect class="td4" x="8" y="34" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".35"/><rect class="td1" x="17" y="36" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".95"/><rect class="td2" x="25" y="36" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".95"/><rect class="td3" x="34" y="34" width="6" height="6" rx="1.5" fill="#4ADE80" fill-opacity=".35"/></svg></span>`;
+    const analysingBadge = (sm) => `<span class="aura-planet${sm ? ' sm' : ''}" aria-hidden="true">${icon('sparkles', sm ? 12 : 15)}</span>`;
+    const thinkingBadge = () => `<span class="aura-think sm" aria-hidden="true">${icon('sparkles', 13)}</span>`;
 
-    const ctxBar = `<div class="aura-ctx"><span class="aura-ctx-dot"></span><span class="aura-ctx-title" title="${esc(pageTitle)}">${esc(pageTitle)}</span><span class="aura-ctx-tag">Page</span></div>`;
-    const chips = `<div class="aurachips">
-      <button class="achip" data-act="auraPrompt" data-q="">${icon('planet', 12)}Summarize</button>
-      <button class="achip" data-act="auraPrompt" data-q="List the 4 most important takeaways from this page.">Key takeaways</button>
-      <button class="achip" data-act="auraPrompt" data-q="Identify the visual style (e.g. Editorial Minimalism, Brutalist, Glassmorphic, Neomorphism), explain why the layout & typography work, and teach the key design vocabulary.">Design lesson</button>
-      <button class="achip" data-act="auraPrompt" data-q="Write a detailed prompt to recreate this website's visual style and illustration aesthetic.">Style prompt</button>
+    const ctxSummary = [
+      look && look.faces && look.faces[0] ? look.faces[0].family : '',
+      look && look.colours && look.colours[0] ? look.colours[0].hex : '',
+      look && look.techTags && look.techTags.length ? look.techTags.slice(0, 2).join(' · ') : ''
+    ].filter(Boolean).join(' · ') || 'Ready to analyze';
+    const actionCards = `<div class="aura-actions-grid">
+      <button class="aura-act-card" data-act="auraPrompt" data-q="Identify the visual style (e.g. Editorial Minimalism, Brutalist, Glassmorphic, Neomorphism), explain why the layout & typography work, and teach the key design vocabulary."><b>Style &amp; Vocabulary</b><span>Movement &amp; design terms</span></button>
+      <button class="aura-act-card" data-act="auraPrompt" data-q="Deconstruct this website's layout grid, typographic scale, color hierarchy, and pacing."><b>Deconstruct design</b><span>Layout, grid &amp; type choices</span></button>
+      <button class="aura-act-card" data-act="auraPrompt" data-q="List the 3 most important takeaways from this page."><b>Summarize page</b><span>Key takeaways in 3 bullets</span></button>
+      <button class="aura-act-card" data-act="auraPrompt" data-q="Write a detailed prompt to recreate this website's visual style and illustration aesthetic."><b>Recreate prompt</b><span>Copy-ready build prompt</span></button>
     </div>`;
 
     let threadHtml = '';
     if (!msgs.length && !(a && a.loading)) {
-      threadHtml = `<div class="auraguide">
-        <div class="aura-planet-head">${analysingBadge(false)}<div><b>Aura Farming</b><small>Design &amp; reading copilot</small></div></div>
-        <div class="ag-item"><b>Visual Style &amp; Vocabulary</b><span>Identifies design movements (Minimal, Brutalist, Editorial, Neomorphic) and explains why they work.</span></div>
-        <div class="ag-item"><b>Recreation &amp; Illustration Prompts</b><span>Turns any page's look and graphics into reusable AI prompts.</span></div>
-        <div class="ag-item"><b>Multi-Turn Page Chat</b><span>Ask follow-ups below or highlight any text on the page to Explain, Summarize, or Translate.</span></div>
-      </div>`;
+      threadHtml = `<div class="aura-ctx-card">
+        <div class="aura-planet-head">${analysingBadge(false)}<div style="min-width:0;flex:1"><b>${esc(pageTitle)}</b><small>${esc(ctxSummary)}</small></div><span class="aura-ctx-dot"></span></div>
+        <p>Aura has read this page's layout, typography, and motion stack. Pick an analysis or ask anything below.</p>
+      </div>${actionCards}`;
     } else {
       threadHtml = msgs.map((m, idx) => {
         if (m.role === 'user') {
@@ -436,7 +439,7 @@ function renderPanel() {
     }
 
     put($('#panel'), 'panel', `${hd}
-      <div class="aura-top">${ctxBar}${chips}</div>
+      ${msgs.length ? `<div class="aura-top"><div class="aura-ctx"><span class="aura-ctx-dot"></span><span class="aura-ctx-title" title="${esc(pageTitle)}">${esc(pageTitle)}</span><span class="aura-ctx-tag">Page</span></div></div>` : ''}
       <div class="aura-thread">${threadHtml}</div>
       <form class="auraform aura-composer" id="auraForm">
         <input id="auraIn" placeholder="Ask a follow-up about this page…" aria-label="Ask Aura about this page" autocomplete="off" spellcheck="false">
@@ -458,20 +461,67 @@ function renderPanel() {
   const st = (look && look.style) || {};
   const hay = `${(look && look.host) || ''} ${(look && look.title) || ''} ${(look && look.description) || ''}`.toLowerCase();
   const siteType = /awwwards|godly|dribbble|behance|siteinspire|mobbin/.test(hay) ? 'Design Showcase'
-    : /fonts\.google|fontsinuse|type|foundry|redaction/.test(hay) ? 'Typography'
+    : /fonts\.google|fontsinuse|type|foundry|redaction/.test(hay) ? 'Typography & Type'
+    : /portfolio|digital designer|product designer|independent designer|personal site/.test(hay) ? 'Portfolio'
     : /github|vercel|stripe|linear|figma|docs|api/.test(hay) ? 'Product & Dev Tool'
-    : /studio|agency|portfolio|design|creative/.test(hay) ? 'Design Studio'
+    : /studio|agency|design|creative/.test(hay) ? 'Design Studio'
     : /blog|journal|magazine|news|editorial/.test(hay) ? 'Editorial'
-    : 'Website';
+    : 'Web Reference';
+  const motionRaw = String((look && look.values && look.values.motion) || '').trim().toLowerCase();
+  const motionText = (!motionRaw || motionRaw === 'still') ? 'Static' : motionRaw === 'subtle' ? 'Subtle' : (motionRaw === 'rich' || motionRaw === 'kinetic') ? 'Rich' : look.values.motion;
+  const cleanReason = st.reason ? String(st.reason).replace(/\band still pacing\b/gi, 'and a calm static layout') : '';
+  const groundHex = (look && look.colours && look.colours[0] && look.colours[0].hex) || '—';
+  const radiiVal = (look && look.values && look.values.radius) || ((st.tags && st.tags.find(x => /px|radius|sharp/i.test(x))) || '0px');
+  const measureVal = (look && look.values && look.values.measure) || 'Fluid';
+  const bgHex = (look && look.colours && look.colours[0] && look.colours[0].hex) || '';
+  const fgCol = (look && look.colours && look.colours.find(c => /text/i.test(c.role || ''))) || (look && look.colours && look.colours[1]);
+  const fgHex = fgCol ? fgCol.hex : '';
+  let contrastStr = '—';
+  let contrastGood = false;
+  if (/^#[0-9a-f]{6}$/i.test(bgHex) && /^#[0-9a-f]{6}$/i.test(fgHex)) {
+    const lum = (hx) => [1, 3, 5].map(i => { const v = parseInt(hx.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    const [r1, g1, b1] = lum(bgHex), [r2, g2, b2] = lum(fgHex);
+    const l1 = 0.2126 * r1 + 0.7152 * g1 + 0.0722 * b1;
+    const l2 = 0.2126 * r2 + 0.7152 * g2 + 0.0722 * b2;
+    const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    const grade = ratio >= 7 ? 'AAA' : ratio >= 4.5 ? 'AA' : 'Low';
+    contrastGood = ratio >= 4.5;
+    contrastStr = `${grade} ${ratio.toFixed(1)}:1`;
+  }
+  const hasCredits = !!(look && (look.madeBy || look.origin));
+  const creditsHtml = hasCredits
+    ? `<div class="insp-credits">
+        ${look.madeBy ? `<div><label>Designer / Studio</label><b>${esc(look.madeBy)}</b></div>` : ''}
+        ${look.origin ? `<div><label>Origin</label><b>${esc(look.origin)}</b></div>` : ''}
+      </div>`
+    : '';
+  const stackTags = (look && Array.isArray(look.techTags) && look.techTags.length) ? look.techTags.slice(0, 4) : [];
+  const stackHtml = stackTags.length
+    ? `<div class="insp-stack"><span>Stack:</span>${stackTags.map(tg => `<em>${esc(tg)}</em>`).join('')}</div>`
+    : '';
   const areaBanner = picked
-    ? `<div><h2>Pointed Area<em>${picked.width} × ${picked.height}</em></h2>
-        <div class="stylecard"><div class="sthead"><b>${esc(picked.selector)}</b><button class="flink" data-act="clearPicked">Full page</button></div>
-        <p>Showing colors and typography from this pointed section.</p></div></div>`
-    : `<div><h2>Website<em>${esc((look && look.host) || '')}</em></h2>
-        <div class="stylecard">
-          <div class="sthead"><b>${esc(st.name || 'Visual Style')}</b><span class="stag">${esc(siteType)}</span>${look && look.madeBy ? `<span class="stag">Made by ${esc(look.madeBy)}</span>` : ''}</div>
-          ${st.reason ? `<p>${esc(st.reason)}</p>` : ''}
-        </div></div>`;
+    ? `<div class="insp-card">
+        <div class="insp-card-hd"><span class="insp-card-title">${esc(picked.selector)}</span><span class="insp-card-sub">${picked.width} × ${picked.height}</span></div>
+        <p class="insp-site-desc">Showing colors and typography from this pointed section.</p>
+        <div class="insp-site-ft"><span>Pointed Area</span><button class="flink" data-act="clearPicked">Back to full page</button></div>
+      </div>`
+    : `<div class="insp-card">
+        <div class="insp-site-hd">
+          <div class="insp-site-ico">${icon('globe', 14)}</div>
+          <div class="insp-site-meta">
+            <div class="insp-site-top"><b>${esc((look && look.host) || st.name || 'Website')}</b><span class="insp-site-pill">${esc(siteType)}</span></div>
+            <span class="insp-site-sub">${esc(st.name || 'Visual Style')}</span>
+          </div>
+        </div>
+        ${cleanReason ? `<p class="insp-site-desc">${esc(cleanReason)}</p>` : ''}
+        ${creditsHtml}
+        <div class="insp-arch">
+          <div><label>Contrast</label><b class="${contrastGood ? 'good' : ''}">${esc(contrastStr)}</b></div>
+          <div><label>Measure</label><b>${esc(measureVal)}</b></div>
+          <div><label>Radii</label><b>${esc(radiiVal)}</b></div>
+        </div>
+        ${stackHtml}
+      </div>`;
   const rawCols = (picked && picked.areaColors && picked.areaColors.length) ? picked.areaColors : ((look && look.colours) || []);
   const rawFaces = (picked && picked.areaFonts && picked.areaFonts.length) ? picked.areaFonts : ((look && look.faces) || []);
   const colours = rawCols.map(c => `<button class="col" data-act="copy" data-text="${esc(c.hex)}" title="Copy ${esc(c.hex)}"><i style="background:${esc(c.hex)}"></i><b>${esc(c.hex.slice(1))}</b><span>${esc(c.role)}</span></button>`).join('');
@@ -479,20 +529,27 @@ function renderPanel() {
     const prof = f.profile || {};
     const link = (prof.url && !/fontsinuse\.com\/search/i.test(prof.url)) ? prof.url : faceUrl(f);
     const linkLabel = prof.sourceLabel || (/Google Fonts/i.test(f.licence || '') ? 'Google Fonts' : /Fontshare/i.test(f.licence || '') ? 'Fontshare' : /Fontsource/i.test(f.licence || '') ? 'Fontsource' : (prof.foundry || 'Find font'));
+    const cls = prof.classification || 'Typeface';
     const isFree = !!(prof.free || /Google Fonts|Fontsource|Fontshare|Open source|System|free/i.test(f.licence || ''));
     const alts = (prof.freeAlternatives || []).filter(Boolean);
     const altHtml = alts.length && !isFree
       ? `<div class="falts"><span>Free alt:</span>${alts.map(a => { const nm = typeof a === 'string' ? a : a.name; const u = (typeof a === 'object' && a.url) ? a.url : `https://fonts.google.com/?query=${encodeURIComponent(nm)}`; return `<button class="flink" data-act="openUrl" data-url="${esc(u)}">${esc(nm)}</button>`; }).join('')}</div>`
       : '';
-    return `<div class="face"><div class="fh"><span class="s" style="font-family:${esc(f.stack)};font-weight:${esc(f.weight)}">${esc(f.family)}</span>${link ? `<button class="flink" data-act="openUrl" data-url="${esc(link)}" title="Open ${esc(link)}">${esc(linkLabel)}${icon('ext', 11)}</button>` : ''}</div><div class="d"><span>${esc(f.role)}, ${esc(f.weight)}, ${esc(f.size)}</span><span>${esc(f.licence || '')}</span></div>${altHtml}</div>`;
+    return `<div class="face"><div class="fh"><span class="s" style="font-family:${esc(f.stack)};font-weight:${esc(f.weight)}">${esc(f.family)}</span>${link ? `<button class="flink" data-act="openUrl" data-url="${esc(link)}" title="Open ${esc(link)}">${esc(linkLabel)}${icon('ext', 11)}</button>` : ''}</div><div class="d"><span>${esc(f.role || 'Body')} · ${esc(cls)}</span><span>${esc(f.licence || '')}</span></div>${altHtml}</div>`;
   }).join('');
   put($('#panel'), 'panel', `${hd}
     <div class="body">
       ${areaBanner}
-      <div><h2>Colors<em>${rawCols.length} found, click to copy</em></h2>${colours || '<span class="fempty">No colors sampled</span>'}</div>
-      <div><h2>Typography<em>${rawFaces.length} ${rawFaces.length === 1 ? 'face' : 'faces'}</em></h2>${faces || '<span class="fempty">No text in area</span>'}</div>
+      <div class="insp-card">
+        <div class="insp-card-hd"><span class="insp-card-title">Palette (${rawCols.length})</span><span class="insp-card-sub">Click swatch to copy</span></div>
+        ${colours || '<span class="fempty">No colors sampled</span>'}
+      </div>
+      <div class="insp-card">
+        <div class="insp-card-hd"><span class="insp-card-title">Typography (${rawFaces.length})</span><span class="insp-card-sub">Extracted</span></div>
+        ${faces || '<span class="fempty">No text in area</span>'}
+      </div>
     </div>
-    <div class="act">${p.savedLook ? `<button class="btn pri" data-act="library">${icon('check', 15)}Saved to Library</button>` : `<button class="btn pri" data-act="save" data-kind="website">${icon('camera', 15)}Save Website</button>`}<button class="btn" data-act="copyCss">Copy as CSS</button></div>`);
+    <div class="act">${p.savedLook ? `<button class="btn pri" data-act="library">${icon('check', 15)}Saved to Library</button>` : `<button class="btn pri" data-act="save" data-kind="website">${icon('camera', 15)}Save Website</button>`}<button class="btn" data-act="copyCss">Copy CSS tokens</button></div>`);
 }
 
 // ---------- layout ----------
@@ -536,7 +593,7 @@ function layout() {
   pn.classList.toggle('off', !ui.panel);
   pn.style.top = (f.barH || 10) + 'px';
   $('#still').style.backgroundImage = S.rt.still ? `url(${S.rt.still})` : 'none';
-  $('#shade').classList.toggle('on', !!S.rt.overlay && !!pop);
+  syncShade();
 }
 
 function render(s) {
@@ -561,11 +618,22 @@ function render(s) {
   if (pop === 'moreMenu') renderMoreMenu();
 }
 
+const MODAL_SCRIM_POPS = new Set(['cmd', 'saveMenu', 'typeMenu', 'inspoMenu']);
+function syncShade() {
+  const on = !!(S && S.rt && S.rt.overlay && pop);
+  const dim = on && MODAL_SCRIM_POPS.has(pop);
+  document.querySelectorAll('.shade').forEach(el => {
+    el.classList.toggle('on', on);
+    el.classList.toggle('dim', dim);
+  });
+}
+
 // ---------- popovers ----------
 async function openPop(id) {
   if (pop === id) return closePop();
   if (pop) hidePop();
   pop = id;
+  syncShade();
   if (id === 'saveMenu') renderSaveMenu();
   if (id === 'typeMenu') renderTypeMenu();
   if (id === 'nmenu') renderNMenu();
@@ -622,7 +690,7 @@ function closePop(keepOverlay) {
   hidePop();
   pop = null;
   ed = null;
-  $('#shade').classList.remove('on');
+  syncShade();
   if (!keepOverlay) act('overlay', { on: false });
   renderSide();
 }
@@ -744,11 +812,17 @@ function renderInspoMenu() {
 }
 function renderMoreMenu() {
   const ts = (S && S.ui && S.ui.textSize) || 'sleek';
+  const curTheme = (S && S.ui && S.ui.theme) || 'system';
+  const isLight = (S && S.theme && typeof S.theme.light === 'boolean') ? S.theme.light : document.body.classList.contains('lightmode');
+  const resolvedMode = isLight ? 'light' : 'dark';
   const noBar = S && S.ui && S.ui.toolbar === false;
   const r = (a, ic, b, k) => `<button class="mrow simple" data-act="${a}"><span class="ic">${icon(ic, 16)}</span><span><b>${b}</b></span>${k ? `<kbd>${k}</kbd>` : ''}</button>`;
   const tsBtn = (v, label) => `<button class="zopt ${ts === v ? 'on' : ''}" data-act="textSize" data-v="${v}">${label}</button>`;
+  const thBtn = (v, label, ic) => `<button class="zopt ${curTheme === v ? 'on' : ''}" data-act="themeMode" data-v="${v}">${ic ? icon(ic, 11) : ''}${label}</button>`;
   $('#moreMenu').innerHTML = `<div class="zoom-row"><span class="ic">${icon('type', 15)}</span><b>Text size</b>
-    <div class="zoom-ctrls">${tsBtn('sleek', 'Sleek')}${tsBtn('normal', 'Normal')}${tsBtn('large', 'Bumped Up')}</div></div><hr>` +
+    <div class="zoom-ctrls">${tsBtn('sleek', 'Sleek')}${tsBtn('normal', 'Normal')}${tsBtn('large', 'Bumped Up')}</div></div>
+    <div class="zoom-row"><span class="ic">${icon(resolvedMode === 'light' ? 'sun' : 'moon', 15)}</span><b>Theme</b>
+    <div class="zoom-ctrls">${thBtn('light', 'Light', 'sun')}${thBtn('dark', 'Dark', 'moon')}${thBtn('system', 'Auto', '')}</div></div><hr>` +
     r('toggleToolbar', 'sidebar', noBar ? 'Show Top Toolbar' : 'Hide Top Toolbar', isMac ? '⌥⌘B' : 'Alt+Ctrl+B') +
     r('findOpen', 'search', 'Find in page…', isMac ? '⌘F' : 'Ctrl+F') +
     r('print', 'camera', 'Print…', isMac ? '⌘P' : 'Ctrl+P') +
@@ -908,6 +982,12 @@ document.addEventListener('click', (e) => {
       const v = b.dataset.v || 'sleek';
       act('ui', { textSize: v });
       if (S && S.ui) { S.ui.textSize = v; renderMoreMenu(); }
+      break;
+    }
+    case 'themeMode': {
+      const v = b.dataset.v || 'system';
+      act('ui', { theme: v });
+      if (S && S.ui) { S.ui.theme = v; renderMoreMenu(); }
       break;
     }
     case 'zoomIn': act('zoom', { delta: 0.5 }); break;

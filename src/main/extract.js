@@ -190,18 +190,24 @@ const READ_LOOK = `(() => {
     }
   } catch (e) {}
 
-  const rs = sorted(radii).slice(0, 2).map(r => r[0]).sort((a, b) => a - b);
+  const allRadii = sorted(radii).map(r => r[0]);
+  const uiRadii = allRadii.filter(px => px <= 36);
+  const rs = (uiRadii.length ? uiRadii : allRadii).slice(0, 2).sort((a, b) => a - b);
   const motion = webgl ? 'WebGL' : videos ? 'Video' : canvases ? 'Canvas' : anims ? 'CSS animation' : 'Still';
   const darkMode = light(colours[0] ? colours[0].hex : '#FFFFFF') < 0.45;
   const maxRad = rs.length ? Math.max(...rs) : 0;
   const hasGlass = [...document.querySelectorAll('*')].slice(0, 400).some(el => { const cs = getComputedStyle(el); return (cs.backdropFilter && cs.backdropFilter !== 'none') || (cs.webkitBackdropFilter && cs.webkitBackdropFilter !== 'none'); });
   const hasNeomorph = [...document.querySelectorAll('*')].slice(0, 400).some(el => { const bs = getComputedStyle(el).boxShadow || ''; return bs.includes(',') && bs.includes('rgb') && maxRad >= 10; });
-  const serifTop = faces[0] && /serif|caslon|garamond|redaction|georgia|times|baskerville/i.test(faces[0].family + ' ' + faces[0].stack);
-  const monoTop = faces[0] && /mono|courier|menlo|geist mono/i.test(faces[0].family);
+  const cleanTopFam = faces[0] ? String(faces[0].family || '') : '';
+  const cleanTopStack = faces[0] ? String(faces[0].stack || '').replace(/\\b(?:ui-)?sans-serif\\b/gi, '') : '';
+  const topIsExplicitSans = /\\b(sans|grotesk|grotesque|gothic|inter|geist|arial|helvetica|system-ui|-apple-system|roboto|segoe|sf pro)\\b/i.test(cleanTopFam);
+  const serifTop = !!(faces[0] && !topIsExplicitSans && /\\b(serif|caslon|garamond|redaction|georgia|times|baskerville|playfair|newsreader|fraunces|lora|merriweather|spectral|domine|cormorant|bodoni|didot)\\b/i.test(cleanTopFam + ' ' + cleanTopStack));
+  const monoTop = faces[0] && /mono|courier|menlo|geist mono/i.test(cleanTopFam);
   const accentCol = colours.find(c => c.role === 'Accent');
   const styleName = hasGlass ? 'Glassmorphic' : hasNeomorph ? 'Soft Neomorphism' : webgl ? 'Kinetic / Expressive 3D' : (maxRad === 0 && monoTop) ? 'Swiss Brutalist' : serifTop ? 'Editorial Minimalism' : darkMode ? 'Dark Obsidian Modern' : 'Sleek Minimalist';
   const styleTags = [darkMode ? 'Dark ground' : 'Light canvas', maxRad >= 12 ? 'Rounded' : maxRad === 0 ? 'Sharp 0px' : 'Crisp radius', serifTop ? 'Serif-led' : monoTop ? 'Mono-led' : 'Sans-led'];
-  const styleReason = styleName + ' built on a ' + (darkMode ? 'deep ' : 'light ') + (colours[0] ? colours[0].hex : '') + ' ground, ' + (faces[0] ? faces[0].family : 'sans') + ' typography, ' + (maxRad ? maxRad + 'px corners' : 'sharp 0px edges') + ', and ' + motion.toLowerCase() + ' pacing.';
+  const pacingPhrase = motion === 'Still' ? 'a calm static layout' : motion === 'Subtle' ? 'subtle motion' : 'rich interactive motion';
+  const styleReason = styleName + ' built on a ' + (darkMode ? 'deep ' : 'light ') + (colours[0] ? colours[0].hex : '') + ' ground, ' + (faces[0] ? faces[0].family : 'sans') + ' typography, ' + (maxRad ? maxRad + 'px corners' : 'sharp 0px edges') + ', and ' + pacingPhrase + '.';
   const stylePrompt = 'Design a ' + styleName.toLowerCase() + ' website UI. Ground ' + (colours[0] ? colours[0].hex : '#0B0B0B') + ', surface ' + (colours[1] ? colours[1].hex : '#161616') + ', text ' + (colours[2] ? colours[2].hex : '#F2F2F2') + (accentCol ? ', accent ' + accentCol.hex : '') + '. Typography: ' + (faces.map(f => f.family + ' (' + f.role + ')').join(', ') || 'clean grotesk sans') + '. Border radius ' + (rs.length ? rs.join('/') + 'px' : '0px') + ', ' + motion.toLowerCase() + ' motion, generous whitespace, high-contrast hierarchy.';
 
   // Illustration / graphic asset detection
@@ -215,15 +221,15 @@ const READ_LOOK = `(() => {
 
   const meta = (n) => (document.querySelector('meta[name="' + n + '"],meta[property="' + n + '"]') || {}).content || '';
   let madeBy = meta('author') || meta('creator') || meta('publisher') || '';
-  if (!madeBy) {
-    try {
-      const ld = [...document.querySelectorAll('script[type="application/ld+json"]')].map(s => JSON.parse(s.textContent)).flat();
-      for (const item of ld) {
-        const c = item && (item.creator || item.author || item.publisher);
-        if (c && (typeof c === 'string' || c.name)) { madeBy = typeof c === 'string' ? c : c.name; break; }
-      }
-    } catch (e) {}
-  }
+  let schemaType = '';
+  try {
+    const ld = [...document.querySelectorAll('script[type="application/ld+json"]')].map(s => JSON.parse(s.textContent)).flat();
+    for (const item of ld) {
+      if (item && item['@type'] && !schemaType) schemaType = Array.isArray(item['@type']) ? String(item['@type'][0] || '') : String(item['@type']);
+      const c = item && (item.creator || item.author || item.publisher);
+      if (!madeBy && c && (typeof c === 'string' || c.name)) { madeBy = typeof c === 'string' ? c : c.name; }
+    }
+  } catch (e) {}
   if (!madeBy) {
     const footText = ((document.querySelector('footer') || document.body) || {}).innerText || '';
     const m = /(?:made|designed|built|crafted|developed)\s+by\s+([A-Z0-9][A-Za-z0-9 &._-]{1,36})/i.exec(footText) || /©\\s*(?:20\\d{2})?\\s*([A-Z][A-Za-z0-9 &._-]{2,34})/.exec(footText);
@@ -307,15 +313,21 @@ const READ_LOOK = `(() => {
     .replace(/\\s+/g, ' ')
     .trim()
     .slice(0, 500);
+  let origin = meta('geo.placename') || '';
+  if (!origin) {
+    const locM = /(?:based in|located in|studio in|from)\s+([A-Z][a-zA-Z.-]+(?:\s+[A-Z][a-zA-Z.-]+){0,2}(?:,\s*[A-Z]{2,})?)/.exec(textSample);
+    if (locM) origin = locM[1].trim();
+  }
 
   return {
     url: location.href, host: location.hostname.replace(/^www\\./, ''), title: document.title,
     description: meta('description') || meta('og:description'),
     keywords: meta('keywords'),
     madeBy: (madeBy || '').slice(0, 48),
+    origin: (origin || '').slice(0, 40),
     colours, faces, vars, code,
     techTags: [...techSet],
-    signals: { navLabels, headings, textSample },
+    signals: { navLabels, headings, textSample, schemaType },
     style: { name: styleName, tags: styleTags, reason: styleReason },
     illustration: { detected: !!(webgl || svgs.length >= 2 || bigImgs.length), style: illStyle, medium: illMedium, how: illHow },
     values: { radius: rs.length ? rs.join('/') + 'px' : '0', measure: measure ? measure + 'px' : 'Fluid', motion },
@@ -345,8 +357,23 @@ const PICK_TYPE = `new Promise((resolve) => {
     e.preventDefault(); e.stopPropagation();
     const el = cur || e.target; const cs = getComputedStyle(el); const r = el.getBoundingClientRect();
     const sample = (el.innerText || el.textContent || '').trim().slice(0, 140);
-    done({ family: cs.fontFamily.split(',')[0].replace(/["']/g, '').trim(), stack: cs.fontFamily, weight: cs.fontWeight, size: cs.fontSize,
-      lineHeight: cs.lineHeight, letterSpacing: cs.letterSpacing, style: cs.fontStyle, color: cs.color, sample,
+    const fam = cs.fontFamily.split(',')[0].replace(/["']/g, '').trim();
+    let sourceUrl = '';
+    try {
+      for (const sheet of document.styleSheets) {
+        let rules; try { rules = sheet.cssRules; } catch (_) { continue; }
+        for (const rule of rules || []) {
+          if (rule.type === 5 && rule.style) {
+            const rf = (rule.style.getPropertyValue('font-family') || '').replace(/["']/g, '').trim();
+            const m = /url\\(["']?([^"')]+)["']?\\)/.exec(rule.style.getPropertyValue('src') || '');
+            if (rf && rf.toLowerCase() === fam.toLowerCase() && m && /^https?:/i.test(m[1])) { sourceUrl = m[1]; break; }
+          }
+        }
+        if (sourceUrl) break;
+      }
+    } catch (_) {}
+    done({ family: fam, stack: cs.fontFamily, weight: cs.fontWeight, size: cs.fontSize,
+      lineHeight: cs.lineHeight, letterSpacing: cs.letterSpacing, style: cs.fontStyle, color: cs.color, sample, sourceUrl,
       rect: { x: Math.max(0, r.left - 12), y: Math.max(0, r.top - 12), width: Math.min(r.width + 24, innerWidth), height: Math.min(r.height + 24, innerHeight) } });
   };
   const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); done(null); } };
@@ -383,6 +410,64 @@ const PICK_AREA = `new Promise((resolve) => {
     const x = Math.min(x0, cx), y = Math.min(y0, cy);
     Object.assign(sel.style, { left: x + 'px', top: y + 'px', width: Math.abs(cx - x0) + 'px', height: Math.abs(cy - y0) + 'px' });
   };
+  const inspectRegion = (r) => {
+    try {
+      const regions = new Set();
+      const texts = [];
+      const cx0 = r.x, cx1 = r.x + r.width, cy0 = r.y, cy1 = r.y + r.height;
+      const pts = [
+        [cx0 + r.width * 0.25, cy0 + r.height * 0.25],
+        [cx0 + r.width * 0.75, cy0 + r.height * 0.25],
+        [cx0 + r.width * 0.5, cy0 + r.height * 0.5],
+        [cx0 + r.width * 0.25, cy0 + r.height * 0.75],
+        [cx0 + r.width * 0.75, cy0 + r.height * 0.75]
+      ];
+      const seenEl = new Set();
+      for (const [px, py] of pts) {
+        const list = document.elementsFromPoint(px, py) || [];
+        for (const el of list) {
+          if (!el || seenEl.has(el) || el === veil || el === sel || el === hint) continue;
+          seenEl.add(el);
+          const tag = el.tagName ? el.tagName.toLowerCase() : '';
+          if (tag === 'nav' || el.closest && el.closest('nav,[role="navigation"]')) regions.add('navbar');
+          if (tag === 'header' || (el.closest && el.closest('header') && cy0 < 160)) regions.add('header');
+          if (tag === 'footer' || (el.closest && el.closest('footer'))) regions.add('footer');
+          if (tag === 'aside') regions.add('sidebar');
+          if (tag === 'form' || (el.closest && el.closest('form'))) regions.add('form');
+          if (tag === 'pre' || tag === 'code') regions.add('code block');
+          if (tag === 'table') regions.add('table');
+          if (tag === 'h1' && cy0 < 450) regions.add('hero section');
+          if (el.getBoundingClientRect) {
+            const eb = el.getBoundingClientRect();
+            const cs = getComputedStyle(el);
+            if ((cs.display === 'grid' || cs.display === 'flex') && el.children.length >= 3 && eb.width >= r.width * 0.5) regions.add('grid layout');
+          }
+        }
+      }
+      const blocks = [...document.querySelectorAll('h1,h2,h3,p,a,button,label')].filter(el => {
+        const eb = el.getBoundingClientRect();
+        return eb.width > 0 && eb.height > 0 && eb.right >= cx0 && eb.left <= cx1 && eb.bottom >= cy0 && eb.top <= cy1;
+      }).slice(0, 18);
+      for (const el of blocks) {
+        const tx = (el.innerText || el.textContent || '').trim().replace(/\\s+/g, ' ');
+        if (tx && texts.join(' ').length < 240) texts.push(tx.slice(0, 70));
+      }
+      const joined = texts.join(' ').toLowerCase();
+      if (/\\b(pricing|\\$\\d+|€\\d+|\\/mo|per month|subscribe|plan)\\b/.test(joined)) regions.add('pricing');
+      if (/\\b(testimonial|review|customer|quote)\\b/.test(joined)) regions.add('testimonial');
+      if (/\\b(sign in|log in|sign up|password|email)\\b/.test(joined) && regions.has('form')) regions.add('auth');
+      const aspect = r.width > r.height * 1.35 ? 'landscape' : r.height > r.width * 1.25 ? 'portrait' : 'balanced';
+      const list = [...regions];
+      return {
+        uiPattern: list[0] ? list[0].replace(/^\\w/, c => c.toUpperCase()) : 'UI Capture',
+        regions: list.slice(0, 5),
+        textSample: texts.join(' · ').slice(0, 220),
+        aspect
+      };
+    } catch (_) {
+      return { uiPattern: 'UI Capture', regions: [], textSample: '', aspect: 'balanced' };
+    }
+  };
   const onUp = (e) => {
     if (done || !on) return;
     e.preventDefault(); e.stopPropagation();
@@ -391,7 +476,8 @@ const PICK_AREA = `new Promise((resolve) => {
     const r = { x: Math.round(Math.min(x0, cx)), y: Math.round(Math.min(y0, cy)), width: Math.round(Math.abs(cx - x0)), height: Math.round(Math.abs(cy - y0)) };
     if (r.width < 8 || r.height < 8) { sel.style.display = 'none'; return; }
     done = true;
-    veil.style.background = 'transparent'; sel.style.display = 'none'; hint.remove();
+    veil.style.display = 'none'; sel.style.display = 'none'; hint.remove();
+    r.areaMeta = inspectRegion(r);
     requestAnimationFrame(() => requestAnimationFrame(() => end(r)));
   };
   const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(null); } };
@@ -453,16 +539,40 @@ const PICK_ILLUSTRATION = `new Promise((resolve) => {
     if (!el) return done(null);
     const r = el.getBoundingClientRect();
     const tag = el.tagName.toLowerCase();
-    const medium = tag === 'svg' ? 'SVG Vector' : tag === 'canvas' ? 'Canvas / 3D' : tag === 'img' ? 'Raster / Artwork' : 'Visual Composition';
+    const w = Math.round(r.width), h = Math.round(r.height);
+    const aspect = Math.max(w, h) <= 64 ? 'icon' : (w > h * 1.3 ? 'landscape' : h > w * 1.25 ? 'portrait' : 'square');
+    let medium = tag === 'svg' ? 'SVG Vector' : tag === 'canvas' ? 'Canvas / 3D' : tag === 'img' ? 'Raster / Artwork' : 'Visual Composition';
+    let style = '';
+    let how = '';
     let src = '';
-    if (tag === 'img') src = el.currentSrc || el.src || '';
     let svgMarkup = '';
+    const fig = el.closest && el.closest('figure');
+    const fc = fig && fig.querySelector('figcaption');
+    const caption = ((fc && fc.innerText) || el.getAttribute && (el.getAttribute('aria-label') || el.getAttribute('title')) || el.alt || '').trim().slice(0, 140);
+    if (tag === 'img') src = el.currentSrc || el.src || '';
     if (tag === 'svg') {
+      const shapes = [...el.querySelectorAll('path,circle,rect,polygon,polyline,line,ellipse')];
+      const hasGrad = !!el.querySelector('linearGradient,radialGradient');
+      const stroked = shapes.filter(s => { const cs = getComputedStyle(s); return (cs.stroke && cs.stroke !== 'none') && (!cs.fill || cs.fill === 'none'); }).length;
+      if (Math.max(w, h) <= 64 && shapes.length <= 12) style = 'Vector Icon / Mark';
+      else if (hasGrad) style = 'Gradient Vector Illustration';
+      else if (shapes.length && stroked >= shapes.length * 0.5) style = 'Monoline Vector Line Art';
+      else if (shapes.length >= 10) style = 'Detailed Vector Illustration';
+      else style = 'Flat Geometric Vector';
+      how = (shapes.length || 1) + ' SVG primitives (' + aspect + (hasGrad ? ', gradients' : '') + ').';
       try { const ser = new XMLSerializer().serializeToString(el); if (ser.length <= 20000) svgMarkup = ser; } catch (_) {}
+    } else if (tag === 'canvas') {
+      let is3d = !!(el.dataset && /three|webgl|spline|ogl/i.test(JSON.stringify(el.dataset)));
+      try { if (!is3d && (el.getContext('webgl2') || el.getContext('webgl'))) is3d = true; } catch (_) {}
+      medium = is3d ? 'WebGL / 3D' : '2D Canvas';
+      style = is3d ? '3D / WebGL Shader Art' : 'Generative 2D Canvas';
+      how = w + '×' + h + ' interactive ' + medium + ' artwork.';
+    } else {
+      style = aspect === 'portrait' ? 'Vertical Visual Artwork' : 'Graphic Visual Artwork';
     }
     done({
-      tag, medium, src, svgMarkup,
-      width: Math.round(r.width), height: Math.round(r.height),
+      tag, medium, style, how, caption, aspect, src, svgMarkup,
+      width: w, height: h,
       rect: { x: Math.max(0, r.left - 8), y: Math.max(0, r.top - 8), width: Math.min(r.width + 16, innerWidth), height: Math.min(r.height + 16, innerHeight) }
     });
   };
@@ -510,11 +620,18 @@ const PICK_IMAGE = `new Promise((resolve) => {
     const bg = getComputedStyle(el).backgroundImage || '';
     const m = /url\\(["']?([^"')]+)["']?\\)/.exec(bg);
     const src = (img && (img.currentSrc || img.src)) || (m && m[1]) || '';
-    const alt = (img && img.alt) || '';
+    const alt = ((img && img.alt) || '').trim();
+    const fig = el.closest && el.closest('figure,article');
+    const fc = fig && fig.querySelector('figcaption,h2,h3');
+    const caption = ((fc && fc.innerText) || (img && img.getAttribute && img.getAttribute('title')) || '').trim().replace(/\\s+/g, ' ').slice(0, 140);
+    const natW = Math.round((img && img.naturalWidth) || r.width);
+    const natH = Math.round((img && img.naturalHeight) || r.height);
+    const aspect = Math.max(natW, natH) <= 120 ? 'thumbnail' : (natW > natH * 1.3 ? 'landscape' : natH > natW * 1.2 ? 'portrait' : 'square');
+    const format = /\\.svg(\\?|$)/i.test(src) ? 'vector' : /\\.gif(\\?|$)/i.test(src) ? 'animated' : 'photo';
     done({
-      src, alt,
-      width: Math.round((img && img.naturalWidth) || r.width),
-      height: Math.round((img && img.naturalHeight) || r.height),
+      src, alt, caption, aspect, format,
+      width: natW,
+      height: natH,
       rect: { x: Math.max(0, r.left), y: Math.max(0, r.top), width: Math.max(12, Math.min(r.width, innerWidth)), height: Math.max(12, Math.min(r.height, innerHeight)) }
     });
   };

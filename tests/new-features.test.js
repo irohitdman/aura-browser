@@ -4,7 +4,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { cleanFamilyName, normalizeFamily, typefaceProfile } = require('../src/main/typefaces');
+const { cleanFamilyName, normalizeFamily, typefaceProfile, classifyWebsite } = require('../src/main/typefaces');
+const { classifyAssetWithAi } = require('../src/main/ai');
 const { todayKey, curateItems } = require('../src/main/daily');
 
 test('normalizeFamily strips weight and style suffixes and resolves commercial foundries', () => {
@@ -151,6 +152,70 @@ test('Library.remove stashes deleted item and Library.restore brings it back', (
     assert.equal(lib.search('3d interaction', 'all').some(x => x.id === darkPort.id), true);
     assert.ok(!lib.search('dark portfolio', 'all').some(x => x.id === nonPortDark.id));
 
+    const pavel = lib.add({
+      kind: 'website',
+      title: 'Pavel Laptev — Digital Designer',
+      url: 'https://pavellaptev.me',
+      host: 'pavellaptev.me',
+      website: { category: 'Design Studio', styleName: 'Editorial Minimalism' }, // stale non-AI website tag gets refreshed
+      look: {
+        dark: false,
+        values: { motion: 'Still' },
+        signals: {
+          navLabels: ['GitHub', 'Figma', 'Bluesky', 'LinkedIn'],
+          headings: ['Figma plugins'],
+          textSample: "I'm Pavel, a digital designer based in Berlin. I love design, open source, and contributing to the community."
+        },
+        colours: [{ hex: '#F5F5F5', role: 'Background' }]
+      }
+    });
+    assert.equal(pavel.website.category, 'Portfolio');
+    assert.ok(pavel.tags.includes('portfolio'));
+    assert.ok(!lib.search('studio', 'all').some(x => x.id === pavel.id));
+    assert.ok(lib.search('portfolio', 'all').some(x => x.id === pavel.id));
+
+    // Per-asset enrichment across area, image, illustration, colour, and type
+    const areaSave = lib.add({
+      kind: 'area',
+      title: 'Pricing — acme.io',
+      url: 'https://acme.io/pricing',
+      host: 'acme.io',
+      areaMeta: { uiPattern: 'Pricing', regions: ['pricing', 'grid layout'], textSample: 'Pro plan $19/mo', aspect: 'landscape' }
+    });
+    assert.ok(areaSave.autoTags.includes('pricing'));
+    assert.ok(lib.search('pricing landscape', 'area').some(x => x.id === areaSave.id));
+
+    const imgSave = lib.add({
+      kind: 'image',
+      title: 'Editorial portrait',
+      url: 'https://example.com',
+      host: 'example.com',
+      image: { alt: '', caption: 'Autumn coat lookbook', aspect: 'portrait', format: 'photo', width: 800, height: 1200 }
+    });
+    assert.ok(imgSave.autoTags.includes('portrait') && imgSave.autoTags.includes('photo'));
+    assert.ok(lib.search('lookbook portrait', 'image').some(x => x.id === imgSave.id));
+
+    const colourSave = lib.add({
+      kind: 'colour',
+      colour: '#FF5A36',
+      cssVar: '--brand-accent',
+      title: '#FF5A36 (--brand-accent)',
+      url: 'https://example.com',
+      host: 'example.com'
+    });
+    assert.ok(colourSave.colourMeta && colourSave.colourMeta.bestInk === '#111111');
+    assert.ok(colourSave.autoTags.includes('orange') || colourSave.autoTags.includes('red'));
+    assert.ok(lib.search('brand accent vivid', 'colour').some(x => x.id === colourSave.id));
+
+    const boldType = lib.add({
+      kind: 'type',
+      title: 'Inter',
+      url: 'https://rsms.me/inter',
+      host: 'rsms.me',
+      type: { family: 'Inter', weight: '700', size: '48px', style: 'normal' }
+    });
+    assert.ok(boldType.autoTags.includes('display') && boldType.autoTags.includes('bold') && boldType.autoTags.includes('free font'));
+
     // Clean up pending trash timer
     if (lib.trash && lib.trash.get(rec.id)) clearTimeout(lib.trash.get(rec.id).timer);
   } finally {
@@ -158,4 +223,39 @@ test('Library.remove stashes deleted item and Library.restore brings it back', (
     else delete require.cache[electronPath];
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('classifyAssetWithAi parses multimodal website & image JSON classifications cleanly', async () => {
+  let sentBody = null;
+  const res = await classifyAssetWithAi({
+    aiConfig: { provider: 'gemini', model: 'gemini-3-flash-preview', apiKey: 'test-key' },
+    save: {
+      kind: 'website',
+      title: 'Pavel Laptev — Digital Designer',
+      url: 'https://pavellaptev.me',
+      host: 'pavellaptev.me',
+      look: { signals: { navLabels: ['GitHub', 'Figma'], textSample: "I'm Pavel, a digital designer" } }
+    },
+    imageDataUrl: 'data:image/jpeg;base64,/9j/4AAQ',
+    fetchImpl: async (_url, opts) => {
+      sentBody = JSON.parse(opts.body);
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          candidates: [{
+            content: {
+              parts: [{
+                text: '```json\n{"category":"Portfolio","styleName":"Light Minimal","madeBy":"Pavel Laptev","tags":["portfolio","digital designer","Figma Plugins","Minimal"],"summary":"Independent Berlin digital designer portfolio showcasing Figma plugins."}\n```'
+              }]
+            }
+          }]
+        })
+      };
+    }
+  });
+  assert.ok(sentBody.contents[0].parts.some(p => p.inlineData && p.inlineData.mimeType === 'image/jpeg'));
+  assert.equal(res.category, 'Portfolio');
+  assert.equal(res.madeBy, 'Pavel Laptev');
+  assert.deepEqual(res.tags, ['portfolio', 'digital designer', 'figma plugins', 'minimal']);
 });
