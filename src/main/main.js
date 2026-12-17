@@ -6,6 +6,10 @@ const { execFile } = require('child_process');
 
 app.setName('Aura Version 2');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+if (process.platform === 'darwin') {
+  // Prevent macOS CALayer video overlay desync (purple/blinking frames) inside masked WebContentsViews.
+  app.commandLine.appendSwitch('disable-mac-overlays');
+}
 if (process.env.AURA_USER_DATA) app.setPath('userData', process.env.AURA_USER_DATA);
 protocol.registerSchemesAsPrivileged([
   { scheme: 'aura', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }

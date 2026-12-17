@@ -238,7 +238,11 @@ class Browser {
     this.win.on('unmaximize', () => this.layout(true));
     this.win.on('enter-full-screen', () => this.layout(true));
     this.win.on('leave-full-screen', () => this.layout(true));
-    this.win.on('focus', async () => { await this.pip.exitOnFocus(); this.layout(true); });
+    this.win.on('focus', async () => {
+      await this.pip.exitOnFocus();
+      for (const t of this.tabs.values()) { t._lastBounds = null; t._lastRadius = null; t._lastVisible = null; }
+      this.layout(true);
+    });
     this.win.on('blur', () => {
       setTimeout(() => {
         const canPip = () => !!(this.win && !this.win.isDestroyed() && !this.win.isFocused() && !this.rt.overlay);
@@ -315,15 +319,25 @@ class Browser {
     if (split) {
       split.forEach(id => { const l = this.locate(id, this.d.active); if (l) this.ensureView(l.item, this.d.active); });
     }
-    const setRect = (view, rect) => {
+    const setRect = (tObj, rect) => {
+      const view = tObj.view;
       const i = rect.r ? 1 : 0;
-      view.setBounds({
+      const b = {
         x: Math.round(rect.x + i),
         y: Math.round(rect.y + i),
         width: Math.max(40, Math.round(rect.width - 2 * i)),
         height: Math.max(40, Math.round(rect.height - 2 * i))
-      });
-      view.setBorderRadius(Math.max(0, rect.r - i));
+      };
+      const rad = Math.max(0, rect.r - i);
+      const lb = tObj._lastBounds;
+      if (!lb || lb.x !== b.x || lb.y !== b.y || lb.width !== b.width || lb.height !== b.height) {
+        tObj._lastBounds = b;
+        view.setBounds(b);
+      }
+      if (tObj._lastRadius !== rad) {
+        tObj._lastRadius = rad;
+        view.setBorderRadius(rad);
+      }
     };
     for (const [id, t] of this.tabs) {
       if (this.pip && this.pip.kind === 'video' && this.pip.tab === t) continue;
@@ -331,8 +345,12 @@ class Browser {
       if (split && id === split[0]) rect = f.left;
       else if (split && id === split[1]) rect = f.right;
       else if (!split && cur && id === cur.id) rect = f.left;
-      t.view.setVisible(!!rect);
-      if (rect) setRect(t.view, rect);
+      const vis = !!rect;
+      if (t._lastVisible !== vis) {
+        t._lastVisible = vis;
+        t.view.setVisible(vis);
+      }
+      if (rect) setRect(t, rect);
     }
     if (keepShellOnTop !== !!this._shellOnTop) {
       if (keepShellOnTop) {
@@ -340,21 +358,18 @@ class Browser {
         clearTimeout(this._shellTopTimer);
         if (isOverlay) {
           this._shellOnTop = true;
-          this.shell.setBackgroundColor('#00000000');
           this.win.contentView.addChildView(this.shell);
         } else {
           this._shellTopTimer = setTimeout(() => {
             if (!this.win || this.win.isDestroyed()) return;
             if (!this.rt.overlay && !(this.rt.revealSide && this.d.ui.toolbar === false)) return;
             this._shellOnTop = true;
-            this.shell.setBackgroundColor('#00000000');
             this.win.contentView.addChildView(this.shell);
           }, 24);
         }
       } else {
         clearTimeout(this._shellTopTimer);
         this._shellOnTop = false;
-        this.shell.setBackgroundColor('#00000000');
         this.win.contentView.addChildView(this.shell, 0);
       }
     } else if (!keepShellOnTop) {
