@@ -98,6 +98,10 @@ kbd { font: 500 11.5px var(--ui); color: var(--mute); }
 
 /* ---------- sidebar ---------- */
 #side { position: absolute; left: 0; top: 0; bottom: 0; width: 252px; display: flex; flex-direction: column; gap: 10px; padding: 0 10px 10px 12px; background: var(--body); transition: opacity .18s ease, transform .2s cubic-bezier(.22, 1, .36, 1); }
+#sideResize { position: absolute; top: 0; right: -3px; bottom: 0; width: 6px; cursor: col-resize; z-index: 30; display: none; }
+#side:not(.off):not(.reveal) #sideResize { display: block; }
+#sideResize::after { content: ''; position: absolute; top: 10px; bottom: 10px; left: 2px; width: 2px; border-radius: 2px; background: transparent; transition: background-color .14s ease; }
+#sideResize:hover::after, #sideResize.drag::after { background: var(--accent); }
 #side.reveal { z-index: 12; left: 12px; top: 46px; bottom: 12px; width: 272px; padding: 10px; border-radius: 16px; overflow: hidden; background: var(--body); border: 1px solid var(--line); box-shadow: 0 6px 16px rgba(0,0,0,.28); }
 body.notoolbar #side.reveal, body.notoolbar.side-hidden #side { left: 12px; top: 12px; bottom: 12px; width: 272px; padding: 10px; border-radius: 16px; }
 body.mac:not(.full) #side.reveal .stop { padding-left: 4px; }

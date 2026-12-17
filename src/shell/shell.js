@@ -561,6 +561,7 @@ function layout() {
   const sideShown = ui.sidebar === 'full' || (ui.sidebar === 'hidden' && !!S.rt.revealSide);
   $('#side').classList.toggle('off', !sideShown);
   $('#side').classList.toggle('reveal', isReveal);
+  $('#side').style.width = (ui.sidebar === 'full' && f.sideW) ? (f.sideW + 'px') : '';
   $('#strip').classList.toggle('off', ui.sidebar !== 'icons');
   const barShown = f.barH > 0;
   const bar = $('#bar');
@@ -1278,7 +1279,29 @@ $('#splitDivider').addEventListener('mousedown', (e) => {
 // globally via setSplitDrag(), which works even when the cursor is over a
 // WebContentsView (tab content). Shell-side mousemove only fires within the
 // shell webview and would fight the main-process calculation.
-window.addEventListener('mouseup', stopSplitDrag);
-window.addEventListener('blur', stopSplitDrag);
+let sideDrag = false;
+function stopSideDrag() {
+  if (!sideDrag) return;
+  sideDrag = false;
+  const sr = $('#sideResize');
+  if (sr) sr.classList.remove('drag');
+  act('sideDrag', { on: false });
+}
+const sideResizer = $('#sideResize');
+if (sideResizer) {
+  sideResizer.addEventListener('mousedown', (e) => {
+    if (e.button !== 0 || !S || !S.ui || S.ui.sidebar !== 'full') return;
+    e.preventDefault();
+    sideDrag = true;
+    sideResizer.classList.add('drag');
+    act('sideDrag', { on: true });
+  });
+  sideResizer.addEventListener('dblclick', (e) => {
+    e.preventDefault();
+    act('sideReset');
+  });
+}
+window.addEventListener('mouseup', () => { stopSplitDrag(); stopSideDrag(); });
+window.addEventListener('blur', () => { stopSplitDrag(); stopSideDrag(); });
 
 window.aura.onState(render);

@@ -513,12 +513,14 @@ function wireIpc() {
       case 'zoom': { if (!wcx) return; if (a.delta === 0) { wcx.setZoomLevel(0); B.push(); } else zoom(a.delta); return; }
       case 'fullscreen': { if (B.win) B.win.setFullScreen(!B.win.isFullScreen()); return; }
       case 'print': { if (wcx) wcx.print(); return; }
+      case 'sideDrag': return B.setSideDrag(a.on);
+      case 'sideReset': return B.resetSidebarWidth();
       case 'findOpen': return shellCmd('find');
       case 'default': return makeDefault();
     }
   });
 
-  ipcMain.on('web:mouseup', () => { if (B) B.setSplitDrag(false); });
+  ipcMain.on('web:mouseup', () => { if (B) { B.setSplitDrag(false); B.setSideDrag(false); } });
   ipcMain.on('web:aura-selection', (e, a) => {
     if (!e.senderFrame || e.senderFrame !== e.sender.mainFrame || !a || !a.text) return;
     const br = [...windows].find(w => w.tabs && [...w.tabs.values()].some(t => t.view && !t.view.webContents.isDestroyed() && t.view.webContents === e.sender));

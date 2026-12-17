@@ -283,7 +283,10 @@ class Browser {
     return [a, b];
   }
 
-  sidebarWidth() { return SIDEBAR_W; }
+  sidebarWidth() {
+    const w = Number(this.d && this.d.ui && this.d.ui.sidebarW);
+    return w ? Math.max(200, Math.min(440, Math.round(w))) : SIDEBAR_W;
+  }
 
   // Where the page sits. Panels push the page aside; Split View shows two panes side-by-side.
   frame() {
@@ -484,6 +487,35 @@ class Browser {
         this.layout(true);
       }
     }, 16);
+  }
+
+  setSideDrag(on) {
+    clearInterval(this.sideDragTimer);
+    this.sideDragTimer = null;
+    const active = !!(on && this.win && this.d.ui.sidebar === 'full');
+    this.rt.sideDragging = active;
+    if (!active) {
+      if (this.win) { this.state.save(); this.push(true); }
+      return;
+    }
+    this.push(true);
+    this.sideDragTimer = setInterval(() => {
+      if (!this.win || this.d.ui.sidebar !== 'full') { this.setSideDrag(false); return; }
+      const p = screen.getCursorScreenPoint();
+      const b = this.win.getContentBounds();
+      const maxW = Math.min(440, Math.max(220, b.width - (this.d.ui.panel ? PANEL_W : 0) - 320));
+      const w = Math.round(Math.max(200, Math.min(maxW, p.x - b.x)));
+      if (this.d.ui.sidebarW !== w) {
+        this.d.ui.sidebarW = w;
+        this.layout(true);
+      }
+    }, 16);
+  }
+
+  resetSidebarWidth() {
+    this.d.ui.sidebarW = SIDEBAR_W;
+    this.state.save();
+    this.layout(true);
   }
 
   // ---------- items: pins, folders, Today ----------
