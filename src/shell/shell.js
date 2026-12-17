@@ -866,10 +866,11 @@ function openCmd(mode) {
 async function queryCmd() {
   const q = $('#cmdIn').value;
   const seq = ++cmdSeq;
-  const res = await act('commands', { q: cmdMode === 'address' && S.page && q === S.page.url ? '' : q });
+  const isUneditedUrl = !!(cmdMode === 'address' && S.page && q && q === S.page.url);
+  const res = await act('commands', { q: isUneditedUrl ? '' : q });
   if (seq !== cmdSeq) return;
   cmdItems = res || [];
-  cmdSel = 0;
+  cmdSel = isUneditedUrl ? -1 : 0;
   drawCmd();
 }
 function drawCmd() {
@@ -888,8 +889,14 @@ function drawCmd() {
   if (on) on.scrollIntoView({ block: 'nearest' });
 }
 function pickCmd(i, newTab) {
-  const r = cmdItems[i];
-  if (!r) return;
+  const r = i >= 0 ? cmdItems[i] : null;
+  if (!r) {
+    const raw = ($('#cmdIn') && $('#cmdIn').value || '').trim();
+    if (!raw) return;
+    closePop();
+    const inPlace = cmdMode === 'address' || (S.page && internalOf(S.page.url) === 'newtab');
+    return act('navigate', { url: raw, newTab: newTab ? inPlace : !inPlace });
+  }
   closePop();
   if (r.kind === 'tab') return act('activate', { id: r.id });
   if (r.kind === 'save') return act('internal', { page: 'library', hash: '#' + r.id });
@@ -1085,7 +1092,7 @@ document.addEventListener('input', (e) => {
 document.addEventListener('keydown', (e) => {
   const t = e.target;
   if (t.id === 'cmdIn') {
-    if (e.key === 'ArrowDown' || (e.key === 'Tab' && !e.shiftKey)) { e.preventDefault(); cmdSel = Math.min(cmdItems.length - 1, cmdSel + 1); drawCmd(); }
+    if (e.key === 'ArrowDown' || (e.key === 'Tab' && !e.shiftKey)) { e.preventDefault(); cmdSel = cmdSel < 0 ? 0 : Math.min(cmdItems.length - 1, cmdSel + 1); drawCmd(); }
     else if (e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey)) { e.preventDefault(); cmdSel = Math.max(0, cmdSel - 1); drawCmd(); }
     else if (e.key === 'Enter') { e.preventDefault(); pickCmd(cmdSel, e.metaKey || e.ctrlKey); }
     else if (e.key === 'Escape') { e.preventDefault(); closePop(); }

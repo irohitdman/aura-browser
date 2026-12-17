@@ -1796,6 +1796,32 @@ class Browser {
     if (s) {
       const url = toUrl(s, this.d.settings.search);
       const isSearch = url && url.startsWith((SEARCH[this.d.settings.search] || SEARCH.google).url.split('%s')[0]);
+      const histMatches = this.history.suggest(s, 12);
+      // Promote top domain match from history (e.g. typing "youtube" -> youtube.com/ at top)
+      if (isSearch && !/[\s./:]/.test(s)) {
+        const hostScore = (u) => {
+          try {
+            const p = new URL(u);
+            const h = p.hostname.replace(/^www\./, '').toLowerCase();
+            if (!h.startsWith(low)) return 9999;
+            return (p.pathname === '/' && !p.search ? 0 : 100) + h.length + p.pathname.length;
+          } catch (_) { return 9999; }
+        };
+        const bestHist = histMatches
+          .map(h => ({ h, sc: hostScore(h.url) }))
+          .filter(x => x.sc < 9999)
+          .sort((a, b) => a.sc - b.sc)[0];
+        if (bestHist) {
+          let bestOrigin = bestHist.h.url;
+          try {
+            const uo = new URL(bestHist.h.url);
+            if (uo.pathname === '/' && !uo.search) bestOrigin = uo.href;
+            else bestOrigin = uo.origin + '/';
+          } catch (_) {}
+          const cleanHost = bestOrigin.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+          out.push({ group: 'Go', kind: 'url', title: cleanHost, sub: 'Open ' + cleanHost + ' · From history', url: bestOrigin });
+        }
+      }
       out.push({ group: 'Go', kind: isSearch ? 'search' : 'url', title: isSearch ? s : url.replace(/^https?:\/\//, ''), sub: isSearch ? 'Search ' + (SEARCH[this.d.settings.search] || SEARCH.google).name : 'Open address', url });
     }
     // Open tabs in this Space
