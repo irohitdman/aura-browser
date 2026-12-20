@@ -102,8 +102,8 @@ kbd { font: 500 11.5px var(--ui); color: var(--mute); }
 #side:not(.off):not(.reveal) #sideResize { display: block; }
 #sideResize::after { content: ''; position: absolute; top: 10px; bottom: 10px; left: 2px; width: 2px; border-radius: 2px; background: transparent; transition: background-color .14s ease; }
 #sideResize:hover::after, #sideResize.drag::after { background: var(--accent); }
-#side.reveal { z-index: 12; left: 12px; top: 46px; bottom: 12px; width: 272px; padding: 10px; border-radius: 16px; overflow: hidden; background: var(--body); border: 1px solid var(--line); box-shadow: 0 6px 16px rgba(0,0,0,.28); }
-body.notoolbar #side.reveal, body.notoolbar.side-hidden #side { left: 12px; top: 12px; bottom: 12px; width: 272px; padding: 10px; border-radius: 16px; }
+#side.reveal { z-index: 12; left: 10px; top: 46px; bottom: 10px; width: 272px; padding: 10px; border-radius: 12px; overflow: hidden; background: var(--body); border: 1px solid var(--line); box-shadow: 0 6px 16px rgba(0,0,0,.28); }
+body.notoolbar #side.reveal, body.notoolbar.side-hidden #side { left: 10px; top: 10px; bottom: 10px; width: 272px; padding: 10px; border-radius: 12px; }
 body.mac:not(.full) #side.reveal .stop { padding-left: 4px; }
 .lightmode #side.reveal { box-shadow: 0 6px 16px rgba(0,0,0,.10); }
 #side.off { opacity: 0; pointer-events: none; transform: translateX(-100%); }
@@ -122,7 +122,7 @@ body.notoolbar #side:not(.reveal) .sbk { width: 26px; height: 26px; }
 .sbrand img.brand-mark, .sbrand svg.brand-mark { width: 24px; height: 24px; border-radius: 6px; flex: none; display: block; object-fit: cover; }
 .sbrand .brand-name { font-weight: 700; font-size: 14.5px; color: var(--ink); letter-spacing: -.025em; flex: none; }
 .sbrand .brand-sep { color: var(--mute); opacity: .45; font-weight: 400; flex: none; }
-.sbrand .brand-space { font-weight: 500; color: var(--alu); font-size: 12.5px; max-width: 78px; }
+.sbrand .brand-space { font-weight: 500; color: var(--alu); font-size: 12.5px; max-width: 112px; }
 .sbk { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: var(--alu); flex: none; transition: background-color .15s ease, color .15s ease; }
 .sbk:hover, .sbk.open { background: var(--keyhov); color: var(--ink); }
 
@@ -326,7 +326,7 @@ body.split-dragging #frame, body.split-dragging #frame2 { pointer-events: none; 
 .achip:hover { background: var(--key); border-color: var(--keylit); }
 .aura-top { display: flex; flex-direction: column; gap: 8px; flex: none; }
 .aura-ctx { display: flex; align-items: center; gap: 7px; padding: 6px 9px; border-radius: 9px; background: var(--plate); border: 1px solid var(--line); min-width: 0; }
-.aura-ctx-dot { width: 6px; height: 6px; border-radius: 50%; background: #4ADE80; flex: none; box-shadow: 0 0 8px rgba(74,222,128,.5); }
+.aura-ctx-dot { width: 6px; height: 6px; border-radius: 50%; background: #4ADE80; flex: none; }
 .aura-ctx-title { font-size: 11.5px; color: var(--ink); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
 .aura-ctx-tag { font: 500 10px var(--mono); text-transform: uppercase; letter-spacing: .04em; color: var(--accent); background: var(--key); padding: 2px 6px; border-radius: 999px; flex: none; }
 .aura-thread { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 14px; padding: 2px 2px 6px; }
